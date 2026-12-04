@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { ApiError } from '../../../core/api/api-error';
 import { ClinicApi } from '../../../core/api/clinic-api';
-import { ClinicSettingsDto, UpdateClinicSettingsPayload } from '../../../core/api/api.types';
+import { ClinicGalleryImageDto, ClinicSettingsDto, UpdateClinicSettingsPayload } from '../../../core/api/api.types';
 import { chooseFile, clickButton, settle, text, typeInto } from '../../../shared/testing/dom';
 import { ClinicSettingsPage } from './clinic-settings-page';
 
@@ -33,15 +33,49 @@ const SETTINGS: ClinicSettingsDto = {
     siteDescription: 'Odontología familiar en Villa del Rosario.',
   },
   privacyPolicy: 'Tus datos se usan solo para gestionar la cita.',
+  gallery: [],
   reminderTimes: { dayBefore: '18:00', sameDay: '08:00' },
 };
 
 /** Double of `ClinicApi`: plays the two endpoints and keeps the calls of the spec. */
 class FakeClinicApi {
   settings: ClinicSettingsDto = SETTINGS;
+  gallery: ClinicGalleryImageDto[] = [];
+  readonly uploadClinicGalleryImage = vi.fn(async (file: File): Promise<ClinicGalleryImageDto> => {
+    const image: ClinicGalleryImageDto = {
+      id: this.gallery.length + 1,
+      url: `https://res.example.test/${file.name}`,
+      alt: null,
+      position: this.gallery.length,
+    };
+    this.gallery = [...this.gallery, image];
+    return image;
+  });
+  readonly updateClinicGalleryImageAlt = vi.fn(
+    async (id: number, alt: string | null): Promise<ClinicGalleryImageDto> => {
+      const found = this.gallery.find((image) => image.id === id) as ClinicGalleryImageDto;
+      const updated = { ...found, alt };
+      this.gallery = this.gallery.map((image) => (image.id === id ? updated : image));
+      return updated;
+    },
+  );
+  readonly reorderClinicGallery = vi.fn(
+    async (ids: number[]): Promise<ClinicGalleryImageDto[]> => {
+      const ordered = ids.map((id, position) => ({
+        ...(this.gallery.find((image) => image.id === id) as ClinicGalleryImageDto),
+        position,
+      }));
+      this.gallery = ordered;
+      return ordered;
+    },
+  );
+  readonly removeClinicGalleryImage = vi.fn(async (id: number): Promise<void> => {
+    this.gallery = this.gallery.filter((image) => image.id !== id);
+  });
   readonly saveClinicSettings = vi.fn(
     async (payload: UpdateClinicSettingsPayload): Promise<ClinicSettingsDto> => ({
       slug: 'villadent',
+      gallery: [],
       ...payload,
     }),
   );
@@ -384,5 +418,95 @@ describe('ClinicSettingsPage', () => {
 
     expect(api.uploadClinicLogo).not.toHaveBeenCalled();
     expect(text(el)).toContain('La imagen debe ser JPG, PNG o WebP.');
+  });
+});
+
+/** S5: the carousel is loaded and edited from Configuración → Marca. */
+describe('ClinicSettingsPage gallery', () => {
+  let api: FakeClinicApi;
+
+  beforeEach(() => {
+    api = new FakeClinicApi();
+    api.settings = {
+      ...SETTINGS,
+      gallery: [
+        { id: 1, url: 'https://res.example.test/fachada.png', alt: 'Fachada', position: 0 },
+        { id: 2, url: 'https://res.example.test/sala.png', alt: null, position: 1 },
+      ],
+    };
+    api.gallery = api.settings.gallery;
+    TestBed.configureTestingModule({ providers: [{ provide: ClinicApi, useValue: api }] });
+  });
+
+  async function openMarca() {
+    const fixture = TestBed.createComponent(ClinicSettingsPage);
+    fixture.detectChanges();
+    await settle();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const marca = Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]')).find((tab) =>
+      text(tab).startsWith('Marca'),
+    ) as HTMLElement;
+    marca.click();
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('shows the stored photos of the carousel', async () => {
+    const fixture = await openMarca();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(text(el)).toContain('Fotos del carrusel');
+    expect(el.querySelectorAll('img[src^="https://res.example.test"]')).toHaveLength(2);
+  });
+
+  it('uploads a photo and appends it to the carousel', async () => {
+    const fixture = await openMarca();
+    const el = fixture.nativeElement as HTMLElement;
+    const input = el.querySelector('#config-galeria-archivo') as HTMLInputElement;
+    chooseFile(input, new File([new Uint8Array(16)], 'nueva.png', { type: 'image/png' }));
+    await settle();
+    fixture.detectChanges();
+
+    expect(api.uploadClinicGalleryImage).toHaveBeenCalledTimes(1);
+    expect(el.querySelectorAll('img[src^="https://res.example.test"]')).toHaveLength(3);
+  });
+
+  it('removes a photo from the carousel', async () => {
+    const fixture = await openMarca();
+    const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('button[aria-label="Quitar la foto 1"]') as HTMLButtonElement).click();
+    await settle();
+    fixture.detectChanges();
+
+    expect(api.removeClinicGalleryImage).toHaveBeenCalledWith(1);
+    expect(el.querySelectorAll('img[src^="https://res.example.test"]')).toHaveLength(1);
+    expect(el.querySelector('img[src^="https://res.example.test"]')?.getAttribute('src')).toContain(
+      'sala.png',
+    );
+  });
+
+  it('stores the new order when a photo moves', async () => {
+    const fixture = await openMarca();
+    const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('button[aria-label="Mover la foto 1 después"]') as HTMLButtonElement).click();
+    await settle();
+    fixture.detectChanges();
+
+    expect(api.reorderClinicGallery).toHaveBeenCalledWith([2, 1]);
+    expect(el.querySelector('img[src^="https://res.example.test"]')?.getAttribute('src')).toContain(
+      'sala.png',
+    );
+  });
+
+  it('saves the description of a photo when it changes', async () => {
+    const fixture = await openMarca();
+    const el = fixture.nativeElement as HTMLElement;
+    const input = el.querySelector('#config-galeria-alt-2') as HTMLInputElement;
+    input.value = 'Sala de espera';
+    input.dispatchEvent(new Event('blur'));
+    await settle();
+    fixture.detectChanges();
+
+    expect(api.updateClinicGalleryImageAlt).toHaveBeenCalledWith(2, 'Sala de espera');
   });
 });
