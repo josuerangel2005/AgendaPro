@@ -1,6 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
-import { LucideShieldCheck } from '@lucide/angular';
+import { LucideChevronLeft, LucideChevronRight, LucideShieldCheck } from '@lucide/angular';
 import { ClinicConfigService } from '../../../core/clinic/clinic-config.service';
 import { Assistant, Dentist } from '../../../core/models';
 import { AppStore } from '../../../core/services/app-store.service';
@@ -33,6 +42,8 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
     NextSlots,
     DentistDetailDialog,
     AssistantDetailDialog,
+    LucideChevronLeft,
+    LucideChevronRight,
     LucideShieldCheck,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -102,6 +113,8 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
       </section>
 
       @if (dentists().length > 0 || assistants().length > 0) {
+        <!-- S20: the team is a horizontal row of cards, one per person, with their photo on top;
+             the row scrolls sideways and the arrows move it on a desktop. -->
         <section class="public-container pb-16 sm:pb-20 lg:pb-24" aria-labelledby="equipo">
           <div class="flex flex-col gap-2">
             <h2 id="equipo" class="text-4xl font-normal tracking-tight text-balance text-foreground">
@@ -111,15 +124,38 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
               Las personas que te atienden en la clínica.
             </p>
           </div>
-          <div class="card mt-8 lg:mt-12">
-            <ul class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))] gap-4">
+
+          <div class="relative mt-8 lg:mt-12">
+            @if (teamCount() > 2) {
+              <button
+                type="button"
+                class="absolute -left-3 top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-sm outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:flex"
+                aria-label="Ver el personal anterior"
+                (click)="scrollTeam(-1)"
+              >
+                <svg lucideChevronLeft class="size-5" aria-hidden="true"></svg>
+              </button>
+              <button
+                type="button"
+                class="absolute -right-3 top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-sm outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:flex"
+                aria-label="Ver más personal"
+                (click)="scrollTeam(1)"
+              >
+                <svg lucideChevronRight class="size-5" aria-hidden="true"></svg>
+              </button>
+            }
+
+            <ul
+              #teamScroller
+              class="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
               @for (d of dentists(); track d.id) {
-                <li>
-                  <!-- The whole card is the control: one tab stop per dentist, native Enter/Space. -->
+                <li class="w-56 shrink-0 snap-start">
+                  <!-- The whole card is the control: one tab stop per dentist. -->
                   <button
                     #profileTrigger
                     type="button"
-                    class="flex w-full items-center gap-3 rounded-md p-1 text-left outline-none transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                    class="card flex w-full flex-col items-center gap-3 text-center transition-colors hover:bg-secondary/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                     [attr.aria-haspopup]="'dialog'"
                     (click)="openDentist(d, profileTrigger)"
                   >
@@ -127,34 +163,31 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
                       <img
                         [src]="d.photoUrl"
                         alt=""
-                        class="size-12 shrink-0 rounded-full object-cover"
+                        class="size-24 shrink-0 rounded-full object-cover ring-2 ring-primary/60 ring-offset-2 ring-offset-card"
                       />
                     } @else {
                       <!-- The ink plate, not the 6% accent tint: a tint of the card is invisible on the card. -->
                       <span
-                        class="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
+                        class="flex size-24 shrink-0 items-center justify-center rounded-full bg-primary text-2xl font-semibold text-primary-foreground ring-2 ring-primary/60 ring-offset-2 ring-offset-card"
                         aria-hidden="true"
                       >
                         {{ d.initials }}
                       </span>
                     }
-                    <span class="flex min-w-0 flex-col">
-                      <span class="text-base font-medium leading-tight text-foreground">{{ d.name }}</span>
+                    <span class="flex min-w-0 flex-col gap-1">
+                      <span class="text-base font-semibold leading-tight text-foreground">{{ d.name }}</span>
                       <span class="text-sm text-muted-foreground">{{ d.specialty }}</span>
-                      @if (d.description !== d.specialty) {
-                        <span class="text-sm text-muted-foreground text-pretty">{{ d.description }}</span>
-                      }
                     </span>
                   </button>
                 </li>
               }
               @for (a of assistants(); track a.id) {
-                <li>
+                <li class="w-56 shrink-0 snap-start">
                   <!-- S5: her card opens her own sheet, with the same reach as a dentist card. -->
                   <button
                     #assistantTrigger
                     type="button"
-                    class="flex w-full items-center gap-3 rounded-md p-1 text-left outline-none transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                    class="card flex w-full flex-col items-center gap-3 text-center transition-colors hover:bg-secondary/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                     [attr.aria-haspopup]="'dialog'"
                     (click)="openAssistant(a, assistantTrigger)"
                   >
@@ -162,31 +195,29 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
                       <img
                         [src]="a.photoUrl"
                         alt=""
-                        class="size-12 shrink-0 rounded-full object-cover"
+                        class="size-24 shrink-0 rounded-full object-cover ring-2 ring-primary/60 ring-offset-2 ring-offset-card"
                       />
                     } @else {
                       <span
-                        class="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
+                        class="flex size-24 shrink-0 items-center justify-center rounded-full bg-primary text-2xl font-semibold text-primary-foreground ring-2 ring-primary/60 ring-offset-2 ring-offset-card"
                         aria-hidden="true"
                       >
                         {{ a.initials }}
                       </span>
                     }
-                    <span class="flex min-w-0 flex-col">
-                      <span class="text-base font-medium leading-tight text-foreground">{{ a.name }}</span>
+                    <span class="flex min-w-0 flex-col gap-1">
+                      <span class="text-base font-semibold leading-tight text-foreground">{{ a.name }}</span>
                       <span class="text-sm text-muted-foreground">{{ a.position }}</span>
-                      @if (a.description && a.description !== a.position) {
-                        <span class="text-sm text-muted-foreground text-pretty">{{ a.description }}</span>
-                      }
                     </span>
                   </button>
                 </li>
               }
             </ul>
-            <div class="card-divider mt-6 flex items-center gap-2 text-xs text-muted-foreground">
-              <svg lucideShieldCheck class="size-4 shrink-0 text-primary" aria-hidden="true"></svg>
-              <span>Tus datos solo se usan para gestionar tu cita.</span>
-            </div>
+          </div>
+
+          <div class="mt-6 flex items-center gap-2 text-xs text-muted-foreground">
+            <svg lucideShieldCheck class="size-4 shrink-0 text-primary" aria-hidden="true"></svg>
+            <span>Tus datos solo se usan para gestionar tu cita.</span>
           </div>
         </section>
 
@@ -208,6 +239,10 @@ export class LandingPage implements OnInit {
 
   protected readonly dentists = this.store.dentists;
   protected readonly assistants = this.store.assistants;
+  protected readonly teamCount = computed(
+    () => this.dentists().length + this.assistants().length,
+  );
+  private readonly teamScroller = viewChild<ElementRef<HTMLElement>>('teamScroller');
   protected readonly now = this.store.now();
   protected readonly incompleteMessage = BOOKING_INCOMPLETE_MESSAGE;
 
@@ -285,6 +320,11 @@ export class LandingPage implements OnInit {
         hora: selection.time,
       },
     });
+  }
+
+  /** S20: moves the team row by about one card. */
+  protected scrollTeam(direction: 1 | -1): void {
+    this.teamScroller()?.nativeElement.scrollBy({ left: direction * 260, behavior: 'smooth' });
   }
 
   protected openAssistant(assistant: Assistant, trigger: HTMLButtonElement): void {

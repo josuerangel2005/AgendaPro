@@ -239,23 +239,29 @@ describe('LandingPage', () => {
     expect(text(el)).not.toContain('Paso ');
   });
 
-  it('renders each specialty once when the description matches, and keeps a distinct description', async () => {
-    const [first, second] = DENTISTS;
-    const description = 'Atención preventiva para toda la familia.';
-    await render({
-      dentists: [
-        { ...first, description: first.specialty },
-        { ...second, description },
-      ],
-    });
+  it('S20: lays the team out as a horizontal row of cards with the photo on top', async () => {
+    await render({ assistants: ASSISTANTS });
+    const row = team().querySelector('ul') as HTMLElement;
+    expect(row.className).toContain('flex');
+    expect(row.className).toContain('overflow-x-auto');
 
-    const profiles = [...team().querySelectorAll('li')].map((li) =>
-      [...li.querySelectorAll('span:not([aria-hidden]) > span')].map((label) => text(label)),
-    );
-    expect(profiles).toEqual([
-      [first.name, first.specialty],
-      [second.name, second.specialty, description],
-    ]);
+    const cards = Array.from(team().querySelectorAll('li'));
+    expect(cards).toHaveLength(DENTISTS.length + ASSISTANTS.length);
+    for (const card of cards) expect(card.className).toContain('shrink-0');
+
+    const first = cards[0].querySelector('button') as HTMLElement;
+    const avatar = first.firstElementChild as HTMLElement;
+    expect(['IMG', 'SPAN']).toContain(avatar.tagName);
+    expect(avatar.className).toContain('rounded-full');
+    expect(avatar.className).toContain('size-24');
+    expect(text(first)).toContain(DENTISTS[0].name);
+    expect(text(first)).toContain(DENTISTS[0].specialty);
+    // The card keeps the name and the role; the description lives in the sheet.
+    expect(text(first)).not.toContain(DENTISTS[0].description);
+
+    // More than two people: the row can be moved with the arrows.
+    expect(team().querySelector('button[aria-label="Ver el personal anterior"]')).not.toBeNull();
+    expect(team().querySelector('button[aria-label="Ver más personal"]')).not.toBeNull();
   });
 
   it('CP-RF11-12: opens an accessible dentist dialog from a card and returns focus on close', async () => {
@@ -333,14 +339,12 @@ describe('LandingPage', () => {
 
     const [withPhoto, noPhoto] = ASSISTANTS;
     const photoCard = cards.find((li) => text(li).includes(withPhoto.name)) as HTMLElement;
-    expect(text(photoCard)).toContain(withPhoto.description);
     // S5: her cargo is its own line under the name.
     expect(text(photoCard)).toContain(withPhoto.position);
     expect(photoCard.querySelector('img')?.getAttribute('src')).toBe(withPhoto.photoUrl);
     expect(photoCard.querySelector('button')).not.toBeNull();
 
     const inkCard = cards.find((li) => text(li).includes(noPhoto.name)) as HTMLElement;
-    expect(text(inkCard)).toContain(noPhoto.description);
     expect(text(inkCard)).toContain(noPhoto.position);
     expect(inkCard.querySelector('img')).toBeNull();
     expect(text(inkCard)).toContain(noPhoto.initials);
@@ -394,7 +398,6 @@ describe('LandingPage', () => {
 
     expect(team()).not.toBeNull();
     expect(text(team())).toContain(assistant.name);
-    expect(text(team())).toContain(assistant.description);
     expect(team().querySelectorAll('li button')).toHaveLength(1);
   });
 
