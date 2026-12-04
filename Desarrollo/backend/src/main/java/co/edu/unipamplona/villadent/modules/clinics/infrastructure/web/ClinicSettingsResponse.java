@@ -14,6 +14,7 @@ public record ClinicSettingsResponse(
         String countryCode,
         List<ScheduleDayResponse> schedule,
         BrandingResponse branding,
+        List<GalleryImageResponse> gallery,
         String privacyPolicy,
         ReminderTimesResponse reminderTimes) {
 }

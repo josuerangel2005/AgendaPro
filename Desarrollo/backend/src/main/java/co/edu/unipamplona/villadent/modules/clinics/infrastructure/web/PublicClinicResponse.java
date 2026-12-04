@@ -13,5 +13,6 @@ public record PublicClinicResponse(
         String countryCode,
         List<ScheduleDayResponse> schedule,
         BrandingResponse branding,
+        List<GalleryImageResponse> gallery,
         String privacyPolicy) {
 }
