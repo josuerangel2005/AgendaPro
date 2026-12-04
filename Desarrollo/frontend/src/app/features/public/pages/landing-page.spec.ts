@@ -245,7 +245,7 @@ describe('LandingPage', () => {
     expect(row.className).toContain('flex');
     expect(row.className).toContain('overflow-x-auto');
 
-    const cards = Array.from(team().querySelectorAll('li'));
+    const cards = Array.from(team().querySelectorAll('li:not([aria-hidden])'));
     expect(cards).toHaveLength(DENTISTS.length + ASSISTANTS.length);
     for (const card of cards) expect(card.className).toContain('shrink-0');
 
@@ -264,12 +264,23 @@ describe('LandingPage', () => {
     expect(team().querySelector('button[aria-label="Ver más personal"]')).not.toBeNull();
   });
 
+  it('S21: repeats the row so the team never stops at either end', async () => {
+    await render({ assistants: ASSISTANTS });
+    const count = DENTISTS.length + ASSISTANTS.length;
+    const all = Array.from(team().querySelectorAll('li'));
+    expect(all).toHaveLength(count * 3);
+    // Only the middle copy is real: the other two are out of the a11y tree and the tab order.
+    expect(team().querySelectorAll('li[aria-hidden="true"]')).toHaveLength(count * 2);
+    const clone = team().querySelector('li[aria-hidden="true"] button') as HTMLButtonElement;
+    expect(clone.getAttribute('tabindex')).toBe('-1');
+  });
+
   it('CP-RF11-12: opens an accessible dentist dialog from a card and returns focus on close', async () => {
     const [first, second] = DENTISTS;
     await render();
 
     const triggers = Array.from(
-      team().querySelectorAll<HTMLButtonElement>('li button'),
+      team().querySelectorAll<HTMLButtonElement>('li:not([aria-hidden]) button'),
     );
     expect(triggers.length).toBe(DENTISTS.length);
 
@@ -332,10 +343,10 @@ describe('LandingPage', () => {
     await render({ assistants: ASSISTANTS });
     expect(team()).not.toBeNull();
 
-    const cards = Array.from(team().querySelectorAll('li'));
+    const cards = Array.from(team().querySelectorAll('li:not([aria-hidden])'));
     expect(cards).toHaveLength(DENTISTS.length + ASSISTANTS.length);
     // One control per person: the dentists and the assistants are all buttons.
-    expect(team().querySelectorAll('li button')).toHaveLength(DENTISTS.length + ASSISTANTS.length);
+    expect(team().querySelectorAll('li:not([aria-hidden]) button')).toHaveLength(DENTISTS.length + ASSISTANTS.length);
 
     const [withPhoto, noPhoto] = ASSISTANTS;
     const photoCard = cards.find((li) => text(li).includes(withPhoto.name)) as HTMLElement;
@@ -356,7 +367,7 @@ describe('LandingPage', () => {
     await render({ assistants: ASSISTANTS });
 
     const cardOf = (name: string) =>
-      Array.from(team().querySelectorAll('li')).find((li) => text(li).includes(name)) as HTMLElement;
+      Array.from(team().querySelectorAll('li:not([aria-hidden])')).find((li) => text(li).includes(name)) as HTMLElement;
 
     const photoTrigger = cardOf(withPhoto.name).querySelector('button') as HTMLButtonElement;
     expect(photoTrigger.getAttribute('aria-haspopup')).toBe('dialog');
@@ -398,7 +409,7 @@ describe('LandingPage', () => {
 
     expect(team()).not.toBeNull();
     expect(text(team())).toContain(assistant.name);
-    expect(team().querySelectorAll('li button')).toHaveLength(1);
+    expect(team().querySelectorAll('li:not([aria-hidden]) button')).toHaveLength(1);
   });
 
   it('omits the team section when neither dentists nor assistants are available', async () => {

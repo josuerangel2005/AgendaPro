@@ -2,9 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  computed,
-  inject,
+  OnDestroy,
   OnInit,
+  computed,
+  effect,
+  inject,
   signal,
   viewChild,
 } from '@angular/core';
@@ -26,6 +28,32 @@ import {
 } from '../components/booking-step-one';
 
 const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '', time: '' };
+
+/** Distance one arrow click moves the team row: a 14rem card plus the 1rem gap. */
+const TEAM_CARD_STEP = 240;
+/** Quiet time after the last scroll event before the row recentres on the middle copy. */
+const TEAM_RECENTER_MS = 120;
+
+/** One person of «Nuestro equipo», whatever the kind; the dialog keeps the original object. */
+type TeamMember =
+  | {
+      key: string;
+      kind: 'dentist';
+      person: Dentist;
+      name: string;
+      role: string;
+      photoUrl: string | null;
+      initials: string;
+    }
+  | {
+      key: string;
+      kind: 'assistant';
+      person: Assistant;
+      name: string;
+      role: string;
+      photoUrl: string | null;
+      initials: string;
+    };
 
 /**
  * S1-S4: the home page of one clinic. The carousel of its own photos comes first, with the
@@ -113,8 +141,9 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
       </section>
 
       @if (dentists().length > 0 || assistants().length > 0) {
-        <!-- S20: the team is a horizontal row of cards, one per person, with their photo on top;
-             the row scrolls sideways and the arrows move it on a desktop. -->
+        <!-- S21: the team loops like the carousel. The row repeats the people three times and
+             starts on the middle copy; after the last card the next one is the first of the
+             following copy, and the row recentres once it settles, so neither end stops it. -->
         <section class="public-container pb-16 sm:pb-20 lg:pb-24" aria-labelledby="equipo">
           <div class="flex flex-col gap-2">
             <h2 id="equipo" class="text-4xl font-normal tracking-tight text-balance text-foreground">
@@ -126,7 +155,7 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
           </div>
 
           <div class="relative mt-8 lg:mt-12">
-            @if (teamCount() > 2) {
+            @if (team().length > 1) {
               <button
                 type="button"
                 class="absolute -left-3 top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-sm outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:flex"
@@ -148,20 +177,22 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
             <ul
               #teamScroller
               class="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              (scroll)="onTeamScroll()"
             >
-              @for (d of dentists(); track d.id) {
-                <li class="w-56 shrink-0 snap-start">
-                  <!-- The whole card is the control: one tab stop per dentist. -->
+              @for (member of teamSlides(); track $index; let i = $index) {
+                <li class="w-56 shrink-0 snap-start" [attr.aria-hidden]="isTeamClone(i) ? 'true' : null">
+                  <!-- The whole card is the control: one tab stop per person in the real copy. -->
                   <button
-                    #profileTrigger
+                    #memberTrigger
                     type="button"
                     class="card flex w-full flex-col items-center gap-3 text-center transition-colors hover:bg-secondary/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                    [attr.tabindex]="isTeamClone(i) ? -1 : null"
                     [attr.aria-haspopup]="'dialog'"
-                    (click)="openDentist(d, profileTrigger)"
+                    (click)="openMember(member, memberTrigger)"
                   >
-                    @if (d.photoUrl) {
+                    @if (member.photoUrl) {
                       <img
-                        [src]="d.photoUrl"
+                        [src]="member.photoUrl"
                         alt=""
                         class="size-24 shrink-0 rounded-full object-cover ring-2 ring-primary/60 ring-offset-2 ring-offset-card"
                       />
@@ -171,43 +202,12 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
                         class="flex size-24 shrink-0 items-center justify-center rounded-full bg-primary text-2xl font-semibold text-primary-foreground ring-2 ring-primary/60 ring-offset-2 ring-offset-card"
                         aria-hidden="true"
                       >
-                        {{ d.initials }}
+                        {{ member.initials }}
                       </span>
                     }
                     <span class="flex min-w-0 flex-col gap-1">
-                      <span class="text-base font-semibold leading-tight text-foreground">{{ d.name }}</span>
-                      <span class="text-sm text-muted-foreground">{{ d.specialty }}</span>
-                    </span>
-                  </button>
-                </li>
-              }
-              @for (a of assistants(); track a.id) {
-                <li class="w-56 shrink-0 snap-start">
-                  <!-- S5: her card opens her own sheet, with the same reach as a dentist card. -->
-                  <button
-                    #assistantTrigger
-                    type="button"
-                    class="card flex w-full flex-col items-center gap-3 text-center transition-colors hover:bg-secondary/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-                    [attr.aria-haspopup]="'dialog'"
-                    (click)="openAssistant(a, assistantTrigger)"
-                  >
-                    @if (a.photoUrl) {
-                      <img
-                        [src]="a.photoUrl"
-                        alt=""
-                        class="size-24 shrink-0 rounded-full object-cover ring-2 ring-primary/60 ring-offset-2 ring-offset-card"
-                      />
-                    } @else {
-                      <span
-                        class="flex size-24 shrink-0 items-center justify-center rounded-full bg-primary text-2xl font-semibold text-primary-foreground ring-2 ring-primary/60 ring-offset-2 ring-offset-card"
-                        aria-hidden="true"
-                      >
-                        {{ a.initials }}
-                      </span>
-                    }
-                    <span class="flex min-w-0 flex-col gap-1">
-                      <span class="text-base font-semibold leading-tight text-foreground">{{ a.name }}</span>
-                      <span class="text-sm text-muted-foreground">{{ a.position }}</span>
+                      <span class="text-base font-semibold leading-tight text-foreground">{{ member.name }}</span>
+                      <span class="text-sm text-muted-foreground">{{ member.role }}</span>
                     </span>
                   </button>
                 </li>
@@ -232,16 +232,13 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
     <footer appPublicFooter></footer>
   `,
 })
-export class LandingPage implements OnInit {
+export class LandingPage implements OnInit, OnDestroy {
   protected readonly store = inject(AppStore);
   private readonly clinicConfig = inject(ClinicConfigService);
   private readonly router = inject(Router);
 
   protected readonly dentists = this.store.dentists;
   protected readonly assistants = this.store.assistants;
-  protected readonly teamCount = computed(
-    () => this.dentists().length + this.assistants().length,
-  );
   private readonly teamScroller = viewChild<ElementRef<HTMLElement>>('teamScroller');
   protected readonly now = this.store.now();
   protected readonly incompleteMessage = BOOKING_INCOMPLETE_MESSAGE;
@@ -283,6 +280,37 @@ export class LandingPage implements OnInit {
       NEUTRAL_LOGO_DARK.src,
   );
 
+  /** S21: the real people, in one shape so the repeated row can render them. */
+  protected readonly team = computed<TeamMember[]>(() => [
+    ...this.dentists().map((dentist) => ({
+      key: `d-${dentist.id}`,
+      kind: 'dentist' as const,
+      person: dentist,
+      name: dentist.name,
+      role: dentist.specialty,
+      photoUrl: dentist.photoUrl ?? null,
+      initials: dentist.initials,
+    })),
+    ...this.assistants().map((assistant) => ({
+      key: `a-${assistant.id}`,
+      kind: 'assistant' as const,
+      person: assistant,
+      name: assistant.name,
+      role: assistant.position,
+      photoUrl: assistant.photoUrl ?? null,
+      initials: assistant.initials,
+    })),
+  ]);
+
+  /** The row is the people three times; the middle copy is the real one for assistive tech. */
+  protected readonly teamSlides = computed(() => {
+    const team = this.team();
+    return team.length < 2 ? team : [...team, ...team, ...team];
+  });
+
+  private teamPeriod = 0;
+  private teamRecenterTimer: ReturnType<typeof setTimeout> | null = null;
+
   protected readonly selectedDentist = signal<Dentist | null>(null);
   private dentistTrigger: HTMLButtonElement | null = null;
 
@@ -291,6 +319,26 @@ export class LandingPage implements OnInit {
 
   ngOnInit(): void {
     void this.store.ensureCatalogs();
+  }
+
+  constructor() {
+    // The team arrives after the first render, so the row is centred on its middle copy as
+    // soon as it exists: the visitor never starts on a decorative copy.
+    effect(() => {
+      const el = this.teamScroller()?.nativeElement;
+      const count = this.team().length;
+      if (!el || count < 2) return;
+      const cards = el.querySelectorAll<HTMLElement>('li');
+      if (cards.length < count * 2) return;
+      const period = cards[count].offsetLeft - cards[0].offsetLeft;
+      if (period <= 0) return;
+      this.teamPeriod = period;
+      el.scrollLeft = period;
+    });
+  }
+
+  ngOnDestroy(): void {
+    if (this.teamRecenterTimer !== null) clearTimeout(this.teamRecenterTimer);
   }
 
   protected onSelectionChange(next: SlotSelection): void {
@@ -322,9 +370,37 @@ export class LandingPage implements OnInit {
     });
   }
 
-  /** S20: moves the team row by about one card. */
+  /** S20/S21: moves the team row by one card; the copies make the movement endless. */
   protected scrollTeam(direction: 1 | -1): void {
-    this.teamScroller()?.nativeElement.scrollBy({ left: direction * 260, behavior: 'smooth' });
+    const el = this.teamScroller()?.nativeElement;
+    if (!el || typeof el.scrollBy !== 'function') return;
+    el.scrollBy({ left: direction * TEAM_CARD_STEP, behavior: 'smooth' });
+  }
+
+  /** The first and third copies are decorative: out of the tab order and of the a11y tree. */
+  protected isTeamClone(index: number): boolean {
+    const count = this.team().length;
+    return count >= 2 && Math.floor(index / count) !== 1;
+  }
+
+  /** Recentres the row on the middle copy after the movement settles, without a visible jump. */
+  protected onTeamScroll(): void {
+    if (this.teamRecenterTimer !== null) clearTimeout(this.teamRecenterTimer);
+    this.teamRecenterTimer = setTimeout(() => {
+      this.teamRecenterTimer = null;
+      const el = this.teamScroller()?.nativeElement;
+      const period = this.teamPeriod;
+      if (!el || period <= 0) return;
+      // Keep the visible region inside the middle copy, so the cards on screen are always
+      // the real ones and never a decorative clone.
+      if (el.scrollLeft >= period * 2) el.scrollLeft -= period;
+      else if (el.scrollLeft < period) el.scrollLeft += period;
+    }, TEAM_RECENTER_MS);
+  }
+
+  protected openMember(member: TeamMember, trigger: HTMLButtonElement): void {
+    if (member.kind === 'dentist') this.openDentist(member.person, trigger);
+    else this.openAssistant(member.person, trigger);
   }
 
   protected openAssistant(assistant: Assistant, trigger: HTMLButtonElement): void {

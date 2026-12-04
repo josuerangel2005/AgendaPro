@@ -75,8 +75,10 @@ equipo», pie sin cambios. «¿Cómo funciona?» sale de la página.
   horarios no se pintan encima de las fotos; siguen en el pie.
 - **Nuestro equipo**: una fila horizontal de tarjetas, una por persona, con su foto circular
   arriba (o las iniciales), el nombre y el cargo. La fila se desplaza en horizontal con las
-  flechas laterales en escritorio y con el gesto de deslizar en el teléfono; la descripción
-  completa sigue en la ficha que abre cada tarjeta.
+  flechas laterales en escritorio y con el gesto de deslizar en el teléfono. La fila repite el
+  personal tres veces y se recentra en la copia real cuando se acerca a un extremo, así después
+  de la última sale la primera y al revés, sin detenerse en ninguno de los dos lados. La
+  descripción completa sigue en la ficha que abre cada tarjeta.
 - **Paso 1 y «Próximos horarios»**: `next-slots.ts` recupera la tarjeta que lee los próximos
   días con cupo. En escritorio comparten fila: el paso ocupa el ancho disponible y la tarjeta
   toma `20rem` a su derecha desde 1024; en móvil el paso va primero y la tarjeta debajo.
