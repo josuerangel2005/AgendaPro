@@ -69,3 +69,18 @@ test('CP-RF07-02: blocks a second active appointment for the same phone', async 
     page.getByText(/cada paciente puede tener una sola cita pendiente a la vez/),
   ).toBeVisible();
 });
+
+test('CP-RF07-01: the home page hands the chosen slot over to the second step', async ({
+  api,
+  page,
+}) => {
+  const target = await findSlot(api);
+
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /^Agenda tu cita/ })).toBeVisible();
+  await selectSlotInPicker(page, target);
+  await page.getByRole('button', { name: 'Continuar' }).click();
+
+  await expect(page).toHaveURL(/\/agendar\?.*paso=2/);
+  await expect(page.getByRole('heading', { name: 'Tus datos' })).toBeVisible();
+});

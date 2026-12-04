@@ -56,12 +56,22 @@ describe('public pages', () => {
 
   it('renders the landing page', async () => {
     const el = await open('/');
-    expect(text(el)).toContain('Agenda tu cita en 2 minutos');
-    expect(getByText(el, 'a', 'Agendar mi cita').getAttribute('href')).toBe('/agendar');
+    expect(text(el)).toContain('Agenda tu cita en Villadent');
+    expect(text(el)).toContain('1. ¿Qué procedimiento necesitas?');
+    expect(getByText(el, 'button', 'Continuar')).not.toBeNull();
     expect(text(el)).toContain('Dr. Andrés Peña');
-    expect(text(el)).toContain('¿Cómo funciona?');
+    expect(text(el)).toContain('Nuestro equipo');
+    expect(text(el)).not.toContain('¿Cómo funciona?');
     expect(el.querySelector('header')).not.toBeNull();
     expect(el.querySelector('footer')).not.toBeNull();
+  });
+
+  it('opens the second step when the home page hands a slot over', async () => {
+    const el = await open(
+      '/agendar?paso=2&odontologo=d1&procedimiento=p1&fecha=2026-10-15&hora=10:00',
+    );
+    await settle();
+    expect(text(el)).toContain('Tus datos');
   });
 
   it('renders the booking page', async () => {
