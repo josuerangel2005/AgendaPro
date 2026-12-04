@@ -38,7 +38,7 @@ function prefersReducedMotion(): boolean {
   host: { class: 'block size-full' },
   template: `
     <div
-      class="relative size-full touch-pan-y overflow-hidden rounded-xl border border-border bg-muted"
+      class="group relative size-full touch-pan-y overflow-hidden rounded-xl border border-border bg-muted"
       role="group"
       aria-roledescription="carrusel"
       [attr.aria-label]="'Fotos de ' + clinicName()"
@@ -71,26 +71,29 @@ function prefersReducedMotion(): boolean {
         <!-- S10/S11: one circular arrow on each side, vertically centred and in the clinic's
              primary colour, about 30% smaller than the first version. The button keeps a 44px
              touch target; only the painted circle shrinks. -->
+        <!-- S15: the arrows live only where there is a cursor: hidden while it is away, shown
+             when it enters the carousel (or when the keyboard reaches them), and gone on a
+             phone, where the swipe does the job. -->
         <button
           type="button"
-          class="group absolute left-3 top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full outline-none"
+          class="absolute left-3 top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full opacity-0 outline-none transition-opacity duration-200 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-reduce:transition-none lg:flex"
           aria-label="Foto anterior"
           (click)="previous()"
         >
           <span
-            class="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md transition-colors group-hover:bg-primary/90 group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-card sm:size-9"
+            class="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md transition-colors group-hover:bg-primary/90 sm:size-9"
           >
             <svg lucideChevronLeft class="size-4" aria-hidden="true"></svg>
           </span>
         </button>
         <button
           type="button"
-          class="group absolute right-3 top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full outline-none"
+          class="absolute right-3 top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full opacity-0 outline-none transition-opacity duration-200 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-reduce:transition-none lg:flex"
           aria-label="Foto siguiente"
           (click)="next()"
         >
           <span
-            class="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md transition-colors group-hover:bg-primary/90 group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-card sm:size-9"
+            class="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md transition-colors group-hover:bg-primary/90 sm:size-9"
           >
             <svg lucideChevronRight class="size-4" aria-hidden="true"></svg>
           </span>

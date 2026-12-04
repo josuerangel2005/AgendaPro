@@ -44,7 +44,7 @@ describe('ClinicGallery', () => {
     expect(el.textContent).not.toMatch(/\d\s*\/\s*\d/);
   });
 
-  it('S10/S11: paints one small circular arrow on each side, centred and in the clinic colour', () => {
+  it('S10/S15: paints one small circular arrow on each side, hidden until the cursor is over', () => {
     create(PHOTOS);
     const previous = el.querySelector('button[aria-label="Foto anterior"]') as HTMLButtonElement;
     const next = el.querySelector('button[aria-label="Foto siguiente"]') as HTMLButtonElement;
@@ -57,6 +57,14 @@ describe('ClinicGallery', () => {
       expect(button.className).toContain(side);
       expect(button.className).toContain('top-1/2');
       expect(button.className).toContain('-translate-y-1/2');
+      // S15: only with a pointer: hidden on a phone, and transparent until the carousel is
+      // hovered or the keyboard reaches the control.
+      expect(button.className).toContain('hidden');
+      expect(button.className).toContain('lg:flex');
+      expect(button.className).toContain('opacity-0');
+      expect(button.className).toContain('group-hover:opacity-100');
+      expect(button.className).toContain('focus-visible:opacity-100');
+      expect(button.className).toContain('focus-visible:ring-2');
       // The button keeps a 44px touch target; the painted circle is the smaller inner span.
       expect(button.className).toContain('size-11');
       const circle = button.querySelector('span') as HTMLSpanElement;
@@ -65,6 +73,10 @@ describe('ClinicGallery', () => {
       expect(circle.className).toContain('bg-primary');
       expect(circle.className).toContain('text-primary-foreground');
     }
+
+    // The frame is the hover target that reveals them.
+    const frame = el.querySelector('[aria-roledescription="carrusel"]') as HTMLElement;
+    expect(frame.className).toContain('group');
   });
 
   it('S1: next and previous move through the photos and wrap around', () => {
