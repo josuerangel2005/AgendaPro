@@ -29,6 +29,29 @@ describe('ClinicGallery', () => {
     expect(el.textContent).toContain('1 / 2');
   });
 
+  it('S10/S11: paints one small circular arrow on each side, centred and in the clinic colour', () => {
+    create(PHOTOS);
+    const previous = el.querySelector('button[aria-label="Foto anterior"]') as HTMLButtonElement;
+    const next = el.querySelector('button[aria-label="Foto siguiente"]') as HTMLButtonElement;
+
+    for (const [button, side] of [
+      [previous, 'left-3'],
+      [next, 'right-3'],
+    ] as const) {
+      expect(button.className).toContain('absolute');
+      expect(button.className).toContain(side);
+      expect(button.className).toContain('top-1/2');
+      expect(button.className).toContain('-translate-y-1/2');
+      // The button keeps a 44px touch target; the painted circle is the smaller inner span.
+      expect(button.className).toContain('size-11');
+      const circle = button.querySelector('span') as HTMLSpanElement;
+      expect(circle.className).toContain('size-8');
+      expect(circle.className).toContain('rounded-full');
+      expect(circle.className).toContain('bg-primary');
+      expect(circle.className).toContain('text-primary-foreground');
+    }
+  });
+
   it('S1: next and previous move through the photos and wrap around', () => {
     create(PHOTOS);
     const next = el.querySelector('button[aria-label="Foto siguiente"]') as HTMLButtonElement;

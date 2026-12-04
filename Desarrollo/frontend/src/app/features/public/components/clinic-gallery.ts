@@ -43,30 +43,39 @@ export function galleryImageUrl(url: string, width = 1600): string {
       }
 
       @if (images().length > 1) {
-        <div class="absolute bottom-3 right-3 flex items-center gap-2">
-          <button
-            type="button"
-            class="flex size-11 items-center justify-center rounded-md border border-border bg-card text-foreground outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-            aria-label="Foto anterior"
-            (click)="previous()"
-          >
-            <svg lucideChevronLeft class="size-5" aria-hidden="true"></svg>
-          </button>
+        <!-- S10/S11: one circular arrow on each side, vertically centred and in the clinic's
+             primary colour, about 30% smaller than the first version. The button keeps a 44px
+             touch target; only the painted circle shrinks. -->
+        <button
+          type="button"
+          class="group absolute left-3 top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full outline-none"
+          aria-label="Foto anterior"
+          (click)="previous()"
+        >
           <span
-            class="rounded-md border border-border bg-card px-2 py-1 text-xs font-medium tabular-nums text-foreground"
-            aria-hidden="true"
+            class="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md transition-colors group-hover:bg-primary/90 group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-card sm:size-9"
           >
-            {{ index() + 1 }} / {{ images().length }}
+            <svg lucideChevronLeft class="size-4" aria-hidden="true"></svg>
           </span>
-          <button
-            type="button"
-            class="flex size-11 items-center justify-center rounded-md border border-border bg-card text-foreground outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-            aria-label="Foto siguiente"
-            (click)="next()"
+        </button>
+        <button
+          type="button"
+          class="group absolute right-3 top-1/2 z-10 flex size-11 -translate-y-1/2 items-center justify-center rounded-full outline-none"
+          aria-label="Foto siguiente"
+          (click)="next()"
+        >
+          <span
+            class="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md transition-colors group-hover:bg-primary/90 group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-card sm:size-9"
           >
-            <svg lucideChevronRight class="size-5" aria-hidden="true"></svg>
-          </button>
-        </div>
+            <svg lucideChevronRight class="size-4" aria-hidden="true"></svg>
+          </span>
+        </button>
+        <span
+          class="absolute bottom-3 right-3 rounded-md border border-border bg-card px-2 py-1 text-xs font-medium tabular-nums text-foreground"
+          aria-hidden="true"
+        >
+          {{ index() + 1 }} / {{ images().length }}
+        </span>
       }
 
       <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>

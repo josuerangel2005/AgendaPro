@@ -60,8 +60,9 @@ equipo», pie sin cambios. «¿Cómo funciona?» sale de la página.
 
 - **Carrusel** (`clinic-gallery.ts`): manual, sin autoplay (WCAG 2.2.2), flechas de 44 px,
   flechas del teclado y swipe. Primera imagen con `fetchpriority`, el resto bajo demanda; las
-  URLs de Cloudinary se transforman a `f_auto,q_auto,w_1600`. Una sola foto no muestra
-  controles. Sin fotos, banda de marca con el logo. **Sin overlay**: la dirección y los
+  URLs de Cloudinary se transforman a `f_auto,q_auto,w_1600`. Las flechas van una a cada lado,
+  centradas verticalmente, circulares y con el color primario de la clínica. Una sola foto no
+  muestra controles. Sin fotos, banda de marca con el logo. **Sin overlay**: la dirección y los
   horarios no se pintan encima de las fotos; siguen en el pie.
 - **Paso 1 y «Próximos horarios»**: `next-slots.ts` recupera la tarjeta que lee los próximos
   días con cupo. En escritorio comparten fila: el paso ocupa el ancho disponible y la tarjeta
