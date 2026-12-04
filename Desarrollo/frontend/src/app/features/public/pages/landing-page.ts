@@ -48,7 +48,7 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
           <!-- S12: the frame keeps one ratio per breakpoint instead of a fixed ratio capped
                by max-height, so the photo is never stretched into a letterbox on a laptop. -->
           <div
-            class="relative aspect-[4/3] w-full overflow-hidden sm:aspect-[16/10] lg:aspect-[21/9]"
+            class="relative aspect-[4/3] min-h-[14rem] max-h-[min(70vh,34rem)] w-full overflow-hidden sm:aspect-[16/10] lg:aspect-[21/9]"
           >
             <app-clinic-gallery
               class="absolute inset-0"
@@ -59,7 +59,7 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
         } @else {
           <!-- A clinic with no photos still shows its mark, never an empty frame. -->
           <div
-            class="relative flex aspect-[4/3] w-full items-center justify-center bg-muted sm:aspect-[16/10] lg:aspect-[21/9]"
+            class="relative flex aspect-[4/3] min-h-[14rem] max-h-[min(70vh,34rem)] w-full items-center justify-center bg-muted sm:aspect-[16/10] lg:aspect-[21/9]"
           >
             <img [src]="logoLight()" alt="" class="h-14 w-auto dark:hidden sm:h-16" />
             <img [src]="logoDark()" alt="" class="hidden h-14 w-auto dark:block sm:h-16" />
