@@ -76,6 +76,23 @@ describe('AdminStaffPage', () => {
     expect(element.querySelector('[data-testid="staff-specialty"]')).not.toBeNull();
   });
 
+  it('S22: keeps the email on one line and cuts the rest with an ellipsis', async () => {
+    api.members = [VERIFIED];
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const email = Array.from(el.querySelectorAll<HTMLElement>('tbody tr td span')).find(
+      (span) => span.textContent?.trim() === VERIFIED.email,
+    ) as HTMLElement;
+    expect(email.className).toContain('truncate');
+    expect(email.className).toContain('whitespace-nowrap');
+    expect(email.className).toContain('max-w-');
+    // The whole address stays reachable in the tooltip.
+    expect(email.getAttribute('title')).toBe(VERIFIED.email);
+  });
+
   // S3: the panel has to say which accounts cannot sign in yet.
   it('marks the pending account and offers the resend only for it', async () => {
     api.members = [PENDING, VERIFIED];

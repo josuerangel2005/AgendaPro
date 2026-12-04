@@ -79,7 +79,15 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
                 @for (member of members(); track member.id) {
                   <tr class="border-b align-top last:border-0">
                     <td class="px-2 py-3 font-medium">{{ member.name }}</td>
-                    <td class="px-2 py-3 break-all">{{ member.email }}</td>
+                    <td class="px-2 py-3">
+                      <!-- S22: one line, ellipsis and the full address on hover, so a long
+                           mail never stretches the row. -->
+                      <span
+                        class="block max-w-[18rem] truncate whitespace-nowrap"
+                        [title]="member.email"
+                        >{{ member.email }}</span
+                      >
+                    </td>
                     <td class="px-2 py-3">{{ roleLabel(member.role) }}</td>
                     <td class="px-2 py-3">{{ member.specialty ?? '—' }}</td>
                     <td class="px-2 py-3">
