@@ -107,6 +107,22 @@ describe('LandingPage', () => {
     expect(text(booking)).toContain('Continuar');
   });
 
+  it('S9: puts «Próximos horarios» to the right of the reduced first step', async () => {
+    await render();
+    const booking = el.querySelector('[aria-labelledby="agendar"]') as HTMLElement;
+    const panel = booking.querySelector('app-next-slots') as HTMLElement;
+    expect(panel).not.toBeNull();
+    expect(text(panel)).toContain('Próximos horarios');
+
+    const grid = panel.parentElement as HTMLElement;
+    expect(grid.className).toContain('lg:grid-cols-[minmax(0,1fr)_20rem]');
+    // The step keeps the wide column on the left; the panel takes the 20rem column on
+    // its right from 1024 up, and stays below the step on a phone.
+    expect((grid.firstElementChild as HTMLElement).className).toContain('lg:col-start-1');
+    expect(panel.className).toContain('lg:col-start-2');
+    expect(grid.querySelector('app-booking-step-one')).not.toBeNull();
+  });
+
   it('S3: names what is missing when Continuar is pressed too early', async () => {
     await render();
     const booking = el.querySelector('[aria-labelledby="agendar"]') as HTMLElement;

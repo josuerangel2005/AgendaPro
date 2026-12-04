@@ -10,6 +10,7 @@ import { PublicFooter, PublicHeader } from '../../../shared/ui/public-header';
 import { AssistantDetailDialog } from '../components/assistant-detail-dialog';
 import { ClinicGallery } from '../components/clinic-gallery';
 import { DentistDetailDialog } from '../components/dentist-detail-dialog';
+import { NextSlots } from '../components/next-slots';
 import {
   BOOKING_INCOMPLETE_MESSAGE,
   BookingStepOne,
@@ -29,6 +30,7 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
     PublicFooter,
     ClinicGallery,
     BookingStepOne,
+    NextSlots,
     DentistDetailDialog,
     AssistantDetailDialog,
     LucideShieldCheck,
@@ -62,28 +64,36 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
       </section>
 
       <!-- S3: the same first step of /agendar, with the button that hands the selected
-           procedure, dentist, day and hour over to the second step of the flow. -->
+           procedure, dentist, day and hour over to the second step of the flow. S9: the
+           step keeps a reduced width and the «Próximos horarios» card sits to its right. -->
       <section class="public-container pt-8 pb-16 sm:pt-10" aria-labelledby="agendar">
-        <h1
-          id="agendar"
-          class="max-w-3xl text-4xl font-normal tracking-tight text-balance text-foreground sm:text-5xl"
-        >
-          {{ heroTitle() }}
-        </h1>
-        <p class="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground text-pretty sm:text-lg">
-          {{ heroPitch() }}
-        </p>
-        <div class="card mt-8">
-          <app-booking-step-one
-            [value]="selection()"
-            [dentists]="dentists()"
-            [procedures]="store.procedures()"
-            [now]="now"
-            [message]="bookingNotice()"
-            [incompleteMessage]="incompleteMessage"
-            (valueChange)="onSelectionChange($event)"
-            (continueStep)="continueBooking()"
-          />
+        <div class="flex max-w-3xl flex-col gap-3">
+          <h1
+            id="agendar"
+            class="max-w-3xl text-4xl font-normal tracking-tight text-balance text-foreground sm:text-5xl"
+          >
+            {{ heroTitle() }}
+          </h1>
+          <p class="max-w-2xl text-base leading-relaxed text-muted-foreground text-pretty sm:text-lg">
+            {{ heroPitch() }}
+          </p>
+        </div>
+        <div class="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
+          <div class="min-w-0 lg:col-start-1 lg:row-start-1">
+            <div class="card">
+              <app-booking-step-one
+                [value]="selection()"
+                [dentists]="dentists()"
+                [procedures]="store.procedures()"
+                [now]="now"
+                [message]="bookingNotice()"
+                [incompleteMessage]="incompleteMessage"
+                (valueChange)="onSelectionChange($event)"
+                (continueStep)="continueBooking()"
+              />
+            </div>
+          </div>
+          <app-next-slots class="lg:col-start-2 lg:row-start-1" />
         </div>
       </section>
 

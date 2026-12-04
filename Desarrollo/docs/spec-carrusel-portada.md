@@ -55,14 +55,17 @@ no la toca.
 
 ## 4. Portada
 
-Orden: carrusel, primer paso del agendamiento, «Nuestro equipo», pie sin cambios. Salen
-«Próximos horarios» y «¿Cómo funciona?».
+Orden: carrusel, primer paso del agendamiento con «Próximos horarios» a su derecha, «Nuestro
+equipo», pie sin cambios. «¿Cómo funciona?» sale de la página.
 
 - **Carrusel** (`clinic-gallery.ts`): manual, sin autoplay (WCAG 2.2.2), flechas de 44 px,
   flechas del teclado y swipe. Primera imagen con `fetchpriority`, el resto bajo demanda; las
   URLs de Cloudinary se transforman a `f_auto,q_auto,w_1600`. Una sola foto no muestra
   controles. Sin fotos, banda de marca con el logo. **Sin overlay**: la dirección y los
   horarios no se pintan encima de las fotos; siguen en el pie.
+- **Paso 1 y «Próximos horarios»**: `next-slots.ts` recupera la tarjeta que lee los próximos
+  días con cupo. En escritorio comparten fila: el paso ocupa el ancho disponible y la tarjeta
+  toma `20rem` a su derecha desde 1024; en móvil el paso va primero y la tarjeta debajo.
 - **Paso 1**: `booking-step-one.ts`, el mismo markup, ids y textos que el flujo. Continuar
   navega a `/agendar?paso=2&odontologo=…&procedimiento=…&fecha=…&hora=…`; el flujo revalida la
   franja contra la API y, si ya no está libre, arranca en el paso 1 con el mismo aviso de

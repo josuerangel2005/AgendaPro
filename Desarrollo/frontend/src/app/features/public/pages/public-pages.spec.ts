@@ -58,6 +58,7 @@ describe('public pages', () => {
     const el = await open('/');
     expect(text(el)).toContain('Agenda tu cita en Villadent');
     expect(text(el)).toContain('1. ¿Qué procedimiento necesitas?');
+    expect(text(el)).toContain('Próximos horarios');
     expect(getByText(el, 'button', 'Continuar')).not.toBeNull();
     expect(text(el)).toContain('Dr. Andrés Peña');
     expect(text(el)).toContain('Nuestro equipo');
