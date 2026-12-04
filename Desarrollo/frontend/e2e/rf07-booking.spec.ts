@@ -1,4 +1,5 @@
 import { expect, test } from './support/fixtures';
+import { CLINIC_A_ORIGIN } from './support/hosts';
 import { bookPublic, findSlot, uniqueName, uniquePhone } from './support/api';
 import {
   agendaAppointment,
@@ -76,7 +77,7 @@ test('CP-RF07-01: the home page hands the chosen slot over to the second step', 
 }) => {
   const target = await findSlot(api);
 
-  await page.goto('/');
+  await page.goto(`${CLINIC_A_ORIGIN}/`);
   await expect(page.getByRole('heading', { name: /^Agenda tu cita/ })).toBeVisible();
   await selectSlotInPicker(page, target);
   await page.getByRole('button', { name: 'Continuar' }).click();

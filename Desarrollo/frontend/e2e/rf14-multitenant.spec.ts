@@ -68,8 +68,10 @@ async function expectOwnBrand(
     .poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth))
     .toBeGreaterThan(0);
 
-  // Colour: the primary action paints the clinic colour fed to `:root` (S7).
-  const action = page.getByRole('link', { name: 'Agendar mi cita' });
+  // Colour: the primary action paints the clinic colour fed to `:root` (S7). The home's
+  // primary action is the «Continuar» of the first booking step, which already carries the
+  // clinic's `--primary` even before a slot is chosen.
+  const action = page.getByRole('button', { name: 'Continuar' }).first();
   await expect(action).toBeVisible();
   await expect
     .poll(() => action.evaluate((element) => getComputedStyle(element).backgroundColor))
