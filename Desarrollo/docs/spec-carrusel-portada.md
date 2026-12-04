@@ -60,12 +60,12 @@ equipo», pie sin cambios. «¿Cómo funciona?» sale de la página.
 
 - **Carrusel** (`clinic-gallery.ts`): el marco usa una proporción por punto de quiebre
   (`4/3` en móvil, `16/10` desde 640 y `21/9` desde 1024) sin `max-height`, para que la foto no
-  se deforme ni se recorte en una banda; la imagen la cubre con `object-cover`. Manual, sin
-  autoplay (WCAG 2.2.2), flechas de 44 px,
-  flechas del teclado y swipe. Primera imagen con `fetchpriority`, el resto bajo demanda; las
+  se deforme ni se recorte en una banda; la imagen la cubre con `object-cover`. Avanza solo cada
+  4 s y la fila de fotos se desliza 1 s hacia el lado del cambio, para que se vea una foto dar
+  paso a la siguiente; con `prefers-reduced-motion` no hay avance automático ni deslizamiento. Flechas de 44 px, flechas del teclado y swipe. Primera imagen con `fetchpriority`, el resto bajo demanda; las
   URLs de Cloudinary se transforman a `f_auto,q_auto,w_1600`. Las flechas van una a cada lado,
-  centradas verticalmente, circulares y con el color primario de la clínica. Una sola foto no
-  muestra controles. Sin fotos, banda de marca con el logo. **Sin overlay**: la dirección y los
+  centradas verticalmente, circulares y con el color primario de la clínica. El contador de fotos
+  ya no se muestra. Una sola foto no muestra controles. Sin fotos, banda de marca con el logo. **Sin overlay**: la dirección y los
   horarios no se pintan encima de las fotos; siguen en el pie.
 - **Paso 1 y «Próximos horarios»**: `next-slots.ts` recupera la tarjeta que lee los próximos
   días con cupo. En escritorio comparten fila: el paso ocupa el ancho disponible y la tarjeta

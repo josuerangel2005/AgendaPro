@@ -1,6 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  input,
+  signal,
+} from '@angular/core';
 import { LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
 import type { ClinicGalleryImage } from '../../../core/clinic/clinic-config.service';
+
+/** Time each photo stays on screen before the carousel moves on its own. */
+export const GALLERY_AUTOPLAY_MS = 4000;
 
 /** Cloudinary delivers the size and format that fit; any other URL is left untouched. */
 export function galleryImageUrl(url: string, width = 1600): string {
@@ -10,10 +20,16 @@ export function galleryImageUrl(url: string, width = 1600): string {
   return url.replace(marker, `${marker}f_auto,q_auto,w_${width}/`);
 }
 
+/** A visitor who asked the system for less motion never gets an automatic carousel. */
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 /**
- * S1/S2: photos of the clinic, one at a time, with manual controls only. There is no
- * autoplay: a carousel that moves on its own gives the visitor no time to read and cannot
- * be paused (WCAG 2.2.2). Swipe, arrow keys and the two buttons cover every pointer.
+ * S1/S10/S13/S14: photos of the clinic. The carousel advances every four seconds and slides
+ * horizontally towards the side of the change, so the visitor sees one photo give way to the
+ * next; a visitor with reduced motion gets no automatic change and no sliding.
  */
 @Component({
   selector: 'app-clinic-gallery',
@@ -32,15 +48,24 @@ export function galleryImageUrl(url: string, width = 1600): string {
       (pointerup)="onPointerUp($event)"
       (pointercancel)="startX = null"
     >
-      @if (current(); as image) {
-        <img
-          [src]="srcOf(image)"
-          [alt]="altOf(image)"
-          class="size-full object-cover"
-          decoding="async"
-          [attr.fetchpriority]="index() === 0 ? 'high' : null"
-        />
-      }
+      <!-- S14: one track with every photo in a row; moving the track shows the previous one
+           leaving towards the side the carousel is heading. Reduced motion turns the slide off. -->
+      <div
+        data-gallery-track
+        class="flex h-full w-full transition-transform duration-1000 ease-out motion-reduce:transition-none"
+        [style.transform]="'translateX(-' + index() * 100 + '%)'"
+      >
+        @for (image of images(); track image.id; let i = $index) {
+          <img
+            [src]="srcOf(image)"
+            [alt]="altOf(image)"
+            class="h-full w-full shrink-0 object-cover"
+            decoding="async"
+            [attr.fetchpriority]="i === 0 ? 'high' : null"
+            [attr.aria-hidden]="i === index() ? null : 'true'"
+          />
+        }
+      </div>
 
       @if (images().length > 1) {
         <!-- S10/S11: one circular arrow on each side, vertically centred and in the clinic's
@@ -70,15 +95,11 @@ export function galleryImageUrl(url: string, width = 1600): string {
             <svg lucideChevronRight class="size-4" aria-hidden="true"></svg>
           </span>
         </button>
-        <span
-          class="absolute bottom-3 right-3 rounded-md border border-border bg-card px-2 py-1 text-xs font-medium tabular-nums text-foreground"
-          aria-hidden="true"
-        >
-          {{ index() + 1 }} / {{ images().length }}
-        </span>
       }
 
-      <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
+      @if (reducedMotion && images().length > 1) {
+        <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
+      }
     </div>
   `,
 })
@@ -89,11 +110,18 @@ export class ClinicGallery {
   protected readonly index = signal(0);
   /** Where the finger or the pointer went down, to tell a swipe from a click. */
   protected startX: number | null = null;
+  /** S14: a visitor who asked for less motion gets no automatic advance and no animation. */
+  protected readonly reducedMotion = prefersReducedMotion();
 
-  protected readonly current = computed(() => {
-    const images = this.images();
-    return images[this.index()] ?? images[0] ?? null;
-  });
+  constructor() {
+    effect((onCleanup) => {
+      // Restart the timer whenever the photo set changes, and clear it when the component
+      // leaves the page: one interval per render at most.
+      if (this.reducedMotion || this.images().length < 2) return;
+      const timer = setInterval(() => this.next(), GALLERY_AUTOPLAY_MS);
+      onCleanup(() => clearInterval(timer));
+    });
+  }
 
   protected readonly announcement = computed(() =>
     this.images().length > 1

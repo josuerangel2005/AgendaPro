@@ -21,12 +21,27 @@ describe('ClinicGallery', () => {
     el = fixture.nativeElement as HTMLElement;
   }
 
+  /** The row that moves sideways; its transform is the visible state of the carousel. */
+  function track(): HTMLElement {
+    return el.querySelector('[data-gallery-track]') as HTMLElement;
+  }
+
+  /** The photo the visitor is looking at: the only one not hidden from assistive tech. */
+  function visibleAlt(): string | null {
+    const images = Array.from(el.querySelectorAll('img'));
+    return (
+      images
+        .find((image) => image.getAttribute('aria-hidden') !== 'true')
+        ?.getAttribute('alt') ?? null
+    );
+  }
+
   it('S1: shows one photo at a time with its description', () => {
     create(PHOTOS);
-    const image = el.querySelector('img');
-    expect(image?.getAttribute('src')).toContain('f_auto,q_auto,w_1600');
-    expect(image?.getAttribute('alt')).toBe('Fachada');
-    expect(el.textContent).toContain('1 / 2');
+    expect(visibleAlt()).toBe('Fachada');
+    expect(track().style.transform).toBe('translateX(-0%)');
+    // S13: the counter of photos left the carousel.
+    expect(el.textContent).not.toMatch(/\d\s*\/\s*\d/);
   });
 
   it('S10/S11: paints one small circular arrow on each side, centred and in the clinic colour', () => {
@@ -59,15 +74,18 @@ describe('ClinicGallery', () => {
 
     next.click();
     fixture.detectChanges();
-    expect(el.querySelector('img')?.getAttribute('alt')).toBe('Sala');
+    expect(visibleAlt()).toBe('Sala');
+    expect(track().style.transform).toContain('-100%');
 
     next.click();
     fixture.detectChanges();
-    expect(el.querySelector('img')?.getAttribute('alt')).toBe('Fachada');
+    expect(visibleAlt()).toBe('Fachada');
+    expect(track().style.transform).toContain('-0%');
 
     previous.click();
     fixture.detectChanges();
-    expect(el.querySelector('img')?.getAttribute('alt')).toBe('Sala');
+    expect(visibleAlt()).toBe('Sala');
+    expect(track().style.transform).toContain('-100%');
   });
 
   it('S2: the arrow keys move the carousel', () => {
@@ -75,10 +93,10 @@ describe('ClinicGallery', () => {
     const frame = el.querySelector('[aria-roledescription="carrusel"]') as HTMLElement;
     frame.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
     fixture.detectChanges();
-    expect(el.querySelector('img')?.getAttribute('alt')).toBe('Sala');
+    expect(visibleAlt()).toBe('Sala');
     frame.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
     fixture.detectChanges();
-    expect(el.querySelector('img')?.getAttribute('alt')).toBe('Fachada');
+    expect(visibleAlt()).toBe('Fachada');
   });
 
   it('S1: a single photo needs no controls', () => {
@@ -87,9 +105,31 @@ describe('ClinicGallery', () => {
     expect(el.querySelector('img')).not.toBeNull();
   });
 
+  it('S14: advances every four seconds and the photos slide to give way to the new one', () => {
+    vi.useFakeTimers();
+    try {
+      create(PHOTOS);
+      expect(track().className).toContain('transition-transform');
+      expect(track().className).toContain('duration-1000');
+      expect(track().className).toContain('motion-reduce:transition-none');
+      expect(visibleAlt()).toBe('Fachada');
+
+      vi.advanceTimersByTime(3_999);
+      fixture.detectChanges();
+      expect(visibleAlt()).toBe('Fachada');
+
+      vi.advanceTimersByTime(1);
+      fixture.detectChanges();
+      expect(visibleAlt()).toBe('Sala');
+      expect(track().style.transform).toContain('-100%');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('S1: uses a neutral description when the auxiliary wrote none', () => {
     create([{ ...PHOTOS[0], alt: null }]);
-    expect(el.querySelector('img')?.getAttribute('alt')).toBe('Instalaciones de Villadent');
+    expect(visibleAlt()).toBe('Instalaciones de Villadent');
   });
 
   it('leaves a URL that is not from Cloudinary untouched', () => {

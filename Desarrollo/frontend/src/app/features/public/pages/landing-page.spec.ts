@@ -85,15 +85,21 @@ describe('LandingPage', () => {
     expect(frame.className).toContain('sm:aspect-[16/10]');
     expect(frame.className).toContain('lg:aspect-[21/9]');
     expect(frame.className).not.toContain('max-h');
-    const image = first.querySelector('img');
-    expect(image?.getAttribute('src')).toBe('https://res.example.test/fachada.png');
-    expect(image?.getAttribute('alt')).toBe('Fachada de la clínica');
-    expect(text(first)).toContain('1 / 2');
+
+    /** The photo the visitor sees: the only one not hidden from assistive tech. */
+    const visible = () =>
+      Array.from(first.querySelectorAll('img')).find(
+        (image) => image.getAttribute('aria-hidden') !== 'true',
+      );
+    expect(visible()?.getAttribute('src')).toBe('https://res.example.test/fachada.png');
+    expect(visible()?.getAttribute('alt')).toBe('Fachada de la clínica');
+    // S13: no counter of photos over the image.
+    expect(text(first)).not.toMatch(/\d\s*\/\s*\d/);
 
     (first.querySelector('button[aria-label="Foto siguiente"]') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(first.querySelector('img')?.getAttribute('src')).toBe('https://res.example.test/sala.png');    expect(first.querySelector('img')?.getAttribute('alt')).toBe('Sala de espera');
-    expect(text(first)).toContain('2 / 2');
+    expect(visible()?.getAttribute('src')).toBe('https://res.example.test/sala.png');
+    expect(visible()?.getAttribute('alt')).toBe('Sala de espera');
   });
 
   it('S1: a clinic with no photos still shows its mark, never an empty frame', async () => {
