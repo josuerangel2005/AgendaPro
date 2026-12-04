@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ClinicGallery, galleryImageUrl } from './clinic-gallery';
+import { ClinicGallery, GALLERY_SLIDE_MS, galleryImageUrl } from './clinic-gallery';
 import type { ClinicGalleryImage } from '../../../core/clinic/clinic-config.service';
 
 const PHOTOS: ClinicGalleryImage[] = [
@@ -39,7 +39,7 @@ describe('ClinicGallery', () => {
   it('S1: shows one photo at a time with its description', () => {
     create(PHOTOS);
     expect(visibleAlt()).toBe('Fachada');
-    expect(track().style.transform).toBe('translateX(-0%)');
+    expect(track().style.transform).toBe('translateX(-100%)');
     // S13: the counter of photos left the carousel.
     expect(el.textContent).not.toMatch(/\d\s*\/\s*\d/);
   });
@@ -79,25 +79,48 @@ describe('ClinicGallery', () => {
     expect(frame.className).toContain('group');
   });
 
-  it('S1: next and previous move through the photos and wrap around', () => {
-    create(PHOTOS);
-    const next = el.querySelector('button[aria-label="Foto siguiente"]') as HTMLButtonElement;
-    const previous = el.querySelector('button[aria-label="Foto anterior"]') as HTMLButtonElement;
+  it('S1/S16: keeps moving forward at the last photo and swaps the copy without a jump', () => {
+    vi.useFakeTimers();
+    try {
+      create(PHOTOS);
+      const next = el.querySelector('button[aria-label="Foto siguiente"]') as HTMLButtonElement;
+      const previous = el.querySelector('button[aria-label="Foto anterior"]') as HTMLButtonElement;
 
-    next.click();
-    fixture.detectChanges();
-    expect(visibleAlt()).toBe('Sala');
-    expect(track().style.transform).toContain('-100%');
+      next.click();
+      fixture.detectChanges();
+      expect(visibleAlt()).toBe('Sala');
+      expect(track().style.transform).toContain('-200%');
 
-    next.click();
-    fixture.detectChanges();
-    expect(visibleAlt()).toBe('Fachada');
-    expect(track().style.transform).toContain('-0%');
+      next.click();
+      fixture.detectChanges();
+      // The copy of the first photo enters from the right: the row never moves backwards.
+      expect(visibleAlt()).toBe('Fachada');
+      expect(track().style.transform).toContain('-300%');
 
-    previous.click();
-    fixture.detectChanges();
-    expect(visibleAlt()).toBe('Sala');
-    expect(track().style.transform).toContain('-100%');
+      vi.advanceTimersByTime(GALLERY_SLIDE_MS);
+      fixture.detectChanges();
+      // The copy is swapped for the real first photo with the transition off.
+      expect(visibleAlt()).toBe('Fachada');
+      expect(track().style.transform).toContain('-100%');
+      expect(track().style.transition).toBe('none');
+
+      vi.advanceTimersByTime(1);
+      fixture.detectChanges();
+      expect(track().style.transition).toBe('');
+
+      previous.click();
+      fixture.detectChanges();
+      // Going back is symmetric: the copy of the last photo enters from the left.
+      expect(visibleAlt()).toBe('Sala');
+      expect(track().style.transform).toContain('-0%');
+
+      vi.advanceTimersByTime(GALLERY_SLIDE_MS);
+      fixture.detectChanges();
+      expect(visibleAlt()).toBe('Sala');
+      expect(track().style.transform).toContain('-200%');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('S2: the arrow keys move the carousel', () => {
@@ -115,6 +138,7 @@ describe('ClinicGallery', () => {
     create([PHOTOS[0]]);
     expect(el.querySelector('button')).toBeNull();
     expect(el.querySelector('img')).not.toBeNull();
+    expect(track().style.transform).toContain('-0%');
   });
 
   it('S14: advances every four seconds and the photos slide to give way to the new one', () => {
@@ -133,7 +157,7 @@ describe('ClinicGallery', () => {
       vi.advanceTimersByTime(1);
       fixture.detectChanges();
       expect(visibleAlt()).toBe('Sala');
-      expect(track().style.transform).toContain('-100%');
+      expect(track().style.transform).toContain('-200%');
     } finally {
       vi.useRealTimers();
     }

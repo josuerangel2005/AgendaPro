@@ -4,6 +4,7 @@ import {
   computed,
   effect,
   input,
+  OnDestroy,
   signal,
 } from '@angular/core';
 import { LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
@@ -11,6 +12,8 @@ import type { ClinicGalleryImage } from '../../../core/clinic/clinic-config.serv
 
 /** Time each photo stays on screen before the carousel moves on its own. */
 export const GALLERY_AUTOPLAY_MS = 4000;
+/** Time the row takes to slide from one photo to the next; the snap waits for it. */
+export const GALLERY_SLIDE_MS = 1000;
 
 /** Cloudinary delivers the size and format that fit; any other URL is left untouched. */
 export function galleryImageUrl(url: string, width = 1600): string {
@@ -27,9 +30,10 @@ function prefersReducedMotion(): boolean {
 }
 
 /**
- * S1/S10/S13/S14: photos of the clinic. The carousel advances every four seconds and slides
- * horizontally towards the side of the change, so the visitor sees one photo give way to the
- * next; a visitor with reduced motion gets no automatic change and no sliding.
+ * S1/S10/S14/S16: photos of the clinic. The row keeps moving in the same direction when it
+ * reaches either end: a clone of the first photo waits after the last (and one of the last
+ * before the first), so the last step always slides forward and the jump back is invisible.
+ * A visitor with reduced motion gets no automatic change and no sliding.
  */
 @Component({
   selector: 'app-clinic-gallery',
@@ -48,29 +52,28 @@ function prefersReducedMotion(): boolean {
       (pointerup)="onPointerUp($event)"
       (pointercancel)="startX = null"
     >
-      <!-- S14: one track with every photo in a row; moving the track shows the previous one
-           leaving towards the side the carousel is heading. Reduced motion turns the slide off. -->
+      <!-- S16: the row carries a copy of the last photo before the first and a copy of the
+           first after the last. Next always moves right, and the copy is swapped for the real
+           photo with the transition off, so the eye never sees a jump back. -->
       <div
         data-gallery-track
         class="flex h-full w-full transition-transform duration-1000 ease-out motion-reduce:transition-none"
-        [style.transform]="'translateX(-' + index() * 100 + '%)'"
+        [style.transform]="transform()"
+        [style.transition]="transitioning() ? null : 'none'"
       >
-        @for (image of images(); track image.id; let i = $index) {
+        @for (image of slides(); track $index; let i = $index) {
           <img
             [src]="srcOf(image)"
             [alt]="altOf(image)"
             class="h-full w-full shrink-0 object-cover"
             decoding="async"
-            [attr.fetchpriority]="i === 0 ? 'high' : null"
-            [attr.aria-hidden]="i === index() ? null : 'true'"
+            [attr.fetchpriority]="i === 1 ? 'high' : null"
+            [attr.aria-hidden]="i === activePosition() ? null : 'true'"
           />
         }
       </div>
 
       @if (images().length > 1) {
-        <!-- S10/S11: one circular arrow on each side, vertically centred and in the clinic's
-             primary colour, about 30% smaller than the first version. The button keeps a 44px
-             touch target; only the painted circle shrinks. -->
         <!-- S14: the arrows live only where there is a cursor: hidden while it is away, shown
              when it enters the carousel (or when the keyboard reaches them), and gone on a
              phone, where the swipe does the job. -->
@@ -106,31 +109,58 @@ function prefersReducedMotion(): boolean {
     </div>
   `,
 })
-export class ClinicGallery {
+export class ClinicGallery implements OnDestroy {
   readonly images = input<ClinicGalleryImage[]>([]);
   readonly clinicName = input('la clínica');
 
-  protected readonly index = signal(0);
+  /** Position in `slides()`: 0 is the copy of the last photo, 1..n the real ones. */
+  protected readonly position = signal(1);
+  /** While false the track jumps without sliding, which is how the clone swap stays unseen. */
+  protected readonly transitioning = signal(true);
   /** Where the finger or the pointer went down, to tell a swipe from a click. */
   protected startX: number | null = null;
-  /** S14: a visitor who asked for less motion gets no automatic advance and no animation. */
+  /** S16: reduced motion turns the automatic advance and the slide off. */
   protected readonly reducedMotion = prefersReducedMotion();
+
+  private snapTimer: ReturnType<typeof setTimeout> | null = null;
+  private reenableTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     effect((onCleanup) => {
-      // Restart the timer whenever the photo set changes, and clear it when the component
-      // leaves the page: one interval per render at most.
+      // One interval per render at most; it restarts when the photo set changes.
       if (this.reducedMotion || this.images().length < 2) return;
       const timer = setInterval(() => this.next(), GALLERY_AUTOPLAY_MS);
       onCleanup(() => clearInterval(timer));
     });
   }
 
-  protected readonly announcement = computed(() =>
-    this.images().length > 1
-      ? `Foto ${this.index() + 1} de ${this.images().length}.`
-      : '',
+  ngOnDestroy(): void {
+    this.clearSnap();
+    if (this.reenableTimer !== null) clearTimeout(this.reenableTimer);
+  }
+
+  /** The row: last copy, the real photos, first copy. A single photo needs no copies. */
+  protected readonly slides = computed<ClinicGalleryImage[]>(() => {
+    const images = this.images();
+    if (images.length < 2) return images;
+    return [images[images.length - 1], ...images, images[0]];
+  });
+
+  /** Position inside the real photos; a single photo ignores the clones and stays at 0. */
+  protected readonly activePosition = computed(() =>
+    this.images().length < 2 ? 0 : this.position(),
   );
+
+  protected readonly transform = computed(
+    () => 'translateX(-' + this.activePosition() * 100 + '%)',
+  );
+
+  protected readonly announcement = computed(() => {
+    const count = this.images().length;
+    if (count < 2) return '';
+    const number = this.position() === 0 ? count : Math.min(this.position(), count);
+    return `Foto ${number} de ${count}.`;
+  });
 
   protected srcOf(image: ClinicGalleryImage): string {
     return galleryImageUrl(image.url);
@@ -143,15 +173,11 @@ export class ClinicGallery {
   }
 
   protected next(): void {
-    const count = this.images().length;
-    if (count < 2) return;
-    this.index.update((index) => (index + 1) % count);
+    this.move(1);
   }
 
   protected previous(): void {
-    const count = this.images().length;
-    if (count < 2) return;
-    this.index.update((index) => (index - 1 + count) % count);
+    this.move(-1);
   }
 
   protected onKey(event: KeyboardEvent): void {
@@ -177,5 +203,50 @@ export class ClinicGallery {
     if (Math.abs(distance) < 40) return;
     if (distance < 0) this.next();
     else this.previous();
+  }
+
+  private move(delta: number): void {
+    const count = this.images().length;
+    if (count < 2) return;
+    this.clearSnap();
+    if (this.reducedMotion) {
+      // No sliding: the real photo changes in place, with no copy and no snap in between.
+      const current = this.activePosition();
+      this.position.set(((current - 1 + delta + count) % count) + 1);
+      return;
+    }
+    const target = this.position() + delta;
+    // The copies are the ends of the row: never step past them while the snap is pending.
+    if (target < 0 || target > count + 1) return;
+    this.position.set(target);
+    if (target === 0 || target === count + 1) this.scheduleSnap(count);
+  }
+
+  /** After the slide ends, swap the copy for the real photo without showing the jump. */
+  private scheduleSnap(count: number): void {
+    this.snapTimer = setTimeout(() => {
+      this.snapTimer = null;
+      if (this.images().length !== count) return;
+      const position = this.position();
+      if (position === count + 1) this.jumpTo(1);
+      else if (position === 0) this.jumpTo(count);
+    }, GALLERY_SLIDE_MS);
+  }
+
+  private jumpTo(position: number): void {
+    this.transitioning.set(false);
+    this.position.set(position);
+    if (this.reenableTimer !== null) clearTimeout(this.reenableTimer);
+    this.reenableTimer = setTimeout(() => {
+      this.reenableTimer = null;
+      this.transitioning.set(true);
+    }, 0);
+  }
+
+  private clearSnap(): void {
+    if (this.snapTimer !== null) {
+      clearTimeout(this.snapTimer);
+      this.snapTimer = null;
+    }
   }
 }

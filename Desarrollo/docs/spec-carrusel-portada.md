@@ -65,7 +65,10 @@ equipo», pie sin cambios. «¿Cómo funciona?» sale de la página.
   (`min-h-[14rem]`, `max-h-[min(70vh,34rem)]`), de modo que el zoom del navegador o una pantalla
   baja no conviertan el banner en una pared; la imagen lo cubre con `object-cover`. Avanza solo cada
   4 s y la fila de fotos se desliza 1 s hacia el lado del cambio, para que se vea una foto dar
-  paso a la siguiente; con `prefers-reduced-motion` no hay avance automático ni deslizamiento. Flechas de 44 px, flechas del teclado y swipe. Primera imagen con `fetchpriority`, el resto bajo demanda; las
+  paso a la siguiente. La fila lleva una copia de la última antes de la primera y una copia de la
+  primera después de la última: al llegar al final sigue avanzando hacia la derecha, la copia entra
+  y se cambia por la foto real sin transición, sin salto hacia atrás (y lo mismo al ir hacia la
+  izquierda). Con `prefers-reduced-motion` no hay avance automático ni deslizamiento. Flechas de 44 px, flechas del teclado y swipe. Primera imagen con `fetchpriority`, el resto bajo demanda; las
   URLs de Cloudinary se transforman a `f_auto,q_auto,w_1600`. Las flechas van una a cada lado,
   centradas verticalmente, circulares y con el color primario de la clínica. El contador de fotos
   ya no se muestra. Una sola foto no muestra controles. Sin fotos, banda de marca con el logo. **Sin overlay**: la dirección y los
