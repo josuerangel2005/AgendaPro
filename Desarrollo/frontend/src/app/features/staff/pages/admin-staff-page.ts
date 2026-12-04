@@ -105,14 +105,42 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
                           {{ member.active ? 'Activo' : 'Inactivo' }}
                         </span>
                         @if (!member.emailVerified) {
-                          <span class="inline-flex rounded-full bg-warning/15 px-2 py-0.5 text-xs font-semibold text-warning">
+                          <!-- S23: one line, so the orange plate hugs the text instead of
+                               filling a wrapped two-line pill. -->
+                          <span
+                            class="inline-flex self-start whitespace-nowrap rounded-full bg-warning/15 px-2 py-0.5 text-xs font-semibold text-warning"
+                          >
                             Pendiente de verificación
                           </span>
                         }
                       </div>
                     </td>
                     <td class="px-2 py-3">
-                      <div class="flex flex-wrap justify-end gap-2">
+                      <!-- S23: Editar and Desactivar share one row; the resend, when it
+                           exists, sits below them. -->
+                      <div class="flex flex-col items-end gap-2">
+                        <div class="flex flex-wrap justify-end gap-2">
+                          <button
+                            type="button"
+                            appBigButton
+                            variant="secondary"
+                            size="md"
+                            (click)="startEdit(member)"
+                            [attr.aria-label]="'Editar a ' + member.name"
+                          >
+                            Editar
+                          </button>
+                          <button
+                            type="button"
+                            appBigButton
+                            [variant]="member.active ? 'danger' : 'success'"
+                            size="md"
+                            (click)="askToggle(member)"
+                            [attr.aria-label]="(member.active ? 'Desactivar a ' : 'Reactivar a ') + member.name"
+                          >
+                            {{ member.active ? 'Desactivar' : 'Reactivar' }}
+                          </button>
+                        </div>
                         @if (!member.emailVerified) {
                           <button
                             type="button"
@@ -126,26 +154,6 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
                             {{ resending() === member.id ? 'Reenviando…' : 'Reenviar verificación' }}
                           </button>
                         }
-                        <button
-                          type="button"
-                          appBigButton
-                          variant="secondary"
-                          size="md"
-                          (click)="startEdit(member)"
-                          [attr.aria-label]="'Editar a ' + member.name"
-                        >
-                          Editar
-                        </button>
-                        <button
-                          type="button"
-                          appBigButton
-                          [variant]="member.active ? 'danger' : 'success'"
-                          size="md"
-                          (click)="askToggle(member)"
-                          [attr.aria-label]="(member.active ? 'Desactivar a ' : 'Reactivar a ') + member.name"
-                        >
-                          {{ member.active ? 'Desactivar' : 'Reactivar' }}
-                        </button>
                       </div>
                     </td>
                   </tr>

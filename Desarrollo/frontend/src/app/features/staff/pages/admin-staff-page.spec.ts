@@ -93,6 +93,33 @@ describe('AdminStaffPage', () => {
     expect(email.getAttribute('title')).toBe(VERIFIED.email);
   });
 
+  it('S23: puts Editar and Desactivar side by side and the resend below them', async () => {
+    api.members = [PENDING];
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const actions = el.querySelector('tbody tr td:last-child > div') as HTMLElement;
+    const mainRow = actions.firstElementChild as HTMLElement;
+    expect(Array.from(mainRow.querySelectorAll('button')).map((button) => text(button))).toEqual([
+      'Editar',
+      'Desactivar',
+    ]);
+    const resend = Array.from(actions.querySelectorAll('button')).find((button) =>
+      text(button).startsWith('Reenviar'),
+    ) as HTMLButtonElement;
+    expect(resend).toBeDefined();
+    expect(resend.parentElement).toBe(actions);
+
+    // The pending plate stays on one line and hugs its text.
+    const pending = Array.from(el.querySelectorAll('span')).find(
+      (span) => text(span) === 'Pendiente de verificación',
+    ) as HTMLElement;
+    expect(pending.className).toContain('whitespace-nowrap');
+    expect(pending.className).toContain('self-start');
+  });
+
   // S3: the panel has to say which accounts cannot sign in yet.
   it('marks the pending account and offers the resend only for it', async () => {
     api.members = [PENDING, VERIFIED];
