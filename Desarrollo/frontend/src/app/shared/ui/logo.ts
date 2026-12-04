@@ -53,20 +53,21 @@ function logoImage(logoUrl: string | null | undefined, fallback: LogoImage): Log
         />
       } @else {
         <!-- Two assets, one per theme: the header swaps to the logo drawn for the dark
-             ground instead of putting a white plate behind the light one. -->
+             ground instead of putting a white plate behind the light one. A wide wordmark
+             is capped so it never pushes the header wider than a phone. -->
         <img
           [src]="light().src"
           [attr.width]="light().width"
           [attr.height]="light().height"
           alt=""
-          class="h-10 w-auto shrink-0 dark:hidden"
+          class="h-10 w-auto max-w-[9rem] shrink-0 object-contain dark:hidden sm:max-w-[12rem] lg:max-w-none"
         />
         <img
           [src]="dark().src"
           [attr.width]="dark().width"
           [attr.height]="dark().height"
           alt=""
-          class="hidden h-10 w-auto shrink-0 dark:block"
+          class="hidden h-10 w-auto max-w-[9rem] shrink-0 object-contain dark:block sm:max-w-[12rem] lg:max-w-none"
         />
         <!-- Hidden on phones: the logo already identifies the site and the controls need the room. -->
         <span
