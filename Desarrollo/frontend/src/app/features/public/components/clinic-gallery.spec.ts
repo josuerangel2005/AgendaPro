@@ -123,6 +123,34 @@ describe('ClinicGallery', () => {
     }
   });
 
+  it('S18: never gets stuck when the visitor clicks past the copy', () => {
+    vi.useFakeTimers();
+    try {
+      create(PHOTOS);
+      const next = el.querySelector('button[aria-label="Foto siguiente"]') as HTMLButtonElement;
+
+      next.click(); // first real photo → second real photo
+      next.click(); // second real photo → copy of the first, and the snap is scheduled
+      next.click(); // past the copy: it must wait for the snap, never cancel it
+      next.click();
+
+      vi.advanceTimersByTime(GALLERY_SLIDE_MS);
+      fixture.detectChanges();
+      expect(visibleAlt()).toBe('Fachada');
+      expect(track().style.transform).toContain('-100%');
+
+      vi.advanceTimersByTime(1);
+      fixture.detectChanges();
+      next.click();
+      fixture.detectChanges();
+      // The same direction keeps working after the invisible jump.
+      expect(visibleAlt()).toBe('Sala');
+      expect(track().style.transform).toContain('-200%');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('S2: the arrow keys move the carousel', () => {
     create(PHOTOS);
     const frame = el.querySelector('[aria-roledescription="carrusel"]') as HTMLElement;

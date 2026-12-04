@@ -208,7 +208,6 @@ export class ClinicGallery implements OnDestroy {
   private move(delta: number): void {
     const count = this.images().length;
     if (count < 2) return;
-    this.clearSnap();
     if (this.reducedMotion) {
       // No sliding: the real photo changes in place, with no copy and no snap in between.
       const current = this.activePosition();
@@ -216,8 +215,10 @@ export class ClinicGallery implements OnDestroy {
       return;
     }
     const target = this.position() + delta;
-    // The copies are the ends of the row: never step past them while the snap is pending.
+    // The copies are the ends of the row. A click past the copy waits for the pending snap
+    // instead of cancelling it: cancelling it here was what left the carousel stuck there.
     if (target < 0 || target > count + 1) return;
+    this.clearSnap();
     this.position.set(target);
     if (target === 0 || target === count + 1) this.scheduleSnap(count);
   }
