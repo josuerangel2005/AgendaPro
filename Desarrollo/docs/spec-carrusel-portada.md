@@ -58,7 +58,10 @@ no la toca.
 Orden: carrusel, primer paso del agendamiento con «Próximos horarios» a su derecha, «Nuestro
 equipo», pie sin cambios. «¿Cómo funciona?» sale de la página.
 
-- **Carrusel** (`clinic-gallery.ts`): manual, sin autoplay (WCAG 2.2.2), flechas de 44 px,
+- **Carrusel** (`clinic-gallery.ts`): el marco usa una proporción por punto de quiebre
+  (`4/3` en móvil, `16/10` desde 640 y `21/9` desde 1024) sin `max-height`, para que la foto no
+  se deforme ni se recorte en una banda; la imagen la cubre con `object-cover`. Manual, sin
+  autoplay (WCAG 2.2.2), flechas de 44 px,
   flechas del teclado y swipe. Primera imagen con `fetchpriority`, el resto bajo demanda; las
   URLs de Cloudinary se transforman a `f_auto,q_auto,w_1600`. Las flechas van una a cada lado,
   centradas verticalmente, circulares y con el color primario de la clínica. Una sola foto no
