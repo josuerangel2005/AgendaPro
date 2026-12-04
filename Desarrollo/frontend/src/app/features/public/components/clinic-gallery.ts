@@ -1,8 +1,10 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   computed,
   effect,
+  inject,
   input,
   OnDestroy,
   signal,
@@ -14,6 +16,8 @@ import type { ClinicGalleryImage } from '../../../core/clinic/clinic-config.serv
 export const GALLERY_AUTOPLAY_MS = 4000;
 /** Time the row takes to slide from one photo to the next; the snap waits for it. */
 export const GALLERY_SLIDE_MS = 1000;
+/** Frames the browser needs to paint the swapped copy before the transition comes back. */
+export const GALLERY_SNAP_SETTLE_MS = 50;
 
 /** Cloudinary delivers the size and format that fit; any other URL is left untouched. */
 export function galleryImageUrl(url: string, width = 1600): string {
@@ -122,6 +126,7 @@ export class ClinicGallery implements OnDestroy {
   /** S16: reduced motion turns the automatic advance and the slide off. */
   protected readonly reducedMotion = prefersReducedMotion();
 
+  private readonly cdr = inject(ChangeDetectorRef);
   private snapTimer: ReturnType<typeof setTimeout> | null = null;
   private reenableTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -237,11 +242,15 @@ export class ClinicGallery implements OnDestroy {
   private jumpTo(position: number): void {
     this.transitioning.set(false);
     this.position.set(position);
+    // Paint the swapped copy now, while the transition is off. Re-enabling it in the same
+    // frame let the browser animate the jump backwards, which is the abrupt return the
+    // manual moves showed; a short settle window keeps the two states on different frames.
+    this.cdr.detectChanges();
     if (this.reenableTimer !== null) clearTimeout(this.reenableTimer);
     this.reenableTimer = setTimeout(() => {
       this.reenableTimer = null;
       this.transitioning.set(true);
-    }, 0);
+    }, GALLERY_SNAP_SETTLE_MS);
   }
 
   private clearSnap(): void {

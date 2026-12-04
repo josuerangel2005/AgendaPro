@@ -1,5 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ClinicGallery, GALLERY_SLIDE_MS, galleryImageUrl } from './clinic-gallery';
+import {
+  ClinicGallery,
+  GALLERY_SLIDE_MS,
+  GALLERY_SNAP_SETTLE_MS,
+  galleryImageUrl,
+} from './clinic-gallery';
 import type { ClinicGalleryImage } from '../../../core/clinic/clinic-config.service';
 
 const PHOTOS: ClinicGalleryImage[] = [
@@ -104,7 +109,7 @@ describe('ClinicGallery', () => {
       expect(track().style.transform).toContain('-100%');
       expect(track().style.transition).toBe('none');
 
-      vi.advanceTimersByTime(1);
+      vi.advanceTimersByTime(GALLERY_SNAP_SETTLE_MS);
       fixture.detectChanges();
       expect(track().style.transition).toBe('');
 
@@ -139,7 +144,7 @@ describe('ClinicGallery', () => {
       expect(visibleAlt()).toBe('Fachada');
       expect(track().style.transform).toContain('-100%');
 
-      vi.advanceTimersByTime(1);
+      vi.advanceTimersByTime(GALLERY_SNAP_SETTLE_MS);
       fixture.detectChanges();
       next.click();
       fixture.detectChanges();
