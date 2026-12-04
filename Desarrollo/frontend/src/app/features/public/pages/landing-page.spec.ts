@@ -79,6 +79,9 @@ describe('LandingPage', () => {
   it('S1: starts with the carousel of the clinic photos, in their order', async () => {
     await render({ clinic: WITH_PHOTOS });
     const first = sections()[0];
+    // S15: full-bleed and glued to the header, outside the page container.
+    expect(first.className).toContain('w-full');
+    expect(first.className).not.toContain('public-container');
     // S12: one ratio per breakpoint, without a `max-height` that would break the ratio.
     const frame = first.firstElementChild as HTMLElement;
     expect(frame.className).toContain('aspect-[4/3]');

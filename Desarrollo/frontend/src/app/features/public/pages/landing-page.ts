@@ -41,9 +41,9 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
     <header appPublicHeader></header>
     <!-- The body already paints the canvas; each page shell re-asserts it so a card is a card here. -->
     <main class="canvas flex-1">
-      <!-- S1: the carousel is the first thing the visitor sees; the controls stay on the
-           lower right corner. -->
-      <section class="public-container pt-6 sm:pt-8">
+      <!-- S15: the carousel is full-bleed and sits right under the header, with no container
+           padding and no rounded frame; the rest of the page keeps its container. -->
+      <section class="w-full">
         @if (gallery().length > 0) {
           <!-- S12: the frame keeps one ratio per breakpoint instead of a fixed ratio capped
                by max-height, so the photo is never stretched into a letterbox on a laptop. -->
@@ -59,7 +59,7 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
         } @else {
           <!-- A clinic with no photos still shows its mark, never an empty frame. -->
           <div
-            class="relative flex aspect-[4/3] w-full items-center justify-center rounded-xl border border-border bg-muted sm:aspect-[16/10] lg:aspect-[21/9]"
+            class="relative flex aspect-[4/3] w-full items-center justify-center bg-muted sm:aspect-[16/10] lg:aspect-[21/9]"
           >
             <img [src]="logoLight()" alt="" class="h-14 w-auto dark:hidden sm:h-16" />
             <img [src]="logoDark()" alt="" class="hidden h-14 w-auto dark:block sm:h-16" />

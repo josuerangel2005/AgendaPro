@@ -38,7 +38,7 @@ function prefersReducedMotion(): boolean {
   host: { class: 'block size-full' },
   template: `
     <div
-      class="group relative size-full touch-pan-y overflow-hidden rounded-xl border border-border bg-muted"
+      class="group relative size-full touch-pan-y overflow-hidden bg-muted"
       role="group"
       aria-roledescription="carrusel"
       [attr.aria-label]="'Fotos de ' + clinicName()"
@@ -71,7 +71,7 @@ function prefersReducedMotion(): boolean {
         <!-- S10/S11: one circular arrow on each side, vertically centred and in the clinic's
              primary colour, about 30% smaller than the first version. The button keeps a 44px
              touch target; only the painted circle shrinks. -->
-        <!-- S15: the arrows live only where there is a cursor: hidden while it is away, shown
+        <!-- S14: the arrows live only where there is a cursor: hidden while it is away, shown
              when it enters the carousel (or when the keyboard reaches them), and gone on a
              phone, where the swipe does the job. -->
         <button

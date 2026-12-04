@@ -58,7 +58,9 @@ no la toca.
 Orden: carrusel, primer paso del agendamiento con «Próximos horarios» a su derecha, «Nuestro
 equipo», pie sin cambios. «¿Cómo funciona?» sale de la página.
 
-- **Carrusel** (`clinic-gallery.ts`): el marco usa una proporción por punto de quiebre
+- **Carrusel** (`clinic-gallery.ts`): ocupa todo el ancho de la pantalla y va pegado al
+  encabezado, sin contenedor ni marco redondeado; el resto de la página conserva su contenedor.
+  El marco usa una proporción por punto de quiebre
   (`4/3` en móvil, `16/10` desde 640 y `21/9` desde 1024) sin `max-height`, para que la foto no
   se deforme ni se recorte en una banda; la imagen la cubre con `object-cover`. Avanza solo cada
   4 s y la fila de fotos se desliza 1 s hacia el lado del cambio, para que se vea una foto dar
