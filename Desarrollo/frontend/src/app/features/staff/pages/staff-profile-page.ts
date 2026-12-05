@@ -30,5 +30,5 @@ import { DentistProfilePage } from './dentist-profile-page';
 export class StaffProfilePage {
   private readonly store = inject(AppStore);
 
-  protected readonly isDentist = computed(() => this.store.session()?.role === 'Odontóloga');
+  protected readonly isDentist = computed(() => this.store.session()?.roles.includes('Odontóloga') ?? false);
 }

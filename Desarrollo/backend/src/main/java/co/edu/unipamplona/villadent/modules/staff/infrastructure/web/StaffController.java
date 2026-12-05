@@ -5,7 +5,9 @@ import co.edu.unipamplona.villadent.modules.staff.domain.ports.drivers.ListStaff
 import co.edu.unipamplona.villadent.modules.staff.domain.ports.drivers.RegisterStaffUseCase;
 import co.edu.unipamplona.villadent.modules.staff.domain.ports.drivers.SetStaffActiveUseCase;
 import co.edu.unipamplona.villadent.modules.staff.domain.ports.drivers.UpdateStaffUseCase;
+import co.edu.unipamplona.villadent.modules.users.domain.model.Role;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.ResendEmailVerificationUseCase;
+import co.edu.unipamplona.villadent.shared.error.ForbiddenException;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.ResetUserMfaUseCase;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -58,6 +60,11 @@ public class StaffController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public StaffResponse create(@Valid @RequestBody RegisterStaffRequest request) {
+        if (request.roles().contains(Role.ADMIN)
+                && !currentUser.roles().contains(Role.ADMIN.name())) {
+            throw new ForbiddenException(
+                    "Solo un administrador puede asignar el rol de administrador.");
+        }
         return mapper.toResponse(registerStaff.register(mapper.toCommand(request)));
     }
 

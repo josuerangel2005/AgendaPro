@@ -72,7 +72,7 @@ class TenantProbeIntegrationTest {
         clinicB = TenantTestSupport.createClinic(db, B, "Clínica B", true);
         String emailA = TenantTestSupport.uniqueEmail("aux-a");
         this.emailA = emailA;
-        TenantTestSupport.createUser(db, 1L, "Aux A", emailA, hasher.hash(PASSWORD), "AUXILIAR");
+        TenantTestSupport.createUser(db, 1L, "Admin A", emailA, hasher.hash(PASSWORD), "ADMIN");
         tokenA = TenantTestSupport.login(mvc, A, emailA, PASSWORD);
         emailB = TenantTestSupport.uniqueEmail("aux-b");
         userB = TenantTestSupport.createUser(db, clinicB, "Aux B", emailB, hasher.hash(PASSWORD), "AUXILIAR");

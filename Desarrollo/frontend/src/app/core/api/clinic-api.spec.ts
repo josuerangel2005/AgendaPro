@@ -134,7 +134,7 @@ describe('ClinicApi', () => {
   it('CP-RF15-13: persists the replacement token in the current clinic session', async () => {
     const storage = TestBed.inject(SESSION_STORAGE)!;
     const key = sessionStorageKey('clinic-test');
-    storage.setItem(key, JSON.stringify({ token: 'jwt-staff', userId: '10', role: 'Auxiliar' }));
+    storage.setItem(key, JSON.stringify({ token: 'jwt-staff', userId: '10', role: 'Auxiliar administrativa', roles: ['Auxiliar administrativa'], permissions: ['agenda:ver_todas'] }));
     const store = TestBed.inject(AppStore);
 
     const change = api.changePassword('old-password', 'new-password');

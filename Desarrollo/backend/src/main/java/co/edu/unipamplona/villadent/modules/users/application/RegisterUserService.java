@@ -43,7 +43,7 @@ public class RegisterUserService implements RegisterUserUseCase {
         // Platform accounts are provisioned only by the bootstrap (and later by
         // platform-only endpoints); a clinic endpoint must never grant them.
         // Enforced here, not only in the request DTO, so every caller is covered.
-        if (command.role() == Role.PLATAFORMA) {
+        if (command.roles() == null || command.roles().contains(Role.PLATAFORMA)) {
             throw new PlatformRoleNotAssignableException();
         }
         String email = User.normalizeEmail(command.email());
@@ -54,9 +54,9 @@ public class RegisterUserService implements RegisterUserUseCase {
         Optional<Instant> verifiedAt = verificationPolicy.emailVerifiedAtForNewAccount();
         User user = verifiedAt
                 .map(moment -> User.createVerified(
-                        command.name(), email, passwordHash, command.role(), null, moment))
+                        command.name(), email, passwordHash, command.roles(), null, moment))
                 .orElseGet(() -> User.createPending(
-                        command.name(), email, passwordHash, command.role(), null));
+                        command.name(), email, passwordHash, command.roles(), null));
         User saved = users.save(user);
         if (verifiedAt.isEmpty()) {
             verificationLink.sendTo(saved);
@@ -66,7 +66,7 @@ public class RegisterUserService implements RegisterUserUseCase {
 
     static UserSummary toSummary(User user) {
         return new UserSummary(
-                user.id(), user.name(), user.email(), user.role(), user.isActive(),
+                user.id(), user.name(), user.email(), user.roles(), user.isActive(),
                 user.isEmailVerified());
     }
 }

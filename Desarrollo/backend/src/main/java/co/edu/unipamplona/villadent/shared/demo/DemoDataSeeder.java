@@ -25,6 +25,7 @@ import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.RegisterU
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.UserSummary;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -116,10 +117,11 @@ public class DemoDataSeeder implements ApplicationRunner {
      * shifts it does not attend are skipped instead of failing the whole startup.
      */
     private void seed(ClinicSchedule clinicSchedule) {
-        UserSummary auxiliar = ensureUser("Ana María Rueda", "ana@villadent.co", Role.AUXILIAR);
+        UserSummary auxiliar = ensureUser(
+                "Ana María Rueda", "ana@villadent.co", Set.of(Role.AUXILIAR, Role.ADMIN));
         ensureAssistantProfile(auxiliar);
         UserSummary dentistUser = ensureUser(
-                "Laura Villamizar", "laura@villadent.co", Role.ODONTOLOGO);
+                "Laura Villamizar", "laura@villadent.co", Set.of(Role.ODONTOLOGO));
 
         DentistResult laura = ensureDentist(
                 "Laura", "Villamizar", "Odontología general", dentistUser.id());
@@ -136,12 +138,12 @@ public class DemoDataSeeder implements ApplicationRunner {
         LOG.info("Demo data ready (auxiliar: {})", auxiliar.email());
     }
 
-    private UserSummary ensureUser(String name, String email, Role role) {
+    private UserSummary ensureUser(String name, String email, Set<Role> roles) {
         return listUsers.list().stream()
                 .filter(user -> user.email().equals(email))
                 .findFirst()
                 .orElseGet(() -> registerUser.register(
-                        new RegisterUserCommand(name, email, DEMO_PASSWORD, role)));
+                        new RegisterUserCommand(name, email, DEMO_PASSWORD, roles)));
     }
 
     /**

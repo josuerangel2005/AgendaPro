@@ -133,7 +133,7 @@ export class StaffUserMenu {
   protected readonly open = signal(false);
   private readonly theme = signal<Theme>(currentTheme());
 
-  protected readonly menuSections = computed(() => sectionsFor(this.session()?.role, 'menu'));
+  protected readonly menuSections = computed(() => sectionsFor(this.session()?.permissions ?? [], 'menu'));
   /**
    * The initials are painted inside the button, so WCAG 2.5.3 wants them inside its
    * accessible name as well (`label-content-name-mismatch`); the role keeps the

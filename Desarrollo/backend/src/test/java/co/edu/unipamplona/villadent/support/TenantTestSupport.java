@@ -66,11 +66,21 @@ public final class TenantTestSupport {
 
     public static long createUser(
             JdbcTemplate db, long clinicId, String name, String email, String passwordHash, String role) {
-        return db.queryForObject("""
-                INSERT INTO usuarios (nombre, correo, password_hash, id_rol, id_clinica)
-                SELECT ?, ?, ?, id_rol, ? FROM roles WHERE nombre_rol = ?
+        Long id = db.queryForObject("""
+                INSERT INTO usuarios (nombre, correo, password_hash, id_clinica)
+                VALUES (?, ?, ?, ?)
                 RETURNING id_usuario
-                """, Long.class, name, email, passwordHash, clinicId, role);
+                """, Long.class, name, email, passwordHash, clinicId);
+        addRole(db, id, role);
+        return id;
+    }
+
+    public static void addRole(JdbcTemplate db, long userId, String role) {
+        db.update("""
+                INSERT INTO usuario_roles (id_usuario, id_rol)
+                SELECT ?, id_rol FROM roles WHERE nombre_rol = ?
+                ON CONFLICT (id_usuario, id_rol) DO NOTHING
+                """, userId, role);
     }
 
     public static long createDentist(JdbcTemplate db, long clinicId, String name) {

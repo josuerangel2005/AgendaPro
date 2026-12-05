@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { LucidePlus } from '@lucide/angular';
 import { ApiError } from '../../../core/api/api-error';
+import { AppStore } from '../../../core/services/app-store.service';
 import { BigButton } from '../../../shared/ui/big-button';
 import { cn } from '../../../shared/ui/class-names';
 import { SelectField, SelectOption, TextField } from '../../../shared/ui/field';
@@ -15,6 +16,7 @@ import {
 
 const ROLE_OPTIONS: readonly SelectOption[] = [
   { value: 'AUXILIAR', label: 'Auxiliar administrativa' },
+  { value: 'ADMIN', label: 'Administrador' },
   { value: 'ODONTOLOGO', label: 'Odontólogo' },
 ];
 
@@ -128,16 +130,18 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
                         >
                           Editar
                         </button>
-                        <button
-                          type="button"
-                          appBigButton
-                          [variant]="member.active ? 'danger' : 'success'"
-                          size="md"
-                          (click)="askToggle(member)"
-                          [attr.aria-label]="(member.active ? 'Desactivar a ' : 'Reactivar a ') + member.name"
-                        >
-                          {{ member.active ? 'Desactivar' : 'Reactivar' }}
-                        </button>
+                        @if (canDeactivate()) {
+                          <button
+                            type="button"
+                            appBigButton
+                            [variant]="member.active ? 'danger' : 'success'"
+                            size="md"
+                            (click)="askToggle(member)"
+                            [attr.aria-label]="(member.active ? 'Desactivar a ' : 'Reactivar a ') + member.name"
+                          >
+                            {{ member.active ? 'Desactivar' : 'Reactivar' }}
+                          </button>
+                        }
                       </div>
                     </td>
                   </tr>
@@ -268,6 +272,7 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
 })
 export class AdminStaffPage {
   private readonly api = inject(StaffAdminApi);
+  private readonly store = inject(AppStore);
 
   readonly roleOptions = ROLE_OPTIONS;
   readonly members = signal<StaffMember[]>([]);
@@ -289,6 +294,9 @@ export class AdminStaffPage {
   readonly specialty = signal('');
 
   readonly isDentist = computed(() => this.role() === 'ODONTOLOGO');
+  readonly canDeactivate = computed(() =>
+    this.store.session()?.permissions.includes('personal:desactivar') ?? false,
+  );
 
   constructor() {
     void this.load();
@@ -453,7 +461,8 @@ export class AdminStaffPage {
   }
 
   roleLabel(role: StaffAdminRole): string {
-    return role === 'ODONTOLOGO' ? 'Odontólogo' : 'Auxiliar administrativa';
+    if (role === 'ODONTOLOGO') return 'Odontólogo';
+    return role === 'ADMIN' ? 'Administrador' : 'Auxiliar administrativa';
   }
 
   protected readonly cn = cn;

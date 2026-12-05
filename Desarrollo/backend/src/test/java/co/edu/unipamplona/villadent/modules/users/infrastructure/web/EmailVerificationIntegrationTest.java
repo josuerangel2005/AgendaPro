@@ -262,10 +262,14 @@ class EmailVerificationIntegrationTest {
 
         // A pending auxiliary of clinic B, owned by that clinic, plus its confirmation token.
         long userId = db.queryForObject("""
-                INSERT INTO usuarios (nombre, correo, password_hash, id_rol, id_clinica, correo_verificado_en)
-                SELECT ?, ?, ?, id_rol, ?, NULL FROM roles WHERE nombre_rol = 'AUXILIAR'
+                INSERT INTO usuarios (nombre, correo, password_hash, id_clinica, correo_verificado_en)
+                VALUES (?, ?, ?, ?, NULL)
                 RETURNING id_usuario
                 """, Long.class, "Auxiliar B", email, passwordHasher.hash(PASSWORD), clinicB);
+        db.update("""
+                INSERT INTO usuario_roles (id_usuario, id_rol)
+                SELECT ?, id_rol FROM roles WHERE nombre_rol = 'AUXILIAR'
+                """, userId);
 
         String rawToken = "clinica-b-" + UUID.randomUUID();
         db.update("""

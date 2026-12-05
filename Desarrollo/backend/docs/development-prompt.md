@@ -15,7 +15,7 @@ Sources of truth, in this order:
 
 Decisions already taken, do not reopen them:
 
-- **The patient never signs in.** Only staff have accounts, with two roles: `AUXILIAR` and `ODONTOLOGO`. The patient books from the public site and manages one appointment through a personal, unguessable link sent in the WhatsApp reminder.
+- **The patient never signs in.** Only staff have accounts. A staff account may hold several roles at once: `AUXILIAR` (reception), `ODONTOLOGO` (clinical), `ADMIN` (clinic owner) and, outside any clinic, `PLATAFORMA` (SaaS super-admin). Access is decided by atomic permissions (`resource:action`), not by role names. The patient books from the public site and manages one appointment through a personal, unguessable link sent in the WhatsApp reminder.
 - **The patient is its own table**, identified by a unique phone number, linked to its appointments. It is not a user and has no role.
 - **Nothing is physically deleted** (section 7).
 
@@ -128,8 +128,9 @@ Base: the ER diagram in Actividad 3 (`roles`, `usuarios`, `odontologos`, `pacien
 
 | Table | Columns and constraints |
 | --- | --- |
-| `roles` | `id_rol` PK, `nombre_rol` unique. Seeded with `AUXILIAR`, `ODONTOLOGO`. |
-| `usuarios` | `id_usuario` PK, `nombre`, `correo` unique, `password_hash` (bcrypt), `id_rol` FK, `activo`, `creado_en`, `actualizado_en`. |
+| `roles` | `id_rol` PK, `nombre_rol` unique. Seeded with `AUXILIAR`, `ODONTOLOGO`, `PLATAFORMA` and `ADMIN`. |
+| `usuarios` | `id_usuario` PK, `nombre`, `correo` unique, `password_hash` (bcrypt), `activo`, `creado_en`, `actualizado_en`. It has no single `id_rol`. |
+| `usuario_roles` | `id_usuario` + `id_rol` composite PK, both FKs. A user may hold several roles. RLS mirrors the tenant of `usuarios`; a trigger keeps `PLATAFORMA` exclusive and out of clinics. |
 | `odontologos` | `id_odontologo` PK, `nombre`, `especialidad`, `id_usuario` FK unique and nullable (a dentist may have no login), `activo`, timestamps. |
 | `horarios_odontologo` **new** | `id_horario` PK, `id_odontologo` FK, `dia_semana` (1–7), `hora_inicio`, `hora_fin` (check `hora_fin > hora_inicio`), `activo`. RF03, and CP-RF01-02 (a day with no schedule). |
 | `procedimientos` **new** | `id_procedimiento` PK, `nombre` unique, `duracion_min` (check in 30, 45, 60, 90), `activo`, timestamps. RF04 asks for configurable durations; the diagram had a free-text `tipo_procedimiento`. |
@@ -165,7 +166,7 @@ The new tables and columns extend the documented diagram. When the first migrati
 
 ## 8. Security
 
-- Staff log in with `POST /api/v1/auth/login` (email and password) and receive a JWT signed with HS256, using a secret from the `JWT_SECRET` environment variable (at least 32 bytes), with the role as a claim and an 8-hour expiry. Validate it with the OAuth2 resource server; issue it with `NimbusJwtEncoder`.
+- Staff log in with `POST /api/v1/auth/login` (email and password) and receive a JWT signed with HS256, using a secret from the `JWT_SECRET` environment variable (at least 32 bytes), with `roles` and atomic `permissions` claims and an 8-hour expiry. Validate it with the OAuth2 resource server; issue it with `NimbusJwtEncoder`.
 - Passwords: `BCryptPasswordEncoder`. Never log credentials, tokens or patient phone numbers.
 - No session or JWT → `401` (CP-RF09-04). Wrong role → `403` (CP-RF09-03). Both as `ProblemDetail`.
 - **Patient manage link**: 32 random bytes from `SecureRandom`, encoded as base64url and sent in the reminder; only its SHA-256 hash is stored. An unknown or altered token returns `404` with no data at all (CP-RF06-05). It works only while the appointment is active and in the future.
@@ -179,10 +180,11 @@ Prefix `/api/v1`. JSON in camelCase, dates as ISO 8601 (`2026-10-22`, `14:30`).
 | Access | Endpoints |
 | --- | --- |
 | Public | `GET /public/dentists`, `GET /public/procedures`, `GET /public/availability?dentistId&procedureId&date`, `POST /public/appointments`, `GET /public/appointments/manage/{token}`, `POST /public/appointments/manage/{token}/confirm`, `/cancel`, `/reschedule` |
-| Staff, both roles | `POST /auth/login`, `GET /appointments?dentistId&date` (a dentist sees only their own agenda), `GET /appointments/availability?dentistId&procedureId&date` (the agenda's free slots, outside the public per-IP quota) |
-| `AUXILIAR` only | `POST /appointments` (manual), `PATCH /appointments/{id}/status`, `POST /appointments/{id}/reschedule`, `GET /reports?from&to&dentistId`, managing dentists, schedules, procedures and users, including activate and deactivate. Procedures carry `dentistIds`, set on create and replaced with `PUT /procedures/{id}/dentists`. Staff accounts (`/staff`, `/staff/{id}`) can be created, edited, activated and deactivated; adding an odontólogo also creates its dentist record. |
+| Staff with `agenda:ver_propia` or `agenda:ver_todas` | `POST /auth/login`, `GET /appointments?dentistId&date` (a dentist sees only their own agenda), `GET /appointments/availability?dentistId&procedureId&date` (the agenda's free slots, outside the public per-IP quota) |
+| `AUXILIAR` and `ADMIN` | `POST /appointments` (`citas:gestionar`), `PATCH /appointments/{id}/status`, `PATCH /appointments/{id}/reschedule`, managing dentists, schedules, procedures and patients (`servicios:gestionar`, `pacientes:gestionar`). Procedures carry `dentistIds`, set on create and replaced with `PUT /procedures/{id}/dentists`. Staff accounts (`/staff`, `/staff/{id}`) can be created, edited and activated (`personal:crear`). |
+| `ADMIN` only | `GET /reports?from&to&dentistId` (`reportes:ver`), deactivating staff/users (`personal:desactivar`). The dentist is strictly read-only over their own agenda: `agenda:ver_propia` and `perfil:editar`. |
 
-Decided (2026-10-22): catalog management (dentists, schedules, procedures, users) belongs to the administrative role, `AUXILIAR`.
+Changed (2026-12-05, RBAC change control): access is decided by atomic permissions. `AUXILIAR` keeps reception, catalogue and staff creation; `ADMIN` adds reports and deactivation; `ODONTOLOGO` is read-only over their own agenda. Only an `ADMIN` may assign the `ADMIN` role, and `PLATAFORMA` is never assignable from a clinic endpoint.
 
 Errors: one `@RestControllerAdvice` in `shared` maps domain exceptions to RFC 9457 `ProblemDetail`, with the Spanish message in `detail` and a stable `code` property (for example `SLOT_TAKEN`, `ACTIVE_APPOINTMENT_EXISTS`). Status codes: `400` validation, `401`, `403`, `404`, `409` business conflicts. Never return a stack trace.
 
@@ -216,7 +218,7 @@ Updated 2026-10-23. Follow the cycles of the test plan (section 10 of the plan).
 | `ea74980` | `shared/clock/ClockConfig` (`America/Bogota`) and `shared/config/CentralMapperConfig` |
 | `ed00b40` | Security fix: `dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()`, so a 404 or 500 on a public path is no longer turned into 401; `SecurityConfigServerTest` against the real server |
 
-The suite has 14 tests in 7 classes, all green. Production code holds only `shared/` and the main class: **no module, controller, use case or port exists yet**, and no requirement RF01–RF10 is implemented.
+The suite is now a full regression suite (unit, integration and end-to-end); production code contains every module listed in section 2 and the multi-role RBAC model of this section.
 
 ### Step 0.5 — fixes before cycle 1 (do these first, in this order)
 

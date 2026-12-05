@@ -206,7 +206,7 @@ class ReportIntegrationTest {
         LocalDate day = from;
         Dentist dentist = dentist("Dra. Laura Villamizar");
         createMonthExample(dentist, procedure(), day);
-        String token = tokenFor(Role.AUXILIAR);
+        String token = tokenFor(Role.ADMIN);
 
         long start = System.nanoTime();
         mockMvc.perform(get("/api/v1/reports?" + range(from, to) + "&dentistId=" + dentist.id())
@@ -253,7 +253,7 @@ class ReportIntegrationTest {
         appointment(chosen, procedure, date, LocalTime.of(8, 0), AppointmentStatus.ATENDIDA);
         appointment(other, procedure, date, LocalTime.of(9, 0), AppointmentStatus.CANCELADA);
         appointment(other, procedure, date, LocalTime.of(9, 30), AppointmentStatus.CANCELADA);
-        String token = tokenFor(Role.AUXILIAR);
+        String token = tokenFor(Role.ADMIN);
 
         mockMvc.perform(get("/api/v1/reports?" + range(date, date) + "&dentistId=" + chosen.id())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
@@ -269,7 +269,7 @@ class ReportIntegrationTest {
     void emptyPeriodReturnsZeroTotals() throws Exception {
         LocalDate date = YearMonth.now(Clock.system(BOGOTA)).atDay(2);
         Dentist dentist = dentist("Dra. Camila Ortiz");
-        String token = tokenFor(Role.AUXILIAR);
+        String token = tokenFor(Role.ADMIN);
 
         mockMvc.perform(get("/api/v1/reports?" + range(date, date.plusDays(1)) + "&dentistId=" + dentist.id())
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
@@ -288,7 +288,7 @@ class ReportIntegrationTest {
     void invalidRangeAnswersBadRequest() throws Exception {
         LocalDate from = LocalDate.of(2026, 10, 31);
         LocalDate to = LocalDate.of(2026, 10, 1);
-        String token = tokenFor(Role.AUXILIAR);
+        String token = tokenFor(Role.ADMIN);
 
         mockMvc.perform(get("/api/v1/reports?" + range(from, to))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
@@ -314,7 +314,7 @@ class ReportIntegrationTest {
         var from = LocalDate.of(2025, 4, 1);
         var to = from.plusMonths(1).minusDays(1);
         createMonthExample(dentist("Laura Peña"), procedure(), from);
-        var token = tokenFor(Role.AUXILIAR);
+        var token = tokenFor(Role.ADMIN);
         String url = "/api/v1/reports/export?" + range(from, to);
         String csv = mockMvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
@@ -339,7 +339,7 @@ class ReportIntegrationTest {
         var procedure = procedure();
         appointment(selected, procedure, date, LocalTime.of(8, 0), AppointmentStatus.ATENDIDA);
         appointment(other, procedure, date, LocalTime.of(8, 0), AppointmentStatus.CANCELADA);
-        byte[] reportPdf = pdf(date, date, selected.id(), tokenFor(Role.AUXILIAR));
+        byte[] reportPdf = pdf(date, date, selected.id(), tokenFor(Role.ADMIN));
         assertPdfSummary(reportPdf, List.of("1", "1", "0", "0", "0%"));
         assertThat(pdfText(reportPdf))
                 .contains("Laura Peña")
@@ -350,7 +350,7 @@ class ReportIntegrationTest {
     @DisplayName("CP-RF10-07: empty PDF contains the no-data message")
     void exportsEmptyPdf() throws Exception {
         var date = LocalDate.of(2025, 6, 1);
-        assertThat(pdfText(pdf(date, date, null, tokenFor(Role.AUXILIAR))))
+        assertThat(pdfText(pdf(date, date, null, tokenFor(Role.ADMIN))))
                 .contains("No hay datos para el periodo seleccionado", date.toString(), "Todos");
     }
 
@@ -359,7 +359,7 @@ class ReportIntegrationTest {
     void recordsSuccessfulExports() throws Exception {
         var date = LocalDate.of(2025, 7, 1);
         var selected = dentist("Laura Peña");
-        var token = tokenFor(Role.AUXILIAR);
+        var token = tokenFor(Role.ADMIN);
         int before = storage.files.size();
         pdf(date, date, null, token);
         pdf(date.plusDays(1), date.plusDays(2), selected.id(), token);
@@ -392,7 +392,7 @@ class ReportIntegrationTest {
     @DisplayName("CP-RF10-10: an upload failure still delivers the PDF without recording history")
     void deliversPdfWhenUploadFails() throws Exception {
         var date = LocalDate.of(2025, 8, 1);
-        var token = tokenFor(Role.AUXILIAR);
+        var token = tokenFor(Role.ADMIN);
         storage.failNextUpload.set(true);
         try {
             assertThat(pdf(date, date, null, token)).isNotEmpty();
@@ -408,7 +408,7 @@ class ReportIntegrationTest {
     @DisplayName("CP-RF10-11: an auxiliary user can re-download the PDF but other callers cannot")
     void downloadsPrivatePdf() throws Exception {
         var date = LocalDate.of(2025, 9, 1);
-        var token = tokenFor(Role.AUXILIAR);
+        var token = tokenFor(Role.ADMIN);
         byte[] expected = pdf(date, date, null, token);
         var history = mockMvc.perform(get("/api/v1/reports/history")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
@@ -439,7 +439,7 @@ class ReportIntegrationTest {
     @DisplayName("CP-RF10-11: a Cloudinary download failure answers 502 problem+json without leaking the signed URL")
     void doesNotLeakSignedUrlWhenDownloadFails() throws Exception {
         var date = LocalDate.of(2025, 9, 2);
-        var token = tokenFor(Role.AUXILIAR);
+        var token = tokenFor(Role.ADMIN);
         pdf(date, date, null, token);
         var report = jdbc.queryForMap(
                 "SELECT id, cloudinary_public_id FROM reportes_generados WHERE desde = ? AND hasta = ?", date, date);
@@ -462,7 +462,7 @@ class ReportIntegrationTest {
     @Test
     void keepsDefaultCsvAndRejectsUnknownFormat() throws Exception {
         var day = LocalDate.of(2025, 10, 1);
-        var token = tokenFor(Role.AUXILIAR);
+        var token = tokenFor(Role.ADMIN);
         String url = "/api/v1/reports/export?" + range(day, day);
         String authorization = "Bearer " + token;
         var baseline = mockMvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, authorization))

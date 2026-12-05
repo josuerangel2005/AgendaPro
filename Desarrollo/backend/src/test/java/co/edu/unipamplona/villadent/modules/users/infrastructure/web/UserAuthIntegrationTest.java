@@ -65,9 +65,9 @@ class UserAuthIntegrationTest {
     @Test
     @DisplayName("CP-RF09-01: login returns the role and each role reaches its own surface")
     void loginReturnsTheRole() throws Exception {
-        String auxiliarEmail = uniqueEmail("auxiliar");
+        String auxiliarEmail = uniqueEmail("administrador");
         String dentistEmail = uniqueEmail("odontologo");
-        createUser(auxiliarEmail, "clave-segura", Role.AUXILIAR);
+        createUser(auxiliarEmail, "clave-segura", Role.ADMIN);
         createUser(dentistEmail, "clave-segura", Role.ODONTOLOGO);
 
         MvcResult auxiliarLogin = mockMvc.perform(post("/api/v1/auth/login")
@@ -79,7 +79,7 @@ class UserAuthIntegrationTest {
                 .andExpect(jsonPath("$.token").isNotEmpty())
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
                 .andExpect(jsonPath("$.expiresInSeconds").value(28800))
-                .andExpect(jsonPath("$.user.role").value("AUXILIAR"))
+                .andExpect(jsonPath("$.user.role").value("ADMIN"))
                 .andReturn();
         String auxiliarToken = JsonPath.read(auxiliarLogin.getResponse().getContentAsString(), "$.token");
         String dentistToken = login(dentistEmail, "clave-segura");

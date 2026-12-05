@@ -1,5 +1,8 @@
 package co.edu.unipamplona.villadent.shared.security;
 
+import co.edu.unipamplona.villadent.modules.users.domain.model.Permission;
+import co.edu.unipamplona.villadent.modules.users.domain.model.Role;
+import co.edu.unipamplona.villadent.modules.users.domain.model.RolePermissions;
 import co.edu.unipamplona.villadent.shared.e2e.E2eManageLinkController;
 import co.edu.unipamplona.villadent.shared.e2e.E2eWhatsAppInboundController;
 import co.edu.unipamplona.villadent.shared.error.ProblemDetailAccessDeniedHandler;
@@ -38,8 +41,9 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -109,12 +113,27 @@ public class SecurityConfig {
     /** Staff tokens must name their clinic; only platform administrators may omit it. */
     private static OAuth2TokenValidatorResult validateClinicClaim(Jwt jwt) {
         Object clinicId = jwt.getClaim("clinicId");
-        boolean platform = "PLATAFORMA".equals(jwt.getClaimAsString("role"));
-        if (clinicId instanceof Number || platform) {
+        if (clinicId instanceof Number || isPlatform(jwt)) {
             return OAuth2TokenValidatorResult.success();
         }
         return OAuth2TokenValidatorResult.failure(new OAuth2Error(
                 "invalid_token", "El token no indica la clínica del usuario.", null));
+    }
+
+    private static List<String> permissionCodes(String roleName) {
+        try {
+            return RolePermissions.permissionsFor(Role.valueOf(roleName)).stream()
+                    .map(Permission::code)
+                    .toList();
+        } catch (IllegalArgumentException unknownRole) {
+            return List.of();
+        }
+    }
+
+    private static boolean isPlatform(Jwt jwt) {
+        List<String> roles = jwt.getClaimAsStringList("roles");
+        return (roles != null && roles.contains("PLATAFORMA"))
+                || "PLATAFORMA".equals(jwt.getClaimAsString("role"));
     }
 
     @Bean
@@ -134,11 +153,28 @@ public class SecurityConfig {
 
     @Bean
     public JwtAuthenticationConverter jwtAuthenticationConverter() {
-        JwtGrantedAuthoritiesConverter authoritiesConverter = new JwtGrantedAuthoritiesConverter();
-        authoritiesConverter.setAuthoritiesClaimName("role");
-        authoritiesConverter.setAuthorityPrefix("ROLE_");
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(authoritiesConverter);
+        converter.setJwtGrantedAuthoritiesConverter(jwt -> {
+            List<GrantedAuthority> authorities = new ArrayList<>();
+            List<String> roles = jwt.getClaimAsStringList("roles");
+            if (roles == null || roles.isEmpty()) {
+                String legacyRole = jwt.getClaimAsString("role");
+                roles = legacyRole == null ? List.of() : List.of(legacyRole);
+            }
+            roles.forEach(role -> authorities.add(new SimpleGrantedAuthority("ROLE_" + role)));
+            List<String> permissions = jwt.getClaimAsStringList("permissions");
+            if (permissions == null || permissions.isEmpty()) {
+                // Tokens issued before the permission claim still authorize their role's
+                // permissions, so an upgrade does not sign everybody out.
+                permissions = roles.stream()
+                        .map(SecurityConfig::permissionCodes)
+                        .flatMap(List::stream)
+                        .distinct()
+                        .toList();
+            }
+            permissions.forEach(permission -> authorities.add(new SimpleGrantedAuthority(permission)));
+            return authorities;
+        });
         return converter;
     }
 
@@ -232,23 +268,39 @@ public class SecurityConfig {
                     // WhatsApp Embedded Signup: let ODONTOLOGO reach the controller so it
                     // answers with the domain ProblemDetail instead of the generic 403.
                     .requestMatchers("/api/v1/clinic/whatsapp/**")
-                        .hasAnyRole("AUXILIAR", "ODONTOLOGO")
-                    .requestMatchers("/api/v1/clinic/**").hasRole("AUXILIAR")
-                    .requestMatchers("/api/v1/reports/**").hasRole("AUXILIAR")
-                    .requestMatchers("/api/v1/staff/**").hasRole("AUXILIAR")
+                        .hasAnyRole("AUXILIAR", "ODONTOLOGO", "ADMIN")
+                    .requestMatchers("/api/v1/clinic/**").hasAuthority("clinica:configurar")
+                    .requestMatchers("/api/v1/reports/**").hasAuthority("reportes:ver")
+                    .requestMatchers(HttpMethod.PATCH, "/api/v1/staff/*/desactivar")
+                        .hasAuthority("personal:desactivar")
+                    .requestMatchers(HttpMethod.POST, "/api/v1/staff/*/mfa/reset")
+                        .hasAuthority("personal:desactivar")
+                    .requestMatchers(HttpMethod.PATCH, "/api/v1/staff/*/activar")
+                        .hasAuthority("personal:crear")
+                    .requestMatchers(HttpMethod.POST, "/api/v1/staff/*/verify-email")
+                        .hasAuthority("personal:crear")
+                    .requestMatchers("/api/v1/staff/**").hasAuthority("personal:crear")
                     .requestMatchers("/api/v1/assistants/me/profile", "/api/v1/assistants/me/photo")
-                        .hasRole("AUXILIAR")
+                        .hasAnyRole("AUXILIAR", "ADMIN")
                     .requestMatchers("/api/v1/dentists/me/profile", "/api/v1/dentists/me/photo").hasRole("ODONTOLOGO")
                     .requestMatchers(HttpMethod.GET, CATALOGS, "/api/v1/dentists/**", "/api/v1/procedures/**",
-                            "/api/v1/patients/**").hasAnyRole("AUXILIAR", "ODONTOLOGO")
-                    .requestMatchers(CATALOGS, "/api/v1/dentists/**", "/api/v1/procedures/**", "/api/v1/patients/**")
-                        .hasRole("AUXILIAR")
+                            "/api/v1/patients/**").hasAnyRole("AUXILIAR", "ODONTOLOGO", "ADMIN")
+                    .requestMatchers(HttpMethod.PATCH, "/api/v1/users/*/desactivar")
+                        .hasAuthority("personal:desactivar")
+                    .requestMatchers(HttpMethod.PATCH, "/api/v1/users/*/activar")
+                        .hasAuthority("personal:crear")
+                    .requestMatchers(CATALOGS).hasAuthority("personal:crear")
+                    .requestMatchers("/api/v1/dentists/**", "/api/v1/procedures/**")
+                        .hasAuthority("servicios:gestionar")
+                    .requestMatchers("/api/v1/patients/**").hasAuthority("pacientes:gestionar")
                     .requestMatchers(HttpMethod.GET, "/api/v1/appointments/**")
-                        .hasAnyRole("AUXILIAR", "ODONTOLOGO")
+                        .hasAnyAuthority("agenda:ver_todas", "agenda:ver_propia")
                     .requestMatchers(HttpMethod.POST, "/api/v1/appointments")
-                        .hasRole("AUXILIAR")
+                        .hasAuthority("citas:gestionar")
+                    .requestMatchers(HttpMethod.POST, "/api/v1/appointments/*/reschedule")
+                        .hasAuthority("citas:gestionar")
                     .requestMatchers(HttpMethod.PATCH, "/api/v1/appointments/**")
-                        .hasAnyRole("AUXILIAR", "ODONTOLOGO")
+                        .hasAuthority("citas:gestionar")
                     .anyRequest().authenticated();
             })
             .oauth2ResourceServer(oauth2 -> oauth2.authenticationEntryPoint(authenticationEntryPoint)

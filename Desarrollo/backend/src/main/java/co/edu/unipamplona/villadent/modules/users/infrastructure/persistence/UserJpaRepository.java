@@ -18,12 +18,12 @@ public interface UserJpaRepository extends JpaRepository<UserJpaEntity, Long> {
      * resend resolves the account from the clinic, oldest account first, so it never needs an
      * account id from the caller.
      */
-    Optional<UserJpaEntity> findFirstByClinicIdAndRoleIdAndEmailVerifiedAtIsNullOrderByIdAsc(
+    Optional<UserJpaEntity> findFirstByClinicIdAndRoles_IdAndEmailVerifiedAtIsNullOrderByIdAsc(
             Long clinicId, Long roleId);
 
-    boolean existsByClinicIdAndRoleId(Long clinicId, Long roleId);
+    boolean existsByClinicIdAndRoles_Id(Long clinicId, Long roleId);
 
     List<UserJpaEntity> findAllByClinicId(Long clinicId);
 
-    boolean existsByRoleIdAndActiveTrue(Long roleId);
+    boolean existsByRoles_IdAndActiveTrue(Long roleId);
 }

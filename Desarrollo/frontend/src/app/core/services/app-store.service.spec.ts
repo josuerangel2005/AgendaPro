@@ -588,6 +588,8 @@ describe('AppStore', () => {
         email: 'laura@villadent.co',
         name: 'Dra. Laura Villamizar',
         role: 'Odontóloga',
+        roles: ['Odontóloga'],
+        permissions: ['agenda:ver_propia', 'perfil:editar'],
         userId: '3',
         dentistId: '1',
         token: 'jwt-token',
@@ -611,7 +613,7 @@ describe('AppStore', () => {
 
     it('moves a pre-SaaS session to this clinic key once and deletes the old one (S5)', () => {
       const storage = new MemoryStorage();
-      const saved = { email: 'ana@villadent.co', name: 'Ana María Rueda', role: 'Auxiliar administrativa', userId: '2', token: 'jwt-token' };
+      const saved = { email: 'ana@villadent.co', name: 'Ana María Rueda', role: 'Auxiliar administrativa', roles: ['Auxiliar administrativa', 'Administrador'], permissions: ['agenda:ver_todas', 'reportes:ver'], userId: '2', token: 'jwt-token' };
       storage.setItem('villadent-sesion', JSON.stringify(saved));
 
       const { store } = setup(storage);
@@ -634,7 +636,7 @@ describe('AppStore', () => {
 
     it('falls back to the `default` slug when the host names no clinic (S5)', () => {
       const storage = new MemoryStorage();
-      const saved = { email: 'ana@villadent.co', name: 'Ana María Rueda', role: 'Auxiliar administrativa', userId: '2', token: 'jwt-token' };
+      const saved = { email: 'ana@villadent.co', name: 'Ana María Rueda', role: 'Auxiliar administrativa', roles: ['Auxiliar administrativa', 'Administrador'], permissions: ['agenda:ver_todas', 'reportes:ver'], userId: '2', token: 'jwt-token' };
       storage.setItem('agendapro-session:default', JSON.stringify(saved));
 
       const { store } = setup(storage, createApi(), null);
@@ -645,7 +647,7 @@ describe('AppStore', () => {
 
     it('keeps the sessions of two clinics apart (S5)', () => {
       const storage = new MemoryStorage();
-      const villadent = { email: 'ana@villadent.co', name: 'Ana María Rueda', role: 'Auxiliar administrativa', userId: '2', token: 'jwt-villadent' };
+      const villadent = { email: 'ana@villadent.co', name: 'Ana María Rueda', role: 'Auxiliar administrativa', roles: ['Auxiliar administrativa', 'Administrador'], permissions: ['agenda:ver_todas'], userId: '2', token: 'jwt-villadent' };
       storage.setItem('agendapro-session:villadent', JSON.stringify(villadent));
       storage.setItem('agendapro-session:otra-clinica', JSON.stringify({ ...villadent, token: 'jwt-otra' }));
 
@@ -668,7 +670,7 @@ describe('AppStore', () => {
 
     it('S10: never restores a session stored for another clinic', () => {
       const storage = new MemoryStorage();
-      const villadent = { email: 'ana@villadent.co', name: 'Ana María Rueda', role: 'Auxiliar administrativa', userId: '2', token: 'jwt-villadent' };
+      const villadent = { email: 'ana@villadent.co', name: 'Ana María Rueda', role: 'Auxiliar administrativa', roles: ['Auxiliar administrativa', 'Administrador'], permissions: ['agenda:ver_todas'], userId: '2', token: 'jwt-villadent' };
       storage.setItem('agendapro-session:villadent', JSON.stringify(villadent));
       // The pre-SaaS key belongs to Villadent: another clinic neither adopts nor deletes it.
       storage.setItem('villadent-sesion', JSON.stringify({ ...villadent, token: 'jwt-legacy' }));
@@ -683,7 +685,7 @@ describe('AppStore', () => {
 
     it('S10: ends the session and lands on the login when the API rejects the clinic', () => {
       const storage = new MemoryStorage();
-      const saved = { email: 'ana@villadent.co', name: 'Ana María Rueda', role: 'Auxiliar administrativa', userId: '2', token: 'jwt-token' };
+      const saved = { email: 'ana@villadent.co', name: 'Ana María Rueda', role: 'Auxiliar administrativa', roles: ['Auxiliar administrativa', 'Administrador'], permissions: ['agenda:ver_todas', 'reportes:ver'], userId: '2', token: 'jwt-token' };
       storage.setItem('agendapro-session:villadent', JSON.stringify(saved));
       const { store, api } = setup(storage);
       const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);

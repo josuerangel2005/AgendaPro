@@ -27,6 +27,8 @@ const PLATFORM_SESSION: Session = {
   email: 'plataforma@agendapro.co',
   name: 'Administración de la plataforma',
   role: 'Plataforma',
+  roles: ['Plataforma'],
+  permissions: [],
   userId: '1',
   token: 'test-token-platform',
 };

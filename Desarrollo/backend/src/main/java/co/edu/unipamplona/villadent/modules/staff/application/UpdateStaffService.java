@@ -45,7 +45,7 @@ public class UpdateStaffService implements UpdateStaffUseCase {
                 new UpdateUserIdentityUseCase.UpdateUserIdentityCommand(command.name(), command.email()));
         Long dentistId = null;
         String specialty = null;
-        if (current.role() == Role.ODONTOLOGO) {
+        if (current.roles().contains(Role.ODONTOLOGO)) {
             DentistResult dentist = findDentist.findByUserId(id)
                     .orElseThrow(() -> new NotFoundException("No se encontró el odontólogo."));
             String nextSpecialty = command.specialty() == null || command.specialty().isBlank()
@@ -53,7 +53,7 @@ public class UpdateStaffService implements UpdateStaffUseCase {
             DentistResult updated = updateDentist.updateIdentity(dentist.id(), user.name(), nextSpecialty);
             dentistId = updated.id();
             specialty = updated.specialty();
-        } else if (current.role() == Role.AUXILIAR) {
+        } else if (current.roles().contains(Role.AUXILIAR)) {
             // Renaming from the staff panel re-splits the name of her own profile and
             // keeps the photo and the description she wrote. Registering first also
             // covers an account created outside the panel, which has no profile yet.
@@ -61,7 +61,7 @@ public class UpdateStaffService implements UpdateStaffUseCase {
                     new RegisterAssistantUseCase.RegisterAssistantCommand(user.name(), id));
             updateAssistant.updateIdentity(assistant.id(), user.name());
         }
-        return new StaffSummary(user.id(), user.name(), user.email(), user.role(), user.active(),
+        return new StaffSummary(user.id(), user.name(), user.email(), user.roles(), user.active(),
                 dentistId, specialty, user.emailVerified());
     }
 }

@@ -32,21 +32,23 @@ public class RegisterStaffService implements RegisterStaffUseCase {
     @Override
     @Transactional
     public StaffSummary register(RegisterStaffCommand command) {
-        String specialty = command.role() == Role.ODONTOLOGO ? requireSpecialty(command.specialty()) : null;
+        boolean isDentist = command.roles().contains(Role.ODONTOLOGO);
+        boolean isAssistant = command.roles().contains(Role.AUXILIAR);
+        String specialty = isDentist ? requireSpecialty(command.specialty()) : null;
         UserSummary user = registerUser.register(new RegisterUserUseCase.RegisterUserCommand(
-                command.name(), command.email(), command.password(), command.role()));
+                command.name(), command.email(), command.password(), command.roles()));
         Long dentistId = null;
         String dentistSpecialty = null;
-        if (command.role() == Role.ODONTOLOGO) {
+        if (isDentist) {
             DentistResult dentist = registerDentist.register(new RegisterDentistUseCase.RegisterDentistCommand(
                     user.name(), specialty, user.id()));
             dentistId = dentist.id();
             dentistSpecialty = dentist.specialty();
-        } else if (command.role() == Role.AUXILIAR) {
+        } else if (isAssistant) {
             registerAssistant.register(new RegisterAssistantUseCase.RegisterAssistantCommand(
                     user.name(), user.id()));
         }
-        return new StaffSummary(user.id(), user.name(), user.email(), user.role(), user.active(),
+        return new StaffSummary(user.id(), user.name(), user.email(), user.roles(), user.active(),
                 dentistId, dentistSpecialty, user.emailVerified());
     }
 

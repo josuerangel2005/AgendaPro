@@ -297,7 +297,7 @@ class StaffIntegrationTest {
     @Test
     @DisplayName("CP-RF13-05: deactivating an auxiliar hides her from the public team")
     void deactivatingAnAuxiliarHidesHerFromPublicTeam() throws Exception {
-        StaffSession session = createSession(Role.AUXILIAR, "Auxiliar de prueba");
+        StaffSession session = createSession(Role.ADMIN, "Administrador de prueba");
         String name = "Sara Administrativa " + UUID.randomUUID();
         MvcResult created = createStaff(session.token(), """
                 {"name":"%s","email":"%s","password":"%s","role":"AUXILIAR"}
@@ -323,7 +323,7 @@ class StaffIntegrationTest {
     @Test
     @DisplayName("CP-RF13-05: deactivating staff blocks sign in and hides the dentist from public lists")
     void deactivationBlocksSignInAndHidesDentist() throws Exception {
-        StaffSession session = createSession(Role.AUXILIAR, "Auxiliar de prueba");
+        StaffSession session = createSession(Role.ADMIN, "Administrador de prueba");
         String dentistEmail = uniqueEmail("odontologo");
         String dentistName = "Andrés Peña " + UUID.randomUUID();
         MvcResult created = createStaff(session.token(), """
@@ -351,7 +351,7 @@ class StaffIntegrationTest {
     @Test
     @DisplayName("CP-RF13-06: deactivating a dentist with future appointments answers 409")
     void rejectsDeactivatingADentistWithFutureAppointments() throws Exception {
-        StaffSession session = createSession(Role.AUXILIAR, "Auxiliar de prueba");
+        StaffSession session = createSession(Role.ADMIN, "Administrador de prueba");
         MvcResult created = createStaff(session.token(), """
                 {"name":"Dra. Camila Ortiz","email":"%s","password":"%s","role":"ODONTOLOGO","specialty":"Cirugía oral"}
                 """.formatted(uniqueEmail("odontologo"), PASSWORD));
@@ -396,9 +396,9 @@ class StaffIntegrationTest {
     }
 
     @Test
-    @DisplayName("CP-RF13-07: an auxiliar cannot deactivate their own account")
+    @DisplayName("CP-RF13-07: a manager cannot deactivate their own account")
     void anAuxiliarCannotDeactivateOwnAccount() throws Exception {
-        StaffSession session = createSession(Role.AUXILIAR, "Auxiliar de prueba");
+        StaffSession session = createSession(Role.ADMIN, "Administrador de prueba");
 
         mockMvc.perform(patch("/api/v1/staff/{id}/desactivar", session.userId())
                         .header(HttpHeaders.AUTHORIZATION, bearer(session.token())))

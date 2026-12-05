@@ -4,7 +4,7 @@ import { firstValueFrom, Observable } from 'rxjs';
 import { toApiError } from '../../../core/api/api-error';
 import { AppStore } from '../../../core/services/app-store.service';
 
-export type StaffAdminRole = 'AUXILIAR' | 'ODONTOLOGO';
+export type StaffAdminRole = 'AUXILIAR' | 'ODONTOLOGO' | 'ADMIN';
 
 /** One row of the admin staff panel. Dentist fields are null for auxiliares. */
 export interface StaffMember {

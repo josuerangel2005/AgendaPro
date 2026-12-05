@@ -1,5 +1,7 @@
 package co.edu.unipamplona.villadent.modules.clinics;
 
+import co.edu.unipamplona.villadent.support.TestAuthorities;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -70,7 +72,7 @@ class ClinicLogoDarkIntegrationTest {
 
     RequestPostProcessor as(String role) {
         return jwt().jwt(token -> token.claim("userId", 1L).claim("role", role).claim("clinicId", clinicId))
-                .authorities(new SimpleGrantedAuthority("ROLE_" + role));
+                .authorities(TestAuthorities.of(role));
     }
 
     @Test

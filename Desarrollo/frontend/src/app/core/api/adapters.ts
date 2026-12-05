@@ -20,6 +20,7 @@ import {
   ManagedAppointmentDto,
   ProcedureDto,
   PublicAppointmentDto,
+  ApiRole,
   StaffAppointmentDto,
 } from './api.types';
 
@@ -40,8 +41,14 @@ const ORIGIN: Record<ApiOrigin, AppointmentOrigin> = {
 /** Position the public card and profile show when the payload does not carry one. */
 const DEFAULT_POSITION = 'Auxiliar administrativa';
 
-export function mapRole(role: 'AUXILIAR' | 'ODONTOLOGO'): Role {
+export function mapRole(role: ApiRole): Role {
+  if (role === 'PLATAFORMA') return 'Plataforma';
+  if (role === 'ADMIN') return 'Administrador';
   return role === 'ODONTOLOGO' ? 'Odontóloga' : 'Auxiliar administrativa';
+}
+
+export function mapRoles(roles: readonly ApiRole[]): Role[] {
+  return roles.map(mapRole);
 }
 
 export function mapDentist(dto: DentistDto): Dentist {

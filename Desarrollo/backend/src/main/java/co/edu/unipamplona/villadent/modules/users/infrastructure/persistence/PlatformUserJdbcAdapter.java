@@ -2,11 +2,14 @@ package co.edu.unipamplona.villadent.modules.users.infrastructure.persistence;
 
 import co.edu.unipamplona.villadent.modules.users.domain.model.Role;
 import co.edu.unipamplona.villadent.modules.users.domain.model.User;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Reads and writes the platform staff rows ({@code id_clinica IS NULL}) through
@@ -22,36 +25,48 @@ import org.springframework.stereotype.Repository;
 public class PlatformUserJdbcAdapter {
 
     private static final String SELECT_PLATFORM_USERS = """
-            select u.id_usuario, u.nombre, u.correo, u.password_hash, u.activo, r.nombre_rol,
-                   u.correo_verificado_en, u.totp_secret_cifrado, u.totp_activado_en, u.totp_ultimo_paso, u.version_sesion
+            select u.id_usuario, u.nombre, u.correo, u.password_hash, u.activo,
+                   (select string_agg(r.nombre_rol, ',' order by r.nombre_rol)
+                      from usuario_roles ur
+                      join roles r on r.id_rol = ur.id_rol
+                     where ur.id_usuario = u.id_usuario) as roles,
+                   u.correo_verificado_en, u.totp_secret_cifrado, u.totp_activado_en,
+                   u.totp_ultimo_paso, u.version_sesion, u.debe_cambiar_password
               from usuarios u
-              join roles r on r.id_rol = u.id_rol
              where u.id_clinica is null
             """;
 
     private static final String EXISTS_ACTIVE_BY_ROLE = """
             select count(*)
               from usuarios u
-              join roles r on r.id_rol = u.id_rol
+              join usuario_roles ur on ur.id_usuario = u.id_usuario
+              join roles r on r.id_rol = ur.id_rol
              where u.id_clinica is null
                and u.activo
                and r.nombre_rol = ?
             """;
 
     private static final String INSERT = """
-            insert into usuarios (nombre, correo, password_hash, id_rol, activo, id_clinica,
-                                  correo_verificado_en)
-            values (?, ?, ?, (select id_rol from roles where nombre_rol = ?), ?, null, ?)
+            insert into usuarios (nombre, correo, password_hash, activo, id_clinica,
+                                  correo_verificado_en, debe_cambiar_password)
+            values (?, ?, ?, ?, null, ?, ?)
             returning id_usuario
             """;
+
+    private static final String INSERT_ROLE = """
+            insert into usuario_roles (id_usuario, id_rol)
+            values (?, (select id_rol from roles where nombre_rol = ?))
+            """;
+
+    private static final String DELETE_ROLES = "delete from usuario_roles where id_usuario = ?";
 
     private static final String UPDATE = """
             update usuarios
                set nombre = ?,
                    correo = ?,
-                   id_rol = (select id_rol from roles where nombre_rol = ?),
                    activo = ?,
                    correo_verificado_en = ?,
+                   debe_cambiar_password = ?,
                    actualizado_en = now()
              where id_usuario = ?
                and id_clinica is null
@@ -84,21 +99,29 @@ public class PlatformUserJdbcAdapter {
         return total != null && total > 0;
     }
 
+    @Transactional
     public User save(User user) {
         if (user.id() == null) {
             Long id = platformJdbc.queryForObject(INSERT, Long.class,
-                    user.name(), user.email(), user.passwordHash(), user.role().name(), user.isActive(),
-                    timestamp(user.emailVerifiedAt()));
-            return new User(id, user.name(), user.email(), user.passwordHash(), user.role(), user.isActive(),
-                    null, user.emailVerifiedAt(), user.mfaSecretCiphertext(), user.mfaActivatedAt(),
-                    user.mfaLastStep());
+                    user.name(), user.email(), user.passwordHash(), user.isActive(),
+                    timestamp(user.emailVerifiedAt()), user.mustChangePassword());
+            replaceRoles(id, user.roles());
+            return findById(id).orElseThrow();
         }
         // The second factor columns are not written here: MfaJdbcAdapter owns them, so a
         // save of the identity cannot roll back an activation.
         platformJdbc.update(UPDATE,
-                user.name(), user.email(), user.role().name(), user.isActive(),
-                timestamp(user.emailVerifiedAt()), user.id());
+                user.name(), user.email(), user.isActive(),
+                timestamp(user.emailVerifiedAt()), user.mustChangePassword(), user.id());
+        replaceRoles(user.id(), user.roles());
         return findById(user.id()).orElseThrow();
+    }
+
+    private void replaceRoles(Long userId, Set<Role> roles) {
+        platformJdbc.update(DELETE_ROLES, userId);
+        for (Role role : roles) {
+            platformJdbc.update(INSERT_ROLE, userId, role.name());
+        }
     }
 
     private static java.sql.Timestamp timestamp(java.time.Instant instant) {
@@ -114,12 +137,27 @@ public class PlatformUserJdbcAdapter {
                 row.getString(2),
                 row.getString(3),
                 row.getString(4),
-                Role.valueOf(row.getString(6)),
+                rolesOf(row.getString(6)),
                 row.getBoolean(5),
                 null,
                 row.getTimestamp(7) == null ? null : row.getTimestamp(7).toInstant(),
                 row.getBytes(8),
                 activatedAt == null ? null : activatedAt.toInstant(),
-                noLastStep ? null : lastStep, false, row.getInt("version_sesion"));
+                noLastStep ? null : lastStep,
+                row.getBoolean(12),
+                row.getInt("version_sesion"));
+    }
+
+    private static Set<Role> rolesOf(String csv) {
+        Set<Role> roles = EnumSet.noneOf(Role.class);
+        if (csv != null && !csv.isBlank()) {
+            for (String name : csv.split(",")) {
+                roles.add(Role.valueOf(name));
+            }
+        }
+        if (roles.isEmpty()) {
+            throw new IllegalStateException("Platform user without roles");
+        }
+        return roles;
     }
 }
