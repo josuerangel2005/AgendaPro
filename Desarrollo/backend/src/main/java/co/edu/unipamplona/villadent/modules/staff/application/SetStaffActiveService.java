@@ -55,10 +55,8 @@ public class SetStaffActiveService implements SetStaffActiveUseCase {
         }
         UserSummary current = findUser.findById(id)
                 .orElseThrow(() -> new NotFoundException("No se encontró el usuario."));
-        Optional<DentistResult> dentist = current.roles().contains(Role.ODONTOLOGO)
-                ? findDentist.findByUserId(id) : Optional.empty();
-        Optional<AssistantResult> assistant = current.roles().contains(Role.AUXILIAR)
-                ? findAssistant.findByUserId(id) : Optional.empty();
+        Optional<DentistResult> dentist = findDentist.findByUserId(id);
+        Optional<AssistantResult> assistant = findAssistant.findByUserId(id);
         if (!active && dentist.isPresent()) {
             setDentistActive.setActive(dentist.get().id(), false);
         }

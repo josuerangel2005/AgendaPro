@@ -11,7 +11,7 @@ import {
   uniquePhone,
 } from './support/api';
 import { addDays, monthRange, toDateKey } from './support/dates';
-import { loginAsAuxiliar } from './support/ui';
+import { loginAsAdmin } from './support/ui';
 
 type ReportStatus = 'ATENDIDA' | 'CANCELADA' | 'NO_ASISTIO';
 
@@ -53,7 +53,7 @@ test('CP-RF10-01: generates the monthly report with correct totals in under five
   expect(report.cancelled).toBeGreaterThan(0);
   expect(report.noShow).toBeGreaterThan(0);
 
-  await loginAsAuxiliar(page);
+  await loginAsAdmin(page);
   await page.goto('/panel/reportes');
   await page.getByRole('button', { name: 'Este mes' }).click();
 
@@ -88,7 +88,7 @@ test('CP-RF10-01: generates the monthly report with correct totals in under five
 });
 
 test('CP-RF10-03: warns when the period has no data', async ({ page }) => {
-  await loginAsAuxiliar(page);
+  await loginAsAdmin(page);
   await page.goto('/panel/reportes');
 
   const emptyFrom = toDateKey(addDays(new Date(), 365));

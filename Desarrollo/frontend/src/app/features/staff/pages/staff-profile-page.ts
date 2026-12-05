@@ -1,20 +1,50 @@
 import { ChangePasswordForm } from '../components/change-password-form';
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AppStore } from '../../../core/services/app-store.service';
 import { AssistantProfilePage } from './assistant-profile-page';
 import { DentistProfilePage } from './dentist-profile-page';
 
+type ProfileTab = 'dentist' | 'assistant';
+
 /**
- * «Mi perfil» owner. The route is the same for both clinic roles, but each one edits a
- * different profile: the dentist the card patients see in the public booking flow, the
- * assistant what «Nuestro equipo» publishes about her on the home page.
+ * «Mi perfil» owner. A user may hold a clinical role and an administrative one at the
+ * same time, so the page shows one tab per profile the account owns. With a single role
+ * the tabs disappear and the only profile is rendered directly.
  */
 @Component({
   selector: 'app-staff-profile-page',
   imports: [DentistProfilePage, AssistantProfilePage, ChangePasswordForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (isDentist()) {
+    @if (showProfileTabs()) {
+      <div role="tablist" aria-label="Perfiles" class="mb-4 flex flex-wrap gap-2">
+        <button
+          type="button"
+          role="tab"
+          class="rounded-md border px-4 py-2 text-sm font-medium"
+          [class.border-primary]="profileTab() === 'dentist'"
+          [class.bg-primary]="profileTab() === 'dentist'"
+          [class.text-primary-foreground]="profileTab() === 'dentist'"
+          [attr.aria-selected]="profileTab() === 'dentist'"
+          (click)="profileTab.set('dentist')"
+        >
+          Perfil de odontólogo
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="rounded-md border px-4 py-2 text-sm font-medium"
+          [class.border-primary]="profileTab() === 'assistant'"
+          [class.bg-primary]="profileTab() === 'assistant'"
+          [class.text-primary-foreground]="profileTab() === 'assistant'"
+          [attr.aria-selected]="profileTab() === 'assistant'"
+          (click)="profileTab.set('assistant')"
+        >
+          Perfil de auxiliar
+        </button>
+      </div>
+    }
+    @if (activeTab() === 'dentist') {
       <app-dentist-profile-page />
     } @else {
       <app-assistant-profile-page />
@@ -30,5 +60,19 @@ import { DentistProfilePage } from './dentist-profile-page';
 export class StaffProfilePage {
   private readonly store = inject(AppStore);
 
-  protected readonly isDentist = computed(() => this.store.session()?.roles.includes('Odontóloga') ?? false);
+  protected readonly profileTab = signal<ProfileTab>('dentist');
+  protected readonly hasDentistProfile = computed(
+    () => this.store.session()?.roles.includes('Odontóloga') ?? false,
+  );
+  protected readonly hasAssistantProfile = computed(() => {
+    const roles = this.store.session()?.roles ?? [];
+    return roles.includes('Auxiliar administrativa') || roles.includes('Administrador');
+  });
+  protected readonly showProfileTabs = computed(
+    () => this.hasDentistProfile() && this.hasAssistantProfile(),
+  );
+  protected readonly activeTab = computed<ProfileTab>(() => {
+    if (this.showProfileTabs()) return this.profileTab();
+    return this.hasDentistProfile() ? 'dentist' : 'assistant';
+  });
 }

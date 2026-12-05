@@ -70,6 +70,9 @@ public class StaffController {
 
     @PutMapping("/{id}")
     public StaffResponse update(@PathVariable Long id, @Valid @RequestBody UpdateStaffRequest request) {
+        if (request.roles() != null && !currentUser.roles().contains(Role.ADMIN.name())) {
+            throw new ForbiddenException("Solo un administrador puede cambiar los roles del personal.");
+        }
         return mapper.toResponse(updateStaff.update(id, mapper.toCommand(request)));
     }
 

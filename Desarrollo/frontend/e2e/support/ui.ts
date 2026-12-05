@@ -30,6 +30,11 @@ export async function login(
 }
 
 export async function loginAsAuxiliar(page: Page, origin?: string): Promise<void> {
+  await login(page, 'recepcion@villadent.co', 'villadent2024', origin);
+  await expect(page).toHaveURL(/\/panel\/agenda/);
+}
+
+export async function loginAsAdmin(page: Page, origin?: string): Promise<void> {
   await login(page, 'ana@villadent.co', 'villadent2024', origin);
   await expect(page).toHaveURL(/\/panel\/agenda/);
 }

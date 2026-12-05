@@ -39,6 +39,30 @@ export const DENTIST_SESSION: Session = {
   token: 'test-token-dentist',
 };
 
+
+/** A user who is both the clinic administrator and a dentist. */
+export const BOTH_SESSION: Session = {
+  email: 'duena@villadent.co',
+  name: 'Dra. Dueña',
+  role: 'Odontóloga',
+  roles: ['Odontóloga', 'Administrador'],
+  permissions: [
+    'agenda:ver_propia',
+    'agenda:ver_todas',
+    'citas:gestionar',
+    'pacientes:gestionar',
+    'servicios:gestionar',
+    'clinica:configurar',
+    'personal:crear',
+    'personal:desactivar',
+    'perfil:editar',
+    'reportes:ver',
+  ],
+  userId: '10',
+  dentistId: 'd10',
+  token: 'test-token-both',
+};
+
 /** Platform administrator (S8). */
 export const PLATFORM_SESSION: Session = {
   email: 'plataforma@agendapro.co',

@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -74,7 +75,9 @@ public class OwnerBackfillRunner implements ApplicationRunner {
             log.warn("Owner backfill skipped for clinic {}: {} already exists.", clinic.id(), email);
             return;
         }
-        Long userId = platformJdbc.queryForObject(
+        Long userId;
+        try {
+            userId = platformJdbc.queryForObject(
                 """
                 insert into usuarios
                     (nombre, correo, password_hash, activo, id_clinica,
@@ -87,6 +90,10 @@ public class OwnerBackfillRunner implements ApplicationRunner {
                 email,
                 passwordHasher.hash(UUID.randomUUID().toString()),
                 clinic.id());
+        } catch (DuplicateKeyException raced) {
+            log.warn("Owner backfill skipped for clinic {}: another instance created it.", clinic.id());
+            return;
+        }
         platformJdbc.update(
                 "insert into usuario_roles (id_usuario, id_rol) "
                         + "values (?, (select id_rol from roles where nombre_rol = ?))",

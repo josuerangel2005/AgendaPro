@@ -235,17 +235,30 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
               [required]="true"
               (valueChange)="password.set($event)"
             />
+          }
+          @if (editingId() === null || canAssignAdmin()) {
             <app-select-field
               data-testid="staff-role"
               fieldId="staff-role"
-              label="Rol"
-              [options]="roleOptions"
-              [value]="role()"
+              label="Cargo"
+              [options]="roleOptions()"
+              [value]="cargo()"
               [required]="true"
               (valueChange)="setRole($event)"
             />
+            @if (showPatientsSwitch()) {
+              <label class="flex items-center gap-2 text-sm text-muted-foreground">
+                <input
+                  type="checkbox"
+                  class="size-4 rounded border-border"
+                  [checked]="attendsPatients()"
+                  (change)="attendsPatients.set($any($event.target).checked)"
+                />
+                ¿Atiende pacientes? / Tiene agenda propia
+              </label>
+            }
           } @else {
-            <p class="text-sm text-muted-foreground">Rol: {{ roleLabel(role()) }}</p>
+            <p class="text-sm text-muted-foreground">Roles: {{ rolesLabel() }}</p>
           }
           @if (isDentist()) {
             <app-text-field
@@ -274,7 +287,6 @@ export class AdminStaffPage {
   private readonly api = inject(StaffAdminApi);
   private readonly store = inject(AppStore);
 
-  readonly roleOptions = ROLE_OPTIONS;
   readonly members = signal<StaffMember[]>([]);
   readonly loading = signal(true);
   readonly listError = signal<string | null>(null);
@@ -290,13 +302,27 @@ export class AdminStaffPage {
   readonly name = signal('');
   readonly email = signal('');
   readonly password = signal('');
-  readonly role = signal<StaffAdminRole>('AUXILIAR');
+  readonly cargo = signal<StaffAdminRole>('AUXILIAR');
+  readonly attendsPatients = signal(false);
   readonly specialty = signal('');
 
-  readonly isDentist = computed(() => this.role() === 'ODONTOLOGO');
+  readonly rolesPayload = computed<StaffAdminRole[]>(() => {
+    const roles = new Set<StaffAdminRole>([this.cargo()]);
+    if (this.attendsPatients() && this.cargo() !== 'ODONTOLOGO') roles.add('ODONTOLOGO');
+    return [...roles];
+  });
+  readonly isDentist = computed(() => this.rolesPayload().includes('ODONTOLOGO'));
+  readonly showPatientsSwitch = computed(() => this.cargo() !== 'ODONTOLOGO');
+  readonly canAssignAdmin = computed(() =>
+    this.store.session()?.roles.includes('Administrador') ?? false,
+  );
+  readonly roleOptions = computed(() =>
+    ROLE_OPTIONS.filter(option => option.value !== 'ADMIN' || this.canAssignAdmin()),
+  );
   readonly canDeactivate = computed(() =>
     this.store.session()?.permissions.includes('personal:desactivar') ?? false,
   );
+  readonly rolesLabel = computed(() => this.rolesPayload().map(role => this.roleLabel(role)).join(', '));
 
   constructor() {
     void this.load();
@@ -315,7 +341,9 @@ export class AdminStaffPage {
   }
 
   setRole(value: string): void {
-    this.role.set(value === 'ODONTOLOGO' ? 'ODONTOLOGO' : 'AUXILIAR');
+    const next = value === 'ODONTOLOGO' || value === 'ADMIN' ? value : 'AUXILIAR';
+    this.cargo.set(next);
+    if (next === 'ODONTOLOGO') this.attendsPatients.set(false);
     if (!this.isDentist()) this.specialty.set('');
   }
 
@@ -323,7 +351,17 @@ export class AdminStaffPage {
     this.editingId.set(member.id);
     this.name.set(member.name);
     this.email.set(member.email);
-    this.role.set(member.role);
+    const memberRoles = member.roles?.length ? member.roles : [member.role];
+    if (memberRoles.includes('ODONTOLOGO')
+        && (memberRoles.includes('AUXILIAR') || memberRoles.includes('ADMIN'))) {
+      this.cargo.set(memberRoles.includes('ADMIN') ? 'ADMIN' : 'AUXILIAR');
+      this.attendsPatients.set(true);
+    } else {
+      this.cargo.set(memberRoles.includes('ODONTOLOGO')
+        ? 'ODONTOLOGO'
+        : memberRoles.includes('ADMIN') ? 'ADMIN' : 'AUXILIAR');
+      this.attendsPatients.set(false);
+    }
     this.specialty.set(member.specialty ?? '');
     this.password.set('');
     this.formError.set(null);
@@ -336,7 +374,8 @@ export class AdminStaffPage {
     this.name.set('');
     this.email.set('');
     this.password.set('');
-    this.role.set('AUXILIAR');
+    this.cargo.set('AUXILIAR');
+    this.attendsPatients.set(false);
     this.specialty.set('');
     this.formError.set(null);
   }
@@ -377,7 +416,7 @@ export class AdminStaffPage {
           name,
           email,
           password: this.password(),
-          role: this.role(),
+          roles: this.rolesPayload(),
           ...(this.isDentist() ? { specialty } : {}),
         };
         await this.api.create(payload);
@@ -387,6 +426,7 @@ export class AdminStaffPage {
           name,
           email,
           ...(this.isDentist() ? { specialty } : {}),
+          ...(this.canAssignAdmin() ? { roles: this.rolesPayload() } : {}),
         };
         await this.api.update(this.editingId() as number, payload);
         this.notice.set('Se guardaron los cambios.');
@@ -460,7 +500,7 @@ export class AdminStaffPage {
     }
   }
 
-  roleLabel(role: StaffAdminRole): string {
+  roleLabel = (role: StaffAdminRole): string => {
     if (role === 'ODONTOLOGO') return 'Odontólogo';
     return role === 'ADMIN' ? 'Administrador' : 'Auxiliar administrativa';
   }

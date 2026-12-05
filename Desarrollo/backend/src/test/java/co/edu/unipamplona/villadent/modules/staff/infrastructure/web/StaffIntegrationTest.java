@@ -28,10 +28,15 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.List;
 import co.edu.unipamplona.villadent.support.ClinicOneTenantExtension;
+import co.edu.unipamplona.villadent.support.TenantTestSupport;
+import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.SetUserActiveUseCase;
+import co.edu.unipamplona.villadent.modules.staff.domain.ports.drivers.UpdateStaffUseCase;
+import co.edu.unipamplona.villadent.shared.tenancy.TenantContext;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -73,6 +78,12 @@ class StaffIntegrationTest {
 
     @Autowired
     private JdbcTemplate db;
+
+    @Autowired
+    private SetUserActiveUseCase setUserActive;
+
+    @Autowired
+    private UpdateStaffUseCase updateStaff;
 
     private record StaffSession(String token, Long userId) {}
 
@@ -461,5 +472,110 @@ class StaffIntegrationTest {
                                 """.formatted(uniqueEmail("intruso"), PASSWORD)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    @Test
+    @DisplayName("CP-RF13-15: an administrator changes roles and the profiles follow")
+    void administratorChangesRolesAndProfilesFollow() throws Exception {
+        StaffSession admin = createSession(Role.ADMIN, "Administrador de prueba");
+        String email = uniqueEmail("cambio-rol");
+        MvcResult created = mockMvc.perform(post("/api/v1/staff")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(admin.token()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Cambio de rol","email":"%s","password":"%s","roles":["AUXILIAR"]}
+                                """.formatted(email, PASSWORD)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        Number userId = JsonPath.read(created.getResponse().getContentAsString(), "$.id");
+
+        mockMvc.perform(put("/api/v1/staff/{id}", userId.longValue())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(admin.token()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Cambio de rol","email":"%s","specialty":"Ortodoncia",
+                                 "roles":["AUXILIAR","ODONTOLOGO"]}
+                                """.formatted(email)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.roles", hasItem("ODONTOLOGO")))
+                .andExpect(jsonPath("$.dentistId").isNumber());
+
+        mockMvc.perform(put("/api/v1/staff/{id}", userId.longValue())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(admin.token()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Cambio de rol","email":"%s","roles":["ADMIN"]}
+                                """.formatted(email)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.roles", hasItem("ADMIN")))
+                .andExpect(jsonPath("$.dentistId").doesNotExist());
+
+        assertThat(db.queryForObject(
+                "SELECT activo FROM odontologos WHERE id_usuario = ?", Boolean.class, userId.longValue()))
+                .isFalse();
+    }
+
+    @Test
+    @DisplayName("CP-RF13-08: an auxiliar cannot change roles")
+    void anAuxiliarCannotChangeRoles() throws Exception {
+        StaffSession admin = createSession(Role.ADMIN, "Administrador de prueba");
+        String email = uniqueEmail("sin-rol");
+        MvcResult created = mockMvc.perform(post("/api/v1/staff")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(admin.token()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Sin rol","email":"%s","password":"%s","roles":["AUXILIAR"]}
+                                """.formatted(email, PASSWORD)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        Number userId = JsonPath.read(created.getResponse().getContentAsString(), "$.id");
+        StaffSession auxiliar = createSession(Role.AUXILIAR, "Auxiliar de prueba");
+
+        mockMvc.perform(put("/api/v1/staff/{id}", userId.longValue())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(auxiliar.token()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Sin rol","email":"%s","roles":["ADMIN"]}
+                                """.formatted(email)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    @Test
+    @DisplayName("CP-RF13-05: the last administrator cannot be deactivated")
+    void theLastAdministratorCannotBeDeactivated() {
+        long clinicId = TenantTestSupport.createClinic(
+                db, "lockout-" + UUID.randomUUID(), "Clínica lockout", true);
+        TenantContext.runWith(clinicId, () -> {
+            User admin = users.save(User.createVerified(
+                    "Único admin", uniqueEmail("unico"), passwordHasher.hash(PASSWORD),
+                    Set.of(Role.ADMIN), null, java.time.Instant.now()));
+
+            org.assertj.core.api.Assertions.assertThatThrownBy(
+                            () -> setUserActive.setActive(admin.id(), false))
+                    .isInstanceOf(co.edu.unipamplona.villadent.shared.error.ConflictException.class)
+                    .hasMessageContaining("último administrador");
+            assertThat(users.findById(admin.id()).orElseThrow().isActive()).isTrue();
+        });
+    }
+
+    @Test
+    @DisplayName("CP-RF13-05: the last administrator cannot lose the role")
+    void theLastAdministratorCannotLoseTheRole() {
+        long clinicId = TenantTestSupport.createClinic(
+                db, "lockout-role-" + UUID.randomUUID(), "Clínica lockout rol", true);
+        TenantContext.runWith(clinicId, () -> {
+            User admin = users.save(User.createVerified(
+                    "Único admin rol", uniqueEmail("unicorol"), passwordHasher.hash(PASSWORD),
+                    Set.of(Role.ADMIN), null, java.time.Instant.now()));
+
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> updateStaff.update(
+                            admin.id(),
+                            new UpdateStaffUseCase.UpdateStaffCommand(
+                                    admin.name(), admin.email(), null, Set.of(Role.AUXILIAR))))
+                    .isInstanceOf(co.edu.unipamplona.villadent.shared.error.ConflictException.class)
+                    .hasMessageContaining("último administrador");
+            assertThat(users.findById(admin.id()).orElseThrow().hasRole(Role.ADMIN)).isTrue();
+        });
     }
 }

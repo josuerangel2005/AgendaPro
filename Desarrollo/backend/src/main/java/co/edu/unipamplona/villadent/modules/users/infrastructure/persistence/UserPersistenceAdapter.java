@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class UserPersistenceAdapter implements UserRepository {
@@ -119,6 +120,26 @@ public class UserPersistenceAdapter implements UserRepository {
             return platformUsers.existsActiveByRole(role);
         }
         return users.existsByRoles_IdAndActiveTrue(roleId(role));
+    }
+
+    @Override
+    public boolean existsOtherActiveAdmin(Long userId) {
+        Long clinicId = TenantContext.currentClinicId()
+                .orElseThrow(() -> new IllegalStateException(
+                        "La regla del último administrador requiere una clínica."));
+        return users.existsByClinicIdAndRoles_IdAndActiveTrueAndIdNot(
+                clinicId, roleId(Role.ADMIN), userId);
+    }
+
+    @Override
+    @Transactional
+    public User changeRoles(Long userId, Set<Role> newRoles) {
+        User current = findById(userId)
+                .orElseThrow(() -> new IllegalStateException("User not found: " + userId));
+        save(current.withRoles(newRoles));
+        users.bumpSessionVersion(userId);
+        return findById(userId)
+                .orElseThrow(() -> new IllegalStateException("User not found: " + userId));
     }
 
     @Override

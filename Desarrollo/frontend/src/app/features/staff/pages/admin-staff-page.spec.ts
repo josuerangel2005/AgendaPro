@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { ApiError } from '../../../core/api/api-error';
 import { settle, text } from '../../../shared/testing/dom';
+import { ASSISTANT_SESSION } from '../../../shared/testing/session';
+import { createFakeStore, provideFakeStore } from '../../../shared/testing/fake-store';
 import { StaffAdminApi, StaffMember } from '../data/staff-admin-api';
 import { AdminStaffPage } from './admin-staff-page';
 
@@ -31,19 +33,23 @@ class FakeStaffAdminApi {
   createError: unknown = null;
   updateError: unknown = null;
   resendError: unknown = null;
+  createPayload: unknown = null;
+  updatePayload: unknown = null;
   readonly list = vi.fn(async (): Promise<StaffMember[]> => this.members);
   readonly resendVerification = vi.fn(async (_id: number): Promise<void> => {
     if (this.resendError) throw this.resendError;
   });
 
-  async create(): Promise<StaffMember> {
+  async create(payload: unknown): Promise<StaffMember> {
+    this.createPayload = payload;
     if (this.createError) throw this.createError;
     return this.members[0];
   }
 
-  async update(): Promise<StaffMember> {
+  async update(_id: number, payload: unknown): Promise<StaffMember> {
+    this.updatePayload = payload;
     if (this.updateError) throw this.updateError;
-    throw new Error('update is not expected in this test');
+    return this.members[0];
   }
 
   async setActive(): Promise<StaffMember> {
@@ -57,7 +63,10 @@ describe('AdminStaffPage', () => {
   beforeEach(() => {
     api = new FakeStaffAdminApi();
     TestBed.configureTestingModule({
-      providers: [{ provide: StaffAdminApi, useValue: api }],
+      providers: [
+        { provide: StaffAdminApi, useValue: api },
+        provideFakeStore(createFakeStore({ session: ASSISTANT_SESSION })),
+      ],
     });
   });
 
@@ -199,5 +208,44 @@ describe('AdminStaffPage', () => {
 
     expect(text(element)).toContain('El correo de este usuario ya está verificado.');
     expect(text(element)).not.toContain('Reenviamos la verificación');
+  });
+
+  it('CP-RF13-08: creates an administrator who also attends patients', async () => {
+    api.members = [{ ...PENDING, role: 'ADMIN', roles: ['ADMIN'] }];
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.componentInstance.openCreate();
+    fixture.componentInstance.name.set('Dueña');
+    fixture.componentInstance.email.set('duena@villadent.test');
+    fixture.componentInstance.password.set('clave-segura');
+    fixture.componentInstance.setRole('ADMIN');
+    fixture.componentInstance.attendsPatients.set(true);
+    fixture.componentInstance.specialty.set('Ortodoncia');
+    fixture.detectChanges();
+
+    await fixture.componentInstance.submit();
+
+    expect(api.createPayload).toMatchObject({
+      roles: ['ADMIN', 'ODONTOLOGO'],
+      specialty: 'Ortodoncia',
+    });
+  });
+
+  it('CP-RF13-08: changes the roles from the edit form', async () => {
+    const member: StaffMember = {
+      ...PENDING,
+      role: 'AUXILIAR',
+      roles: ['AUXILIAR'],
+    };
+    api.members = [member];
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.componentInstance.startEdit(member);
+    fixture.componentInstance.setRole('ADMIN');
+    fixture.detectChanges();
+
+    await fixture.componentInstance.submit();
+
+    expect(api.updatePayload).toMatchObject({ roles: ['ADMIN'] });
   });
 });
