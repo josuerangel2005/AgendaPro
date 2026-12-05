@@ -45,7 +45,7 @@ export const BOTH_SESSION: Session = {
   email: 'duena@villadent.co',
   name: 'Dra. Dueña',
   role: 'Odontóloga',
-  roles: ['Odontóloga', 'Administrador'],
+  roles: ['Odontóloga', 'Auxiliar administrativa'],
   permissions: [
     'agenda:ver_propia',
     'agenda:ver_todas',
@@ -54,9 +54,7 @@ export const BOTH_SESSION: Session = {
     'servicios:gestionar',
     'clinica:configurar',
     'personal:crear',
-    'personal:desactivar',
     'perfil:editar',
-    'reportes:ver',
   ],
   userId: '10',
   dentistId: 'd10',

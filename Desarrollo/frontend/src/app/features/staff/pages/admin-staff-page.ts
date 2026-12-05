@@ -4,7 +4,7 @@ import { ApiError } from '../../../core/api/api-error';
 import { AppStore } from '../../../core/services/app-store.service';
 import { BigButton } from '../../../shared/ui/big-button';
 import { cn } from '../../../shared/ui/class-names';
-import { SelectField, SelectOption, TextField } from '../../../shared/ui/field';
+import { SelectOption, TextField } from '../../../shared/ui/field';
 import { Modal } from '../../../shared/ui/modal';
 import {
   CreateStaffPayload,
@@ -23,7 +23,7 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
 /** Admin panel: add, edit, deactivate and reactivate the clinic staff. */
 @Component({
   selector: 'app-admin-staff-page',
-  imports: [BigButton, TextField, SelectField, Modal, LucidePlus],
+  imports: [BigButton, TextField, Modal, LucidePlus],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-6' },
   template: `
@@ -82,7 +82,7 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
                   <tr class="border-b align-top last:border-0">
                     <td class="px-2 py-3 font-medium">{{ member.name }}</td>
                     <td class="px-2 py-3 break-all">{{ member.email }}</td>
-                    <td class="px-2 py-3">{{ roleLabel(member.role) }}</td>
+                    <td class="px-2 py-3">{{ rolesLabel(member) }}</td>
                     <td class="px-2 py-3">{{ member.specialty ?? '—' }}</td>
                     <td class="px-2 py-3">
                       <div class="flex flex-col items-start gap-1">
@@ -237,26 +237,23 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
             />
           }
           @if (editingId() === null || canAssignAdmin()) {
-            <app-select-field
-              data-testid="staff-role"
-              fieldId="staff-role"
-              label="Cargo"
-              [options]="roleOptions()"
-              [value]="cargo()"
-              [required]="true"
-              (valueChange)="setRole($event)"
-            />
-            @if (showPatientsSwitch()) {
-              <label class="flex items-center gap-2 text-sm text-muted-foreground">
-                <input
-                  type="checkbox"
-                  class="size-4 rounded border-border"
-                  [checked]="attendsPatients()"
-                  (change)="attendsPatients.set($any($event.target).checked)"
-                />
-                ¿Atiende pacientes? / Tiene agenda propia
-              </label>
-            }
+            <fieldset class="flex flex-col gap-2">
+              <legend class="text-sm font-medium">Roles</legend>
+              <p class="text-xs text-muted-foreground">
+                Puedes combinar varios roles. La cuenta debe tener al menos uno.
+              </p>
+              @for (option of roleOptions(); track option.value) {
+                <label class="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    class="size-4 rounded border-border"
+                    [checked]="hasRole($any(option.value))"
+                    (change)="setRoleChecked($any(option.value), $any($event.target).checked)"
+                  />
+                  {{ option.label }}
+                </label>
+              }
+            </fieldset>
           } @else {
             <p class="text-sm text-muted-foreground">Roles: {{ rolesLabel() }}</p>
           }
@@ -302,17 +299,10 @@ export class AdminStaffPage {
   readonly name = signal('');
   readonly email = signal('');
   readonly password = signal('');
-  readonly cargo = signal<StaffAdminRole>('AUXILIAR');
-  readonly attendsPatients = signal(false);
+  readonly selectedRoles = signal<StaffAdminRole[]>(['AUXILIAR']);
   readonly specialty = signal('');
 
-  readonly rolesPayload = computed<StaffAdminRole[]>(() => {
-    const roles = new Set<StaffAdminRole>([this.cargo()]);
-    if (this.attendsPatients() && this.cargo() !== 'ODONTOLOGO') roles.add('ODONTOLOGO');
-    return [...roles];
-  });
-  readonly isDentist = computed(() => this.rolesPayload().includes('ODONTOLOGO'));
-  readonly showPatientsSwitch = computed(() => this.cargo() !== 'ODONTOLOGO');
+  readonly isDentist = computed(() => this.selectedRoles().includes('ODONTOLOGO'));
   readonly canAssignAdmin = computed(() =>
     this.store.session()?.roles.includes('Administrador') ?? false,
   );
@@ -322,7 +312,6 @@ export class AdminStaffPage {
   readonly canDeactivate = computed(() =>
     this.store.session()?.permissions.includes('personal:desactivar') ?? false,
   );
-  readonly rolesLabel = computed(() => this.rolesPayload().map(role => this.roleLabel(role)).join(', '));
 
   constructor() {
     void this.load();
@@ -340,11 +329,31 @@ export class AdminStaffPage {
     }
   }
 
-  setRole(value: string): void {
-    const next = value === 'ODONTOLOGO' || value === 'ADMIN' ? value : 'AUXILIAR';
-    this.cargo.set(next);
-    if (next === 'ODONTOLOGO') this.attendsPatients.set(false);
-    if (!this.isDentist()) this.specialty.set('');
+  hasRole(role: StaffAdminRole): boolean {
+    return this.selectedRoles().includes(role);
+  }
+
+  setRoleChecked(role: StaffAdminRole, checked: boolean): void {
+    if (checked) {
+      if (role === 'ADMIN' && !this.canAssignAdmin()) return;
+      this.selectedRoles.set([...new Set([...this.selectedRoles(), role])]);
+    } else {
+      const next = this.selectedRoles().filter(current => current !== role);
+      if (next.length === 0) {
+        this.formError.set('Debes asignar al menos un rol.');
+        return;
+      }
+      this.selectedRoles.set(next);
+      if (role === 'ODONTOLOGO') this.specialty.set('');
+    }
+    this.formError.set(null);
+  }
+
+  rolesLabel(member?: StaffMember): string {
+    const roles = member
+      ? (member.roles?.length ? member.roles : [member.role])
+      : this.selectedRoles();
+    return roles.map(role => this.roleLabel(role)).join(' · ');
   }
 
   startEdit(member: StaffMember): void {
@@ -352,16 +361,7 @@ export class AdminStaffPage {
     this.name.set(member.name);
     this.email.set(member.email);
     const memberRoles = member.roles?.length ? member.roles : [member.role];
-    if (memberRoles.includes('ODONTOLOGO')
-        && (memberRoles.includes('AUXILIAR') || memberRoles.includes('ADMIN'))) {
-      this.cargo.set(memberRoles.includes('ADMIN') ? 'ADMIN' : 'AUXILIAR');
-      this.attendsPatients.set(true);
-    } else {
-      this.cargo.set(memberRoles.includes('ODONTOLOGO')
-        ? 'ODONTOLOGO'
-        : memberRoles.includes('ADMIN') ? 'ADMIN' : 'AUXILIAR');
-      this.attendsPatients.set(false);
-    }
+    this.selectedRoles.set([...memberRoles]);
     this.specialty.set(member.specialty ?? '');
     this.password.set('');
     this.formError.set(null);
@@ -374,8 +374,7 @@ export class AdminStaffPage {
     this.name.set('');
     this.email.set('');
     this.password.set('');
-    this.cargo.set('AUXILIAR');
-    this.attendsPatients.set(false);
+    this.selectedRoles.set(['AUXILIAR']);
     this.specialty.set('');
     this.formError.set(null);
   }
@@ -400,6 +399,10 @@ export class AdminStaffPage {
       this.formError.set('El nombre y el correo son obligatorios.');
       return;
     }
+    if (this.selectedRoles().length === 0) {
+      this.formError.set('Debes asignar al menos un rol.');
+      return;
+    }
     if (this.isDentist() && !specialty) {
       this.formError.set('La especialidad es obligatoria para un odontólogo.');
       return;
@@ -416,8 +419,8 @@ export class AdminStaffPage {
           name,
           email,
           password: this.password(),
-          roles: this.rolesPayload(),
           ...(this.isDentist() ? { specialty } : {}),
+          roles: this.selectedRoles(),
         };
         await this.api.create(payload);
         this.notice.set('Se agregó la cuenta al personal.');
@@ -426,7 +429,9 @@ export class AdminStaffPage {
           name,
           email,
           ...(this.isDentist() ? { specialty } : {}),
-          ...(this.canAssignAdmin() ? { roles: this.rolesPayload() } : {}),
+          ...(this.editingId() === null || this.canAssignAdmin()
+            ? { roles: this.selectedRoles() }
+            : {}),
         };
         await this.api.update(this.editingId() as number, payload);
         this.notice.set('Se guardaron los cambios.');

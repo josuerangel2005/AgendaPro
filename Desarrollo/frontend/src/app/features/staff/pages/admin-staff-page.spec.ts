@@ -79,7 +79,7 @@ describe('AdminStaffPage', () => {
 
     expect(element.querySelector('[data-testid="staff-specialty"]')).toBeNull();
 
-    fixture.componentInstance.setRole('ODONTOLOGO');
+    fixture.componentInstance.setRoleChecked('ODONTOLOGO', true);
     fixture.detectChanges();
 
     expect(element.querySelector('[data-testid="staff-specialty"]')).not.toBeNull();
@@ -218,8 +218,9 @@ describe('AdminStaffPage', () => {
     fixture.componentInstance.name.set('Dueña');
     fixture.componentInstance.email.set('duena@villadent.test');
     fixture.componentInstance.password.set('clave-segura');
-    fixture.componentInstance.setRole('ADMIN');
-    fixture.componentInstance.attendsPatients.set(true);
+    fixture.componentInstance.setRoleChecked('ADMIN', true);
+    fixture.componentInstance.setRoleChecked('ODONTOLOGO', true);
+    fixture.componentInstance.setRoleChecked('AUXILIAR', false);
     fixture.componentInstance.specialty.set('Ortodoncia');
     fixture.detectChanges();
 
@@ -241,11 +242,33 @@ describe('AdminStaffPage', () => {
     const fixture = TestBed.createComponent(AdminStaffPage);
     await fixture.componentInstance.load();
     fixture.componentInstance.startEdit(member);
-    fixture.componentInstance.setRole('ADMIN');
+    fixture.componentInstance.setRoleChecked('ADMIN', true);
+    fixture.componentInstance.setRoleChecked('AUXILIAR', false);
     fixture.detectChanges();
 
     await fixture.componentInstance.submit();
 
     expect(api.updatePayload).toMatchObject({ roles: ['ADMIN'] });
+  });
+
+  it('CP-RF13-08: editing only the identity keeps AUXILIAR and ADMIN together', async () => {
+    const member: StaffMember = {
+      ...PENDING,
+      role: 'AUXILIAR',
+      roles: ['AUXILIAR', 'ADMIN'],
+    };
+    api.members = [member];
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.componentInstance.startEdit(member);
+    fixture.componentInstance.name.set('Marta Gómez Actualizada');
+    fixture.detectChanges();
+
+    await fixture.componentInstance.submit();
+
+    expect(api.updatePayload).toMatchObject({
+      name: 'Marta Gómez Actualizada',
+      roles: ['AUXILIAR', 'ADMIN'],
+    });
   });
 });

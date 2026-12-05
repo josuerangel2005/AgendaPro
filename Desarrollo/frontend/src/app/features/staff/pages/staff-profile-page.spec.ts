@@ -45,4 +45,28 @@ describe('StaffProfilePage', () => {
     expect(el.querySelector('app-assistant-profile-page')).not.toBeNull();
     expect(el.querySelector('app-dentist-profile-page')).toBeNull();
   });
+
+  it('shows only the dentist profile for an ADMIN+ODONT account', async () => {
+    const adminDentist = {
+      ...BOTH_SESSION,
+      role: 'Odontóloga' as const,
+      roles: ['Odontóloga', 'Administrador'] as ('Odontóloga' | 'Administrador')[],
+    };
+    const { el } = await render(adminDentist);
+    expect(el.querySelectorAll('[role="tab"]')).toHaveLength(0);
+    expect(el.querySelector('app-dentist-profile-page')).not.toBeNull();
+    expect(el.querySelector('app-assistant-profile-page')).toBeNull();
+  });
+
+  it('shows an empty state for an administrator without a public profile', async () => {
+    const adminOnly = {
+      ...BOTH_SESSION,
+      role: 'Administrador' as const,
+      roles: ['Administrador'] as 'Administrador'[],
+    };
+    const { el } = await render(adminOnly);
+    expect(el.querySelector('app-dentist-profile-page')).toBeNull();
+    expect(el.querySelector('app-assistant-profile-page')).toBeNull();
+    expect(el.textContent).toContain('Sin perfil público');
+  });
 });

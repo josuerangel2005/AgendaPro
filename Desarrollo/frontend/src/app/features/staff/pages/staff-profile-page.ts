@@ -44,10 +44,20 @@ type ProfileTab = 'dentist' | 'assistant';
         </button>
       </div>
     }
-    @if (activeTab() === 'dentist') {
-      <app-dentist-profile-page />
+    @if (hasAnyProfile()) {
+      @if (activeTab() === 'dentist') {
+        <app-dentist-profile-page />
+      } @else {
+        <app-assistant-profile-page />
+      }
     } @else {
-      <app-assistant-profile-page />
+      <section class="card" aria-labelledby="no-profile-title">
+        <h2 id="no-profile-title" class="card-title">Sin perfil público</h2>
+        <p class="mt-2 text-sm text-muted-foreground">
+          Esta cuenta administra la clínica pero no atiende pacientes ni tiene un perfil
+          de auxiliar. Puedes cambiar la contraseña aquí abajo.
+        </p>
+      </section>
     }
     <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
       <section class="card flex flex-col gap-4" aria-labelledby="change-password-title">
@@ -64,10 +74,12 @@ export class StaffProfilePage {
   protected readonly hasDentistProfile = computed(
     () => this.store.session()?.roles.includes('Odontóloga') ?? false,
   );
-  protected readonly hasAssistantProfile = computed(() => {
-    const roles = this.store.session()?.roles ?? [];
-    return roles.includes('Auxiliar administrativa') || roles.includes('Administrador');
-  });
+  protected readonly hasAssistantProfile = computed(
+    () => this.store.session()?.roles.includes('Auxiliar administrativa') ?? false,
+  );
+  protected readonly hasAnyProfile = computed(
+    () => this.hasDentistProfile() || this.hasAssistantProfile(),
+  );
   protected readonly showProfileTabs = computed(
     () => this.hasDentistProfile() && this.hasAssistantProfile(),
   );
