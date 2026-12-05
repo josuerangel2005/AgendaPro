@@ -70,11 +70,14 @@ class RoleMatrixIntegrationTest {
     private static final long MISSING_ID = 999_999_999L;
 
     private static final Set<Role> PUBLIC = EnumSet.allOf(Role.class);
-    private static final Set<Role> STAFF = EnumSet.of(Role.AUXILIAR, Role.ODONTOLOGO, Role.ADMIN);
-    private static final Set<Role> MANAGERS = EnumSet.of(Role.AUXILIAR, Role.ADMIN);
+    private static final Set<Role> STAFF = EnumSet.of(
+            Role.AUXILIAR, Role.ODONTOLOGO, Role.ADMIN, Role.AUXILIAR_ADMIN, Role.ADMIN_ODONTOLOGO);
+    private static final Set<Role> MANAGERS = EnumSet.of(
+            Role.AUXILIAR, Role.ADMIN, Role.AUXILIAR_ADMIN, Role.ADMIN_ODONTOLOGO);
     private static final Set<Role> AUXILIAR_ONLY = EnumSet.of(Role.AUXILIAR);
-    private static final Set<Role> ADMIN_ONLY = EnumSet.of(Role.ADMIN);
-    private static final Set<Role> ODONTOLOGO_ONLY = EnumSet.of(Role.ODONTOLOGO);
+    private static final Set<Role> ADMIN_ONLY = EnumSet.of(
+            Role.ADMIN, Role.AUXILIAR_ADMIN, Role.ADMIN_ODONTOLOGO);
+    private static final Set<Role> ODONTOLOGO_ONLY = EnumSet.of(Role.ODONTOLOGO, Role.ADMIN_ODONTOLOGO);
     private static final Set<Role> PLATAFORMA_ONLY = EnumSet.of(Role.PLATAFORMA);
 
     private static final String DATE_QUERY = "?date=2026-01-15";
@@ -83,7 +86,7 @@ class RoleMatrixIntegrationTest {
 
     /** Who sends the request. ANONYMOUS is a probe, never a granted authority. */
     enum Role {
-        ANONYMOUS, AUXILIAR, ODONTOLOGO, ADMIN, PLATAFORMA
+        ANONYMOUS, AUXILIAR, ODONTOLOGO, ADMIN, PLATAFORMA, AUXILIAR_ADMIN, ADMIN_ODONTOLOGO
     }
 
     /**
@@ -266,24 +269,35 @@ class RoleMatrixIntegrationTest {
 
     /** The staff token of a role, shaped like the one {@code AuthController} issues. */
     private static RequestPostProcessor as(Role role) {
+        java.util.List<String> roles = rolesOf(role);
         return jwt().jwt(token -> {
-                    token.claim("userId", USER_ID).claim("role", role.name());
+                    token.claim("userId", USER_ID).claim("role", roles.get(0)).claim("roles", roles);
                     if (role != Role.PLATAFORMA) {
                         token.claim("clinicId", CLINIC_ID);
                     }
                 })
-                .authorities(authorities(role));
+                .authorities(authorities(roles));
     }
 
-    private static SimpleGrantedAuthority[] authorities(Role role) {
+    private static java.util.List<String> rolesOf(Role actor) {
+        return switch (actor) {
+            case AUXILIAR_ADMIN -> java.util.List.of("AUXILIAR", "ADMIN");
+            case ADMIN_ODONTOLOGO -> java.util.List.of("ADMIN", "ODONTOLOGO");
+            default -> java.util.List.of(actor.name());
+        };
+    }
+
+    private static SimpleGrantedAuthority[] authorities(java.util.List<String> roles) {
         java.util.List<SimpleGrantedAuthority> authorities = new java.util.ArrayList<>();
-        authorities.add(new SimpleGrantedAuthority("ROLE_" + role.name()));
-        RolePermissions.permissionsFor(
-                        co.edu.unipamplona.villadent.modules.users.domain.model.Role.valueOf(role.name()))
-                .stream()
-                .map(Permission::code)
-                .map(SimpleGrantedAuthority::new)
-                .forEach(authorities::add);
+        for (String role : roles) {
+            authorities.add(new SimpleGrantedAuthority("ROLE_" + role));
+            RolePermissions.permissionsFor(
+                            co.edu.unipamplona.villadent.modules.users.domain.model.Role.valueOf(role))
+                    .stream()
+                    .map(Permission::code)
+                    .map(SimpleGrantedAuthority::new)
+                    .forEach(authorities::add);
+        }
         return authorities.toArray(SimpleGrantedAuthority[]::new);
     }
 

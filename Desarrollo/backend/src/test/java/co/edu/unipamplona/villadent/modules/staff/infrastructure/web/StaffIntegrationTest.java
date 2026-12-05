@@ -488,6 +488,7 @@ class StaffIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn();
         Number userId = JsonPath.read(created.getResponse().getContentAsString(), "$.id");
+        String oldToken = login(email);
 
         mockMvc.perform(put("/api/v1/staff/{id}", userId.longValue())
                         .header(HttpHeaders.AUTHORIZATION, bearer(admin.token()))
@@ -499,6 +500,10 @@ class StaffIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.roles", hasItem("ODONTOLOGO")))
                 .andExpect(jsonPath("$.dentistId").isNumber());
+
+        mockMvc.perform(get("/api/v1/staff")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(oldToken)))
+                .andExpect(status().isUnauthorized());
 
         mockMvc.perform(put("/api/v1/staff/{id}", userId.longValue())
                         .header(HttpHeaders.AUTHORIZATION, bearer(admin.token()))
