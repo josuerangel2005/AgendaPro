@@ -447,4 +447,19 @@ class StaffIntegrationTest {
                                 """.formatted(uniqueEmail("auxiliar"), PASSWORD)))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    @DisplayName("CP-RF13-08: an auxiliar cannot assign the administrator role")
+    void anAuxiliarCannotAssignTheAdministratorRole() throws Exception {
+        String auxiliarToken = createSession(Role.AUXILIAR, "Auxiliar de prueba").token();
+
+        mockMvc.perform(post("/api/v1/staff")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(auxiliarToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Dueño Intruso","email":"%s","password":"%s","roles":["ADMIN"]}
+                                """.formatted(uniqueEmail("intruso"), PASSWORD)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
 }
