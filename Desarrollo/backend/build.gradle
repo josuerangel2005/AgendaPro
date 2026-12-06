@@ -58,6 +58,9 @@ jacoco {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// The full suite caches many Spring contexts; the clinic gallery context pushes
+	// the default 512 MB test worker heap over the edge on CI (OutOfMemoryError).
+	maxHeapSize = '1g'
 	finalizedBy tasks.jacocoTestReport
 }
 
