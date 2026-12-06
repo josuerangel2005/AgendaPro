@@ -76,35 +76,118 @@ const STAFF_PAGE_SIZE = 10;
             Aún no hay cuentas registradas.
           </p>
         } @else {
-          <div class="relative overflow-x-auto">
+          <!-- Phones and tablets: one card per account, so the actions never sit off-screen. -->
+          <div data-testid="staff-cards" class="flex flex-col gap-3 xl:hidden">
+            @for (member of pagedMembers(); track member.id) {
+              <article class="flex flex-col gap-3 rounded-md border border-border p-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="font-medium text-foreground">{{ member.name }}</p>
+                    <p class="truncate text-sm text-muted-foreground" [title]="member.email">
+                      {{ member.email }}
+                    </p>
+                  </div>
+                  <div class="flex shrink-0 flex-col items-end gap-1">
+                    <span
+                      [class]="
+                        cn(
+                          'inline-flex rounded-full px-2 py-0.5 text-xs font-semibold',
+                          member.active ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground'
+                        )
+                      "
+                    >
+                      {{ member.active ? 'Activo' : 'Inactivo' }}
+                    </span>
+                    @if (!member.emailVerified) {
+                      <span
+                        class="inline-flex whitespace-nowrap rounded-full bg-warning/15 px-2 py-0.5 text-xs font-semibold text-warning"
+                      >
+                        Pendiente de verificación
+                      </span>
+                    }
+                  </div>
+                </div>
+
+                <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                  <dt class="text-muted-foreground">Rol</dt>
+                  <dd>{{ rolesLabel(member) }}</dd>
+                  <dt class="text-muted-foreground">Especialidad</dt>
+                  <dd>{{ member.specialty ?? '—' }}</dd>
+                </dl>
+
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    appBigButton
+                    variant="secondary"
+                    size="md"
+                    class="flex-1"
+                    (click)="startEdit(member)"
+                    [attr.aria-label]="'Editar a ' + member.name"
+                  >
+                    Editar
+                  </button>
+                  @if (canDeactivate()) {
+                    <button
+                      type="button"
+                      appBigButton
+                      variant="ghost"
+                      size="md"
+                      class="flex-1"
+                      (click)="askToggle(member)"
+                      [attr.aria-label]="(member.active ? 'Desactivar a ' : 'Reactivar a ') + member.name"
+                    >
+                      {{ member.active ? 'Desactivar' : 'Reactivar' }}
+                    </button>
+                  }
+                </div>
+                @if (!member.emailVerified) {
+                  <button
+                    type="button"
+                    appBigButton
+                    variant="secondary"
+                    size="md"
+                    [full]="true"
+                    (click)="resendVerification(member)"
+                    [disabled]="resending() === member.id"
+                    [attr.aria-label]="'Reenviar verificación a ' + member.name"
+                  >
+                    {{ resending() === member.id ? 'Reenviando…' : 'Reenviar verificación' }}
+                  </button>
+                }
+              </article>
+            }
+          </div>
+
+          <div data-testid="staff-table" class="relative hidden overflow-x-auto xl:block">
             <table class="w-full border-collapse text-left text-sm">
               <caption class="sr-only">Personal de la clínica</caption>
               <thead>
                 <tr class="border-b text-muted-foreground">
-                  <th scope="col" class="px-2 py-2 font-semibold">Nombre</th>
+                  <th scope="col" class="min-w-56 px-2 py-2 font-semibold">Nombre</th>
                   <th scope="col" class="px-2 py-2 font-semibold">Correo</th>
-                  <th scope="col" class="px-2 py-2 font-semibold">Rol</th>
-                  <th scope="col" class="px-2 py-2 font-semibold">Especialidad</th>
-                  <th scope="col" class="px-2 py-2 font-semibold">Estado</th>
-                  <th scope="col" class="px-2 py-2"><span class="sr-only">Acciones</span></th>
+                  <th scope="col" class="w-px whitespace-nowrap px-2 py-2 font-semibold">Rol</th>
+                  <th scope="col" class="w-px whitespace-nowrap px-2 py-2 font-semibold">Especialidad</th>
+                  <th scope="col" class="w-px whitespace-nowrap px-2 py-2 font-semibold">Estado</th>
+                  <th scope="col" class="min-w-[15rem] whitespace-nowrap px-2 py-2"><span class="sr-only">Acciones</span></th>
                 </tr>
               </thead>
               <tbody>
                 @for (member of pagedMembers(); track member.id) {
                   <tr class="border-b align-top last:border-0">
-                    <td class="px-2 py-3 font-medium">{{ member.name }}</td>
+                    <td class="min-w-56 px-2 py-3 font-medium">{{ member.name }}</td>
                     <td class="px-2 py-3">
                       <!-- S22: one line, ellipsis and the full address on hover, so a long
                            mail never stretches the row. -->
                       <span
-                        class="block max-w-[18rem] truncate whitespace-nowrap"
+                        class="block truncate whitespace-nowrap"
                         [title]="member.email"
                         >{{ member.email }}</span
                       >
                     </td>
-                    <td class="px-2 py-3">{{ rolesLabel(member) }}</td>
-                    <td class="px-2 py-3">{{ member.specialty ?? '—' }}</td>
-                    <td class="px-2 py-3">
+                    <td class="w-px whitespace-nowrap px-2 py-3">{{ rolesLabel(member) }}</td>
+                    <td class="w-px whitespace-nowrap px-2 py-3">{{ member.specialty ?? '—' }}</td>
+                    <td class="w-px whitespace-nowrap px-2 py-3">
                       <div class="flex flex-col items-start gap-1">
                         <span
                           [class]="
@@ -129,7 +212,7 @@ const STAFF_PAGE_SIZE = 10;
                         }
                       </div>
                     </td>
-                    <td class="px-2 py-3">
+                    <td class="min-w-[15rem] whitespace-nowrap px-2 py-3">
                       <div class="flex flex-col items-stretch gap-2 sm:items-end">
                         <div class="flex flex-wrap justify-end gap-2">
                           <button
@@ -171,47 +254,6 @@ const STAFF_PAGE_SIZE = 10;
                       </div>
                     </td>
                   </tr>
-                  @if (pending(); as confirmation) {
-                    @if (confirmation.member.id === member.id) {
-                      <tr>
-                        <td colspan="6" class="px-2 pb-3">
-                          <div
-                            class="flex flex-col gap-3 rounded-md border border-border bg-muted px-4 py-4"
-                            role="alertdialog"
-                            aria-labelledby="confirm-title-{{ member.id }}"
-                            (keydown.escape)="cancelToggle()"
-                            tabindex="-1"
-                          >
-                            <p id="confirm-title-{{ member.id }}" class="text-sm font-semibold">
-                              ¿{{ confirmation.active ? 'Reactivar' : 'Desactivar' }} a {{ confirmation.member.name }}?
-                            </p>
-                            <p class="text-xs text-muted-foreground">
-                              {{
-                                confirmation.active
-                                  ? 'La cuenta podrá volver a ingresar y el odontólogo aparecerá en la agenda pública.'
-                                  : 'La cuenta no podrá ingresar y el odontólogo dejará de aparecer en la agenda pública.'
-                              }}
-                            </p>
-                            <div class="flex flex-wrap gap-2">
-                              <button
-                                type="button"
-                                appBigButton
-                                [variant]="confirmation.active ? 'success' : 'danger'"
-                                size="md"
-                                (click)="confirmToggle()"
-                                [disabled]="saving()"
-                              >
-                                Sí, {{ confirmation.active ? 'reactivar' : 'desactivar' }}
-                              </button>
-                              <button type="button" appBigButton variant="secondary" size="md" (click)="cancelToggle()">
-                                Cancelar
-                              </button>
-                            </div>
-                          </div>
-                        </td>
-                      </tr>
-                    }
-                  }
                 }
               </tbody>
             </table>
@@ -311,6 +353,41 @@ const STAFF_PAGE_SIZE = 10;
           </div>
         </div>
       </app-modal>
+
+      <app-modal
+        [open]="pending() !== null"
+        (closed)="cancelToggle()"
+        [title]="pendingTitle()"
+        mobilePlacement="center"
+        size="sm"
+      >
+        @if (pending(); as confirmation) {
+          <div class="flex flex-col gap-4">
+            <p class="text-sm leading-relaxed text-muted-foreground text-pretty">
+              {{
+                confirmation.active
+                  ? 'La cuenta podrá volver a ingresar y el odontólogo aparecerá en la agenda pública.'
+                  : 'La cuenta no podrá ingresar y el odontólogo dejará de aparecer en la agenda pública.'
+              }}
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                appBigButton
+                [variant]="confirmation.active ? 'success' : 'danger'"
+                size="md"
+                (click)="confirmToggle()"
+                [disabled]="saving()"
+              >
+                {{ saving() ? 'Guardando…' : confirmation.active ? 'Sí, reactivar' : 'Sí, desactivar' }}
+              </button>
+              <button type="button" appBigButton variant="secondary" size="md" (click)="cancelToggle()">
+                Cancelar
+              </button>
+            </div>
+          </div>
+        }
+      </app-modal>
   `,
 })
 export class AdminStaffPage {
@@ -359,6 +436,13 @@ export class AdminStaffPage {
   readonly canDeactivate = computed(() =>
     this.store.session()?.permissions.includes('personal:desactivar') ?? false,
   );
+  /** Question the confirmation modal asks about the member waiting for it. */
+  readonly pendingTitle = computed(() => {
+    const pending = this.pending();
+    return pending
+      ? `¿${pending.active ? 'Reactivar' : 'Desactivar'} a ${pending.member.name}?`
+      : '';
+  });
 
   constructor() {
     void this.load();
@@ -575,7 +659,7 @@ export class AdminStaffPage {
     const confirmation = this.pending();
     if (!confirmation) return;
     this.saving.set(true);
-    this.formError.set(null);
+    this.actionError.set(null);
     this.notice.set(null);
     try {
       await this.api.setActive(confirmation.member.id, confirmation.active);
@@ -585,7 +669,7 @@ export class AdminStaffPage {
       this.pending.set(null);
       await this.load();
     } catch (error) {
-      this.formError.set(this.messageOf(error));
+      this.actionError.set(this.messageOf(error));
       this.pending.set(null);
     } finally {
       this.saving.set(false);

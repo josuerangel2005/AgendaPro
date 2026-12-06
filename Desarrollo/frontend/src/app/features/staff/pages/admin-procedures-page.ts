@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { LucidePlus } from '@lucide/angular';
 import { AdminProcedureDto } from '../../../core/api/clinic-api';
 import {
@@ -141,41 +141,6 @@ export function sanitizeMinutesInput(value: string): string {
 
               <p class="text-sm text-muted-foreground">{{ dentistNames(procedure) }}</p>
 
-              @if (pendingToggle()?.id === procedure.id) {
-                <div
-                  class="flex flex-col gap-3 rounded-md border border-border bg-muted px-4 py-3"
-                  role="alertdialog"
-                  aria-labelledby="confirmar-desactivar-{{ procedure.id }}"
-                  (keydown.escape)="cancelToggle()"
-                  tabindex="-1"
-                >
-                  <p id="confirmar-desactivar-{{ procedure.id }}" class="text-sm">
-                    ¿Desactivar {{ procedure.name }}? Podrás activarlo de nuevo cuando quieras.
-                  </p>
-                  <div class="flex flex-wrap justify-end gap-2">
-                    <button
-                      type="button"
-                      appBigButton
-                      variant="ghost"
-                      size="md"
-                      (click)="cancelToggle()"
-                    >
-                      Cancelar
-                    </button>
-                    <button
-                      type="button"
-                      appBigButton
-                      variant="danger"
-                      size="md"
-                      [disabled]="saving()"
-                      (click)="confirmToggle()"
-                    >
-                      Desactivar
-                    </button>
-                  </div>
-                </div>
-              }
-
               @if (editingId() === procedure.id) {
                 <div class="flex flex-col gap-3 border-t border-border pt-3">
                   <app-dentist-multi-select
@@ -275,6 +240,37 @@ export function sanitizeMinutesInput(value: string): string {
         </div>
       </form>
     </app-modal>
+
+    <app-modal
+      [open]="pendingToggle() !== null"
+      (closed)="cancelToggle()"
+      [title]="pendingToggleTitle()"
+      mobilePlacement="center"
+      size="sm"
+    >
+      @if (pendingToggle()) {
+        <div class="flex flex-col gap-4">
+          <p class="text-sm leading-relaxed text-muted-foreground text-pretty">
+            Podrás activarlo de nuevo cuando quieras.
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              appBigButton
+              variant="danger"
+              size="md"
+              [disabled]="saving()"
+              (click)="confirmToggle()"
+            >
+              Sí, desactivar
+            </button>
+            <button type="button" appBigButton variant="secondary" size="md" (click)="cancelToggle()">
+              Cancelar
+            </button>
+          </div>
+        </div>
+      }
+    </app-modal>
   `,
 })
 export class AdminProceduresPage implements OnInit {
@@ -306,6 +302,11 @@ export class AdminProceduresPage implements OnInit {
 
   protected readonly notice = signal<string | null>(null);
   protected readonly pendingToggle = signal<AdminProcedureDto | null>(null);
+  /** Question the confirmation modal asks before deactivating a procedure. */
+  protected readonly pendingToggleTitle = computed(() => {
+    const procedure = this.pendingToggle();
+    return procedure ? `¿Desactivar ${procedure.name}?` : '';
+  });
 
   ngOnInit(): void {
     void this.store.ensureCatalogs();

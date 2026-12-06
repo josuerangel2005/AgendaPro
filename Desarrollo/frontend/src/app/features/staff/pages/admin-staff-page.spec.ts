@@ -43,11 +43,16 @@ class FakeStaffAdminApi {
   createError: unknown = null;
   updateError: unknown = null;
   resendError: unknown = null;
+  setActiveError: unknown = null;
   createPayload: unknown = null;
   updatePayload: unknown = null;
   readonly list = vi.fn(async (): Promise<StaffMember[]> => this.members);
   readonly resendVerification = vi.fn(async (_id: number): Promise<void> => {
     if (this.resendError) throw this.resendError;
+  });
+  readonly setActive = vi.fn(async (id: number, active: boolean): Promise<StaffMember> => {
+    if (this.setActiveError) throw this.setActiveError;
+    return { ...VERIFIED, id, active };
   });
 
   async create(payload: unknown): Promise<StaffMember> {
@@ -60,10 +65,6 @@ class FakeStaffAdminApi {
     this.updatePayload = payload;
     if (this.updateError) throw this.updateError;
     return this.members[0];
-  }
-
-  async setActive(): Promise<StaffMember> {
-    throw new Error('setActive is not expected in this test');
   }
 }
 
@@ -107,7 +108,6 @@ describe('AdminStaffPage', () => {
     ) as HTMLElement;
     expect(email.className).toContain('truncate');
     expect(email.className).toContain('whitespace-nowrap');
-    expect(email.className).toContain('max-w-');
     // The whole address stays reachable in the tooltip.
     expect(email.getAttribute('title')).toBe(VERIFIED.email);
   });
@@ -131,8 +131,8 @@ describe('AdminStaffPage', () => {
     expect(resend).toBeDefined();
     expect(resend.parentElement).toBe(actions);
 
-    // The pending plate stays on one line and hugs its text.
-    const pending = Array.from(el.querySelectorAll('span')).find(
+    // The pending plate stays on one line and hugs its text (desktop table).
+    const pending = Array.from(el.querySelectorAll('tbody span')).find(
       (span) => text(span) === 'Pendiente de verificación',
     ) as HTMLElement;
     expect(pending.className).toContain('whitespace-nowrap');
@@ -140,6 +140,27 @@ describe('AdminStaffPage', () => {
   });
 
   // S3: the panel has to say which accounts cannot sign in yet.
+  it('stacks each account as a card on a phone, with its actions inside the card', async () => {
+    api.members = [VERIFIED];
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    const cards = element.querySelector('[data-testid="staff-cards"]') as HTMLElement;
+    expect(cards.className).toContain('xl:hidden');
+    const table = element.querySelector('[data-testid="staff-table"]') as HTMLElement;
+    expect(table.className).toContain('hidden');
+    expect(table.className).toContain('xl:block');
+    expect(text(cards)).toContain('Andrés Peña');
+    expect(text(cards)).toContain('andres.pena@villadent.test');
+    expect(text(cards)).toContain('Odontólogo');
+    expect(Array.from(cards.querySelectorAll('button')).map((button) => text(button))).toEqual([
+      'Editar',
+      'Desactivar',
+    ]);
+  });
+
   it('marks the pending account and offers the resend only for it', async () => {
     api.members = [PENDING, VERIFIED];
     const fixture = TestBed.createComponent(AdminStaffPage);
@@ -148,7 +169,7 @@ describe('AdminStaffPage', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     expect(text(element)).toContain('Pendiente de verificación');
-    const resend = Array.from(element.querySelectorAll('button')).filter(button =>
+    const resend = Array.from(element.querySelectorAll('tbody button')).filter(button =>
       text(button).includes('Reenviar verificación'),
     );
     expect(resend).toHaveLength(1);
@@ -373,7 +394,7 @@ describe('AdminStaffPage', () => {
     await settle();
     fixture.detectChanges();
 
-    expect(element.querySelector('[role="alertdialog"]')).not.toBeNull();
+    expect(element.querySelector('dialog[open]')).not.toBeNull();
 
     const next = Array.from(element.querySelectorAll('button')).find(button =>
       text(button).includes('Siguiente'),
@@ -382,6 +403,47 @@ describe('AdminStaffPage', () => {
     await settle();
     fixture.detectChanges();
 
-    expect(element.querySelector('[role="alertdialog"]')).toBeNull();
+    expect(element.querySelector('dialog[open]')).toBeNull();
+  });
+
+  it('asks before deactivating and lets the admin cancel', async () => {
+    api.members = [VERIFIED];
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    const deactivate = Array.from(element.querySelectorAll('button')).find(
+      button => text(button) === 'Desactivar',
+    ) as HTMLButtonElement;
+    deactivate.click();
+    await settle();
+    fixture.detectChanges();
+
+    const dialog = element.querySelector('dialog[open]') as HTMLDialogElement;
+    expect(dialog).not.toBeNull();
+    expect(text(dialog)).toContain('¿Desactivar a Andrés Peña?');
+
+    const cancel = Array.from(dialog.querySelectorAll('button')).find(
+      button => text(button) === 'Cancelar',
+    ) as HTMLButtonElement;
+    cancel.click();
+    await settle();
+    fixture.detectChanges();
+    expect(element.querySelector('dialog[open]')).toBeNull();
+    expect(api.setActive).not.toHaveBeenCalled();
+
+    deactivate.click();
+    await settle();
+    fixture.detectChanges();
+    const confirm = Array.from(element.querySelectorAll('dialog[open] button')).find(
+      button => text(button) === 'Sí, desactivar',
+    ) as HTMLButtonElement;
+    confirm.click();
+    await settle();
+    fixture.detectChanges();
+
+    expect(api.setActive).toHaveBeenCalledWith(VERIFIED.id, false);
+    expect(text(element)).toContain('Se desactivó la cuenta sin borrar su historial.');
   });
 });

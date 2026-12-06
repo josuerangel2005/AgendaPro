@@ -95,6 +95,18 @@ describe('StaffShell', () => {
     expect(icons).toEqual(sectionIcons(el, 'Secciones del panel'));
   });
 
+  it('lays the mobile sections in a symmetric two-column grid', async () => {
+    const el = await open(ASSISTANT_SESSION, '/panel/agenda');
+    const nav = el.querySelector('nav[aria-label="Secciones del panel (móvil)"]') as HTMLElement;
+    // Two equal columns on a phone (a lone odd section spans both); one equal row from md.
+    expect(nav.className).toContain('grid-cols-2');
+    expect(nav.className).toContain('md:grid-flow-col');
+    for (const link of Array.from(nav.querySelectorAll('a'))) {
+      expect(link.className).toContain('min-w-0');
+      expect(link.className).not.toContain('grow');
+    }
+  });
+
   it('shows the assistant sections and her account in the header', async () => {
     const el = await open(ASSISTANT_SESSION, '/panel/agenda');
     const header = el.querySelector('header') as HTMLElement;
@@ -190,14 +202,19 @@ describe('StaffShell', () => {
 
   // CP-RNF01-02: measured in Chromium 360×640 the five-section mobile bar was 471px wide
   // (474px in Firefox) and pushed the whole page sideways. jsdom has no layout, so this
-  // pins the structural contract that keeps it inside the viewport: the bar may break into
-  // rows, every item is sized from its own label and no label is truncated.
+  // pins the structural contract that keeps it inside the viewport: two equal columns
+  // below md (a lone odd section spans both) and one equal-width row from md, with no
+  // label truncated.
   it('CP-RNF01-02: el menú móvil reparte las cuatro secciones sin desbordar a 360 px', async () => {
     const el = await open(ASSISTANT_SESSION, '/panel/agenda');
     const nav = el.querySelector('nav[aria-label="Secciones del panel (móvil)"]') as HTMLElement;
     expect(nav).not.toBeNull();
-    // Rows may break before an item is squeezed below its label.
-    expect(nav.className).toContain('flex-wrap');
+    expect(nav.className).toContain('grid');
+    expect(nav.className).toContain('grid-cols-2');
+    expect(nav.className).toContain('md:grid-flow-col');
+    expect(nav.className).toContain('md:auto-cols-fr');
+    // The odd last section spans both columns instead of sitting alone in half a row.
+    expect(nav.className).toContain('last-child:nth-child(odd)');
 
     const links = Array.from(nav.querySelectorAll('a')) as HTMLAnchorElement[];
     expect(links.map((a) => text(a))).toEqual([
@@ -207,10 +224,9 @@ describe('StaffShell', () => {
       'Personal',
     ]);
     for (const link of links) {
-      // `flex: 1 1 0%` breaks on a zero base width and then keeps every item at its
-      // min-content width, which is the 471px row. A content-sized base lets the bar wrap.
-      expect(link.className).toContain('basis-auto');
-      expect(link.className).not.toContain('flex-1');
+      // Every item fills its cell instead of sizing the row from its label.
+      expect(link.className).toContain('min-w-0');
+      expect(link.className).not.toContain('grow');
       // The fix may never shrink a touch target of the entries the bar keeps.
       expect(link.className).not.toContain('truncate');
       expect(link.className).toContain('min-h-12');

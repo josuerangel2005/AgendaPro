@@ -247,4 +247,43 @@ describe('AdminProceduresPage', () => {
       expect(harness.calls.create).toHaveLength(0);
     }
   });
+
+  it('asks before deactivating a procedure and lets the admin cancel', async () => {
+    harness.procedures.set([
+      { id: 7, name: 'Limpieza', durationMinutes: 30, active: true, dentistIds: [1] },
+    ]);
+    fixture = TestBed.createComponent(AdminProceduresPage);
+    fixture.detectChanges();
+    await settle();
+    const root = fixture.nativeElement as HTMLElement;
+
+    const deactivate = Array.from(root.querySelectorAll('button')).find(
+      button => text(button) === 'Desactivar',
+    ) as HTMLButtonElement;
+    deactivate.click();
+    fixture.detectChanges();
+
+    const dialog = root.querySelector('dialog[open]') as HTMLDialogElement;
+    expect(dialog).not.toBeNull();
+    expect(text(dialog)).toContain('¿Desactivar Limpieza?');
+
+    const cancel = Array.from(dialog.querySelectorAll('button')).find(
+      button => text(button) === 'Cancelar',
+    ) as HTMLButtonElement;
+    cancel.click();
+    await settle();
+    fixture.detectChanges();
+    expect(root.querySelector('dialog[open]')).toBeNull();
+    expect(harness.calls.setActive).toEqual([]);
+
+    deactivate.click();
+    fixture.detectChanges();
+    const confirm = Array.from(root.querySelectorAll('dialog[open] button')).find(
+      button => text(button) === 'Sí, desactivar',
+    ) as HTMLButtonElement;
+    confirm.click();
+    await settle();
+    fixture.detectChanges();
+    expect(harness.calls.setActive).toEqual([{ id: 7, active: false }]);
+  });
 });

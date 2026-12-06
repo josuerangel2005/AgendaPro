@@ -18,12 +18,11 @@ const DESKTOP_ACTIVE = 'bg-primary text-primary-foreground';
 const DESKTOP_INACTIVE = 'text-muted-foreground hover:bg-secondary hover:text-foreground';
 const MOBILE_ACTIVE = 'bg-primary text-primary-foreground';
 /**
- * A mobile item is sized from its own label and may start a second row: with
- * `flex: 1 1 0%` the row breaks on a zero base width and then keeps every item at its
- * min-content width, so the five sections of the auxiliary measured 471px at 360px wide.
+ * A mobile item fills its grid cell: two equal columns below `md` (a lone odd item
+ * spans both), and one equal-width row from `md` up to the desktop bar.
  */
 const MOBILE_LINK =
-  'flex min-h-12 grow basis-auto items-center justify-center gap-2 rounded-md px-2 text-sm font-medium outline-none transition-colors select-none active:translate-y-px focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card';
+  'flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-md px-2 text-center text-sm font-medium leading-tight outline-none transition-colors select-none active:translate-y-px focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card';
 
 /**
  * Staff panel layout (container): header with the role-based working sections and the
@@ -93,7 +92,10 @@ const MOBILE_LINK =
             <app-staff-user-menu />
           </div>
         </div>
-        <nav aria-label="Secciones del panel (móvil)" class="flex flex-wrap gap-1 border-t border-border p-1 lg:hidden">
+        <nav
+          aria-label="Secciones del panel (móvil)"
+          class="grid grid-cols-2 gap-1 border-t border-border p-1 max-md:[&>a:last-child:nth-child(odd)]:col-span-2 md:grid-flow-col md:auto-cols-fr lg:hidden"
+        >
           @for (s of sections(); track s.href) {
             <a
               [routerLink]="s.href"
