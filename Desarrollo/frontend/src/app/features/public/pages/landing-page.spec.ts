@@ -155,7 +155,9 @@ describe('LandingPage', () => {
     await render();
     const booking = el.querySelector('[aria-labelledby="agendar"]') as HTMLElement;
 
-    getByText<HTMLButtonElement>(booking, '[aria-label="Procedimiento"] button', 'Limpieza').click();
+    const procedure = booking.querySelector<HTMLSelectElement>('#sp-proc-select') as HTMLSelectElement;
+    procedure.value = 'p1';
+    procedure.dispatchEvent(new Event('change'));
     await fixture.whenStable();
     await settle();
     fixture.detectChanges();
