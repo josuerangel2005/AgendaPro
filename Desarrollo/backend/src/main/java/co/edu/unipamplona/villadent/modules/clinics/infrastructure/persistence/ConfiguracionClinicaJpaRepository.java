@@ -18,17 +18,6 @@ public interface ConfiguracionClinicaJpaRepository extends JpaRepository<Configu
     int updateLogoUrl(@Param("clinicId") Long clinicId, @Param("logoUrl") String logoUrl);
 
     /**
-     * Updates the dark-theme logo column only: it is uploaded apart from the light logo
-     * and is not part of the settings payload.
-     *
-     * @return the number of rows updated; zero means the clinic has no configuration row
-     */
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("update ConfiguracionClinicaJpaEntity configuration set configuration.logoDarkUrl = :logoDarkUrl "
-            + "where configuration.clinicId = :clinicId")
-    int updateLogoDarkUrl(@Param("clinicId") Long clinicId, @Param("logoDarkUrl") String logoDarkUrl);
-
-    /**
      * Updates the favicon column only: it is uploaded apart from the logo and is not
      * part of the settings payload.
      *

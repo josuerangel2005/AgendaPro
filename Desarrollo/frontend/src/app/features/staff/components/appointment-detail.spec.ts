@@ -96,7 +96,6 @@ describe('AppointmentDetail', () => {
     const status = el.querySelector('p[role="status"]') as HTMLElement;
     expect(status.classList).toContain('text-success');
     expect(status.classList).not.toContain('text-emerald-800');
-    expect(status.classList).not.toContain('dark:text-emerald-200');
   });
 
   it('marks the appointment as attended', async () => {

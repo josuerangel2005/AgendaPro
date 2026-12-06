@@ -5,6 +5,7 @@ export * from './class-names';
 export * from './field';
 export * from './logo';
 export * from './modal';
+export * from './pagination';
 export * from './public-header';
 export * from './status-badge';
 export * from './stepper';

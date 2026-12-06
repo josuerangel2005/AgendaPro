@@ -25,7 +25,6 @@ interface ClinicConfigDto {
   shortName: string;
   branding: {
     logoUrl: string | null;
-    logoDarkUrl: string | null;
     primaryColor: string;
   };
 }

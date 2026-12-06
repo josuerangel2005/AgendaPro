@@ -28,6 +28,16 @@ const VERIFIED: StaffMember = {
   emailVerified: true,
 };
 
+function manyMembers(count = 12): StaffMember[] {
+  return Array.from({ length: count }, (_, index) => ({
+    ...VERIFIED,
+    id: 100 + index,
+    name: `Persona ${index + 1}`,
+    email: `persona${index + 1}@villadent.test`,
+    dentistId: 100 + index,
+  }));
+}
+
 class FakeStaffAdminApi {
   members: StaffMember[] = [];
   createError: unknown = null;
@@ -267,5 +277,67 @@ describe('AdminStaffPage', () => {
       name: 'Marta Gómez Actualizada',
       roles: ['AUXILIAR', 'ADMIN'],
     });
+  });
+
+  it('paginates the team in pages of ten', async () => {
+    api.members = manyMembers();
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    const rows = () =>
+      Array.from(element.querySelectorAll<HTMLTableRowElement>('table tbody tr'));
+    expect(rows()).toHaveLength(10);
+    expect(text(element)).toContain('Mostrando 1 a 10 de 12');
+    expect(text(element)).toContain('Página 1 de 2');
+
+    const next = Array.from(element.querySelectorAll('button')).find(button =>
+      text(button).includes('Siguiente'),
+    ) as HTMLButtonElement;
+    next.click();
+    await settle();
+    fixture.detectChanges();
+
+    expect(rows()).toHaveLength(2);
+    expect(text(element)).toContain('Mostrando 11 a 12 de 12');
+    expect(text(element)).toContain('Página 2 de 2');
+    expect(next.disabled).toBe(true);
+
+    const previous = Array.from(element.querySelectorAll('button')).find(button =>
+      text(button).includes('Anterior'),
+    ) as HTMLButtonElement;
+    previous.click();
+    await settle();
+    fixture.detectChanges();
+
+    expect(rows()).toHaveLength(10);
+    expect(text(element)).toContain('Mostrando 1 a 10 de 12');
+  });
+
+  it('clears the deactivation confirmation when the page changes', async () => {
+    api.members = manyMembers();
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    const deactivate = Array.from(element.querySelectorAll('button')).find(
+      button => text(button) === 'Desactivar',
+    ) as HTMLButtonElement;
+    deactivate.click();
+    await settle();
+    fixture.detectChanges();
+
+    expect(element.querySelector('[role="alertdialog"]')).not.toBeNull();
+
+    const next = Array.from(element.querySelectorAll('button')).find(button =>
+      text(button).includes('Siguiente'),
+    ) as HTMLButtonElement;
+    next.click();
+    await settle();
+    fixture.detectChanges();
+
+    expect(element.querySelector('[role="alertdialog"]')).toBeNull();
   });
 });

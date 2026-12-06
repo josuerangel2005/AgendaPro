@@ -27,7 +27,6 @@ const SETTINGS: ClinicSettingsDto = {
   ],
   branding: {
     logoUrl: 'https://res.cloudinary.com/agendapro/villadent.png',
-    logoDarkUrl: null,
     primaryColor: '#0f766e',
     accentColor: null,
     siteDescription: 'Odontología familiar en Villa del Rosario.',
@@ -50,18 +49,12 @@ class FakeClinicApi {
       logoUrl: 'https://res.cloudinary.com/agendapro/nuevo-logo.png',
     }),
   );
-  readonly uploadClinicLogoDark = vi.fn(
-    async (): Promise<{ logoDarkUrl: string }> => ({
-      logoDarkUrl: 'https://res.cloudinary.com/agendapro/nuevo-logo-oscuro.png',
-    }),
-  );
   readonly uploadClinicFavicon = vi.fn(
     async (): Promise<{ faviconUrl: string }> => ({
       faviconUrl: 'https://res.cloudinary.com/agendapro/nuevo-favicon.png',
     }),
   );
   readonly removeClinicLogo = vi.fn(async (): Promise<void> => {});
-  readonly removeClinicLogoDark = vi.fn(async (): Promise<void> => {});
   readonly removeClinicFavicon = vi.fn(async (): Promise<void> => {});
 
   async clinicSettings(): Promise<ClinicSettingsDto> {
@@ -315,19 +308,11 @@ describe('ClinicSettingsPage', () => {
     expect(api.saveClinicSettings).not.toHaveBeenCalled();
   });
 
-  it('#1: uploads the chosen dark logo and favicon and reconciles their URLs', async () => {
+  it('#1: uploads the chosen favicon and reconciles its URL', async () => {
     const fixture = await open();
     const el = fixture.nativeElement as HTMLElement;
 
     openTab(fixture, 'Marca');
-    chooseFile(
-      el.querySelector('#config-logo-oscuro-archivo') as HTMLInputElement,
-      new File(['x'], 'logo-dark.png', { type: 'image/png' }),
-    );
-    fixture.detectChanges();
-    await settle();
-    fixture.detectChanges();
-
     chooseFile(
       el.querySelector('#config-favicon-archivo') as HTMLInputElement,
       new File(['x'], 'favicon.ico', { type: 'image/x-icon' }),
@@ -336,11 +321,7 @@ describe('ClinicSettingsPage', () => {
     await settle();
     fixture.detectChanges();
 
-    expect(api.uploadClinicLogoDark).toHaveBeenCalledOnce();
     expect(api.uploadClinicFavicon).toHaveBeenCalledOnce();
-    expect(el.querySelector('#config-logo-oscuro-vista-previa')?.getAttribute('src')).toBe(
-      'https://res.cloudinary.com/agendapro/nuevo-logo-oscuro.png',
-    );
     expect(el.querySelector('#config-favicon-vista-previa')?.getAttribute('src')).toBe(
       'https://res.cloudinary.com/agendapro/nuevo-favicon.png',
     );

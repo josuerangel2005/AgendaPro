@@ -252,7 +252,6 @@ export interface ClinicScheduleDayDto {
 /** Logo, tab icon and colour of the clinic; every value is null until the clinic sets it. */
 export interface ClinicBrandingDto {
   logoUrl: string | null;
-  logoDarkUrl: string | null;
   primaryColor: string | null;
   accentColor: string | null;
   siteDescription: string | null;

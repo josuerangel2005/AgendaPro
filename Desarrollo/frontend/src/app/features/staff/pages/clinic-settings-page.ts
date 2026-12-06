@@ -40,7 +40,6 @@ const SERVER_FIELD_ERRORS: Readonly<Record<string, ClinicSettingsField>> = {
   'Las horas de los recordatorios son obligatorias.': 'reminderTimes',
   'El logo debe ser una URL https o una ruta del sitio.': 'logoUrl',
   'El logo no puede superar 500 caracteres.': 'logoUrl',
-  'El logo oscuro no puede superar 500 caracteres.': 'logoDarkUrl',
   'El color primario debe tener el formato #RRGGBB.': 'primaryColor',
   'El color de acento no puede superar 7 caracteres.': 'accentColor',
   'El color de acento debe tener el formato #RRGGBB.': 'accentColor',
@@ -97,17 +96,13 @@ const SAVED_NOTICE = 'Guardaste la configuración de la clínica.';
         [submitError]="submitError()"
         [logoUploading]="logoUploading()"
         [logoError]="logoError()"
-        [logoDarkUploading]="logoDarkUploading()"
-        [logoDarkError]="logoDarkError()"
         [faviconUploading]="faviconUploading()"
         [faviconError]="faviconError()"
         (valueChange)="onEdit($event)"
         (submitForm)="save()"
         (logoFile)="uploadLogo($event)"
-        (logoDarkFile)="uploadLogoDark($event)"
         (faviconFile)="uploadFavicon($event)"
         (logoRemove)="removeLogo()"
-        (logoDarkRemove)="removeLogoDark()"
         (faviconRemove)="removeFavicon()"
       />
 
@@ -126,8 +121,6 @@ export class ClinicSettingsPage implements OnInit {
   protected readonly submitError = signal<string | null>(null);
   protected readonly logoUploading = signal(false);
   protected readonly logoError = signal<string | null>(null);
-  protected readonly logoDarkUploading = signal(false);
-  protected readonly logoDarkError = signal<string | null>(null);
   protected readonly faviconUploading = signal(false);
   protected readonly faviconError = signal<string | null>(null);
   protected readonly errors = signal<ClinicSettingsErrors>({});
@@ -209,7 +202,6 @@ export class ClinicSettingsPage implements OnInit {
     this.savedSnapshot.set(clinicSettingsSnapshot(form));
     this.errors.set({});
     this.logoError.set(null);
-    this.logoDarkError.set(null);
     this.faviconError.set(null);
   }
 
@@ -232,24 +224,6 @@ export class ClinicSettingsPage implements OnInit {
       );
     } finally {
       this.logoUploading.set(false);
-    }
-  }
-
-  /** Uploads the dark-theme logo, stored in its own column by its own endpoint. */
-  protected async uploadLogoDark(file: File): Promise<void> {
-    if (this.logoDarkUploading()) return;
-    this.logoDarkError.set(null);
-    this.notice.set(null);
-    this.logoDarkUploading.set(true);
-    try {
-      const { logoDarkUrl } = await this.api.uploadClinicLogoDark(file);
-      this.reconcileBrandingUrl('logoDarkUrl', logoDarkUrl);
-    } catch (caught) {
-      this.logoDarkError.set(
-        caught instanceof ApiError ? caught.message : 'No pudimos subir la imagen. Intenta de nuevo.',
-      );
-    } finally {
-      this.logoDarkUploading.set(false);
     }
   }
 
@@ -289,24 +263,6 @@ export class ClinicSettingsPage implements OnInit {
     }
   }
 
-  /** Removes the dark-theme logo, so the dark theme inherits the light one again. */
-  protected async removeLogoDark(): Promise<void> {
-    if (this.logoDarkUploading()) return;
-    this.logoDarkError.set(null);
-    this.notice.set(null);
-    this.logoDarkUploading.set(true);
-    try {
-      await this.api.removeClinicLogoDark();
-      this.reconcileBrandingUrl('logoDarkUrl', null);
-    } catch (caught) {
-      this.logoDarkError.set(
-        caught instanceof ApiError ? caught.message : 'No pudimos quitar la imagen. Intenta de nuevo.',
-      );
-    } finally {
-      this.logoDarkUploading.set(false);
-    }
-  }
-
   /** Removes the stored tab icon and clears it from the form. */
   protected async removeFavicon(): Promise<void> {
     if (this.faviconUploading()) return;
@@ -331,14 +287,13 @@ export class ClinicSettingsPage implements OnInit {
    * next save sends the new URL instead of restoring the previous one.
    */
   private reconcileBrandingUrl(
-    field: 'logoUrl' | 'logoDarkUrl' | 'faviconUrl',
+    field: 'logoUrl' | 'faviconUrl',
     url: string | null,
   ): void {
     const settings = this.settings();
     if (!settings) return;
     const branding = settings.branding ?? {
       logoUrl: null,
-      logoDarkUrl: null,
       faviconUrl: null,
       primaryColor: null,
       accentColor: null,
@@ -347,7 +302,6 @@ export class ClinicSettingsPage implements OnInit {
     const updated: ClinicBrandingDto = {
       ...branding,
       logoUrl: field === 'logoUrl' ? url : branding.logoUrl,
-      logoDarkUrl: field === 'logoDarkUrl' ? url : branding.logoDarkUrl,
       faviconUrl: field === 'faviconUrl' ? url : (branding.faviconUrl ?? null),
     };
     const stored: ClinicSettingsDto = { ...settings, branding: updated };
@@ -357,7 +311,6 @@ export class ClinicSettingsPage implements OnInit {
     this.form.set({
       ...form,
       logoUrl: field === 'logoUrl' ? (url ?? '') : form.logoUrl,
-      logoDarkUrl: field === 'logoDarkUrl' ? (url ?? '') : form.logoDarkUrl,
       faviconUrl: field === 'faviconUrl' ? (url ?? '') : form.faviconUrl,
     });
   }

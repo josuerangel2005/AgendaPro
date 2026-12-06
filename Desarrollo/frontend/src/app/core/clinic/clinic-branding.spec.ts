@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyClinicAccentColor,
+  applyClinicChartColors,
   applyClinicPrimaryColor,
   CLINIC_ACCENT_FOREGROUND_PROPERTY,
   CLINIC_ACCENT_PROPERTY,
+  CLINIC_CHART_PROPERTY_PREFIX,
   CLINIC_PRIMARY_PROPERTY,
   clinicAccentColor,
+  clinicChartRamp,
   clinicPrimaryColor,
   contrastBetween,
   clinicTitle,
@@ -102,6 +105,50 @@ describe('clinic branding', () => {
     expect(applyClinicAccentColor(root, '#7d7d7d')).toBeNull();
     expect(root.style.getPropertyValue(CLINIC_ACCENT_PROPERTY)).toBe('');
     expect(root.style.getPropertyValue(CLINIC_ACCENT_FOREGROUND_PROPERTY)).toBe('');
+  });
+
+  it('builds the report chart as six steps of the clinic hue on the fixed lightness ramp', () => {
+    const ramp = clinicChartRamp('#0f766e');
+
+    expect(ramp).toHaveLength(6);
+    expect(new Set(ramp).size).toBe(6);
+    const lightness = ramp.map((step) => Number(/^oklch\(([\d.]+) /.exec(step)?.[1]));
+    expect(lightness).toEqual([0.2, 0.29, 0.38, 0.46, 0.54, 0.62]);
+    // Every step keeps the clinic's own hue; only lightness (and the fitted chroma) moves.
+    const hues = ramp.map((step) => / ([\d.]+)\)$/.exec(step)?.[1]);
+    expect(new Set(hues).size).toBe(1);
+  });
+
+  it('keeps the palette grayscale when the clinic colour must not replace it', () => {
+    const neutral = [
+      'oklch(0.2 0 0)',
+      'oklch(0.29 0 0)',
+      'oklch(0.38 0 0)',
+      'oklch(0.46 0 0)',
+      'oklch(0.54 0 0)',
+      'oklch(0.62 0 0)',
+    ];
+
+    expect(clinicChartRamp('#facc15')).toEqual(neutral);
+    expect(clinicChartRamp('teal')).toEqual(neutral);
+    expect(clinicChartRamp(null)).toEqual(neutral);
+  });
+
+  it('writes and removes the six chart properties together', () => {
+    const root = document.createElement('div');
+    const ramp = applyClinicChartColors(root, '#0f766e');
+
+    expect(ramp).toHaveLength(6);
+    (ramp ?? []).forEach((value, index) => {
+      expect(
+        root.style.getPropertyValue(`${CLINIC_CHART_PROPERTY_PREFIX}${index + 1}`),
+      ).toBe(value);
+    });
+
+    expect(applyClinicChartColors(root, null)).toBeNull();
+    for (let index = 1; index <= 6; index += 1) {
+      expect(root.style.getPropertyValue(`${CLINIC_CHART_PROPERTY_PREFIX}${index}`)).toBe('');
+    }
   });
 
   it('names the page after the clinic and keeps the product name', () => {

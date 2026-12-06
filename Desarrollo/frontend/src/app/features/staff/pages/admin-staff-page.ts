@@ -7,6 +7,7 @@ import { cn } from '../../../shared/ui/class-names';
 import { SelectOption, TextField } from '../../../shared/ui/field';
 import { MultiSelectList } from '../../../shared/ui/multi-select-list';
 import { Modal } from '../../../shared/ui/modal';
+import { Pagination } from '../../../shared/ui/pagination';
 import {
   CreateStaffPayload,
   StaffAdminApi,
@@ -21,18 +22,28 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
   { value: 'ODONTOLOGO', label: 'Odontólogo' },
 ];
 
+const STAFF_PAGE_SIZE = 10;
+
 /** Admin panel: add, edit, deactivate and reactivate the clinic staff. */
 @Component({
   selector: 'app-admin-staff-page',
-  imports: [BigButton, TextField, MultiSelectList, Modal, LucidePlus],
+  imports: [BigButton, TextField, MultiSelectList, Modal, Pagination, LucidePlus],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-6' },
   template: `
-    <div class="page-header">
-      <h1 class="page-title">Personal</h1>
-      <p class="page-subtitle text-pretty">
-        Agrega, edita y desactiva las cuentas del personal. "Eliminar" desactiva sin borrar el historial.
-      </p>
+    <div class="page-header flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div>
+        <h1 class="page-title">Personal</h1>
+        <p class="page-subtitle text-pretty">
+          Agrega, edita y desactiva las cuentas del personal. Desactivar conserva el historial.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" appBigButton size="md" (click)="openCreate()">
+          <svg lucidePlus class="size-5" aria-hidden="true"></svg>
+          Agregar personal
+        </button>
+      </div>
     </div>
 
     @if (notice()) {
@@ -48,7 +59,7 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
     }
 
     <section class="card flex min-w-0 flex-col gap-4" aria-labelledby="staff-list-title">
-        <h2 id="staff-list-title" class="text-xl font-bold">Equipo</h2>
+        <h2 id="staff-list-title" class="text-xl font-semibold">Equipo</h2>
 
         @if (loading()) {
           <p role="status" class="text-sm text-muted-foreground">Cargando el personal…</p>
@@ -79,7 +90,7 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
                 </tr>
               </thead>
               <tbody>
-                @for (member of members(); track member.id) {
+                @for (member of pagedMembers(); track member.id) {
                   <tr class="border-b align-top last:border-0">
                     <td class="px-2 py-3 font-medium">{{ member.name }}</td>
                     <td class="px-2 py-3 break-all">{{ member.email }}</td>
@@ -107,7 +118,7 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
                       </div>
                     </td>
                     <td class="px-2 py-3">
-                      <div class="flex flex-wrap justify-end gap-2">
+                      <div class="flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
                         @if (!member.emailVerified) {
                           <button
                             type="button"
@@ -135,7 +146,7 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
                           <button
                             type="button"
                             appBigButton
-                            [variant]="member.active ? 'danger' : 'success'"
+                            variant="ghost"
                             size="md"
                             (click)="askToggle(member)"
                             [attr.aria-label]="(member.active ? 'Desactivar a ' : 'Reactivar a ') + member.name"
@@ -146,52 +157,62 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
                       </div>
                     </td>
                   </tr>
+                  @if (pending(); as confirmation) {
+                    @if (confirmation.member.id === member.id) {
+                      <tr>
+                        <td colspan="6" class="px-2 pb-3">
+                          <div
+                            class="flex flex-col gap-3 rounded-md border border-border bg-muted px-4 py-4"
+                            role="alertdialog"
+                            aria-labelledby="confirm-title-{{ member.id }}"
+                            (keydown.escape)="cancelToggle()"
+                            tabindex="-1"
+                          >
+                            <p id="confirm-title-{{ member.id }}" class="text-sm font-semibold">
+                              ¿{{ confirmation.active ? 'Reactivar' : 'Desactivar' }} a {{ confirmation.member.name }}?
+                            </p>
+                            <p class="text-xs text-muted-foreground">
+                              {{
+                                confirmation.active
+                                  ? 'La cuenta podrá volver a ingresar y el odontólogo aparecerá en la agenda pública.'
+                                  : 'La cuenta no podrá ingresar y el odontólogo dejará de aparecer en la agenda pública.'
+                              }}
+                            </p>
+                            <div class="flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                appBigButton
+                                [variant]="confirmation.active ? 'success' : 'danger'"
+                                size="md"
+                                (click)="confirmToggle()"
+                                [disabled]="saving()"
+                              >
+                                Sí, {{ confirmation.active ? 'reactivar' : 'desactivar' }}
+                              </button>
+                              <button type="button" appBigButton variant="secondary" size="md" (click)="cancelToggle()">
+                                Cancelar
+                              </button>
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  }
                 }
               </tbody>
             </table>
           </div>
+          @if (pageCount() > 1) {
+            <app-pagination
+              [page]="page()"
+              [pageCount]="pageCount()"
+              [total]="members().length"
+              [pageSize]="pageSize"
+              (pageChange)="changePage($event)"
+            />
+          }
         }
 
-        @if (pending(); as confirmation) {
-          <div
-            class="flex flex-col gap-3 rounded-md border border-destructive/40 bg-destructive/10 px-4 py-4"
-            role="alertdialog"
-            aria-labelledby="confirm-title"
-          >
-            <p id="confirm-title" class="text-sm font-semibold">
-              ¿{{ confirmation.active ? 'Reactivar' : 'Desactivar' }} a {{ confirmation.member.name }}?
-            </p>
-            <p class="text-xs text-muted-foreground">
-              {{
-                confirmation.active
-                  ? 'La cuenta podrá volver a ingresar y el odontólogo aparecerá en la agenda pública.'
-                  : 'La cuenta no podrá ingresar y el odontólogo dejará de aparecer en la agenda pública.'
-              }}
-            </p>
-            <div class="flex flex-wrap gap-2">
-              <button
-                type="button"
-                appBigButton
-                [variant]="confirmation.active ? 'success' : 'danger'"
-                size="md"
-                (click)="confirmToggle()"
-                [disabled]="saving()"
-              >
-                Sí, {{ confirmation.active ? 'reactivar' : 'desactivar' }}
-              </button>
-              <button type="button" appBigButton variant="secondary" size="md" (click)="cancelToggle()">
-                Cancelar
-              </button>
-            </div>
-          </div>
-        }
-
-        <div class="flex justify-end">
-          <button type="button" appBigButton size="md" (click)="openCreate()">
-            <svg lucidePlus class="size-5" aria-hidden="true"></svg>
-            Agregar personal
-          </button>
-        </div>
       </section>
 
       <app-modal
@@ -215,7 +236,8 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
             label="Nombre"
             [value]="name()"
             [required]="true"
-            (valueChange)="name.set($event)"
+            [error]="nameError() ?? undefined"
+            (valueChange)="setName($event)"
           />
           <app-text-field
             data-testid="staff-email"
@@ -224,7 +246,8 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
             type="email"
             [value]="email()"
             [required]="true"
-            (valueChange)="email.set($event)"
+            [error]="emailError() ?? undefined"
+            (valueChange)="setEmail($event)"
           />
           @if (editingId() === null) {
             <app-text-field
@@ -234,7 +257,8 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
               type="password"
               [value]="password()"
               [required]="true"
-              (valueChange)="password.set($event)"
+              [error]="passwordError() ?? undefined"
+              (valueChange)="setPassword($event)"
             />
           }
           @if (editingId() === null || canAssignAdmin()) {
@@ -245,6 +269,7 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
               hint="Puedes combinar varios roles. La cuenta debe tener al menos uno."
               [options]="roleOptions()"
               [value]="selectedRoles()"
+              [error]="rolesError() ?? undefined"
               (valueChange)="setRoles($event)"
             />
           } @else {
@@ -257,7 +282,8 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
               label="Especialidad"
               [value]="specialty()"
               [required]="true"
-              (valueChange)="specialty.set($event)"
+              [error]="specialtyError() ?? undefined"
+              (valueChange)="setSpecialty($event)"
             />
           }
 
@@ -278,6 +304,15 @@ export class AdminStaffPage {
   private readonly store = inject(AppStore);
 
   readonly members = signal<StaffMember[]>([]);
+  protected readonly page = signal(1);
+  protected readonly pageSize = STAFF_PAGE_SIZE;
+  protected readonly pageCount = computed(() =>
+    Math.max(1, Math.ceil(this.members().length / STAFF_PAGE_SIZE)),
+  );
+  protected readonly pagedMembers = computed(() => {
+    const start = (this.page() - 1) * STAFF_PAGE_SIZE;
+    return this.members().slice(start, start + STAFF_PAGE_SIZE);
+  });
   readonly loading = signal(true);
   readonly listError = signal<string | null>(null);
   readonly saving = signal(false);
@@ -294,6 +329,11 @@ export class AdminStaffPage {
   readonly password = signal('');
   readonly selectedRoles = signal<StaffAdminRole[]>(['AUXILIAR']);
   readonly specialty = signal('');
+  readonly nameError = signal<string | null>(null);
+  readonly emailError = signal<string | null>(null);
+  readonly passwordError = signal<string | null>(null);
+  readonly rolesError = signal<string | null>(null);
+  readonly specialtyError = signal<string | null>(null);
 
   readonly isDentist = computed(() => this.selectedRoles().includes('ODONTOLOGO'));
   readonly canAssignAdmin = computed(() =>
@@ -315,6 +355,7 @@ export class AdminStaffPage {
     this.listError.set(null);
     try {
       this.members.set(await this.api.list());
+      this.clampPage();
     } catch (error) {
       this.listError.set(this.messageOf(error));
     } finally {
@@ -322,9 +363,44 @@ export class AdminStaffPage {
     }
   }
 
+  changePage(page: number): void {
+    this.pending.set(null);
+    this.page.set(Math.min(Math.max(1, page), this.pageCount()));
+  }
+
+  private clampPage(): void {
+    this.page.set(Math.min(this.page(), this.pageCount()));
+  }
+
+  setName(value: string): void {
+    this.name.set(value);
+    this.nameError.set(null);
+    this.formError.set(null);
+  }
+
+  setEmail(value: string): void {
+    this.email.set(value);
+    this.emailError.set(null);
+    this.formError.set(null);
+  }
+
+  setPassword(value: string): void {
+    this.password.set(value);
+    this.passwordError.set(null);
+    this.formError.set(null);
+  }
+
+  setSpecialty(value: string): void {
+    this.specialty.set(value);
+    this.specialtyError.set(null);
+    this.formError.set(null);
+  }
+
   setRoles(values: string[]): void {
     this.selectedRoles.set(values as StaffAdminRole[]);
     if (!this.isDentist()) this.specialty.set('');
+    this.rolesError.set(null);
+    this.specialtyError.set(null);
     this.formError.set(null);
   }
 
@@ -344,6 +420,7 @@ export class AdminStaffPage {
     this.specialty.set(member.specialty ?? '');
     this.password.set('');
     this.formError.set(null);
+    this.clearFieldErrors();
     this.pending.set(null);
     this.formOpen.set(true);
   }
@@ -356,6 +433,15 @@ export class AdminStaffPage {
     this.selectedRoles.set(['AUXILIAR']);
     this.specialty.set('');
     this.formError.set(null);
+    this.clearFieldErrors();
+  }
+
+  private clearFieldErrors(): void {
+    this.nameError.set(null);
+    this.emailError.set(null);
+    this.passwordError.set(null);
+    this.rolesError.set(null);
+    this.specialtyError.set(null);
   }
 
   openCreate(): void {
@@ -374,20 +460,28 @@ export class AdminStaffPage {
     const name = this.name().trim();
     const email = this.email().trim();
     const specialty = this.specialty().trim();
-    if (!name || !email) {
-      this.formError.set('El nombre y el correo son obligatorios.');
-      return;
-    }
-    if (this.selectedRoles().length === 0) {
-      this.formError.set('Debes asignar al menos un rol.');
-      return;
-    }
-    if (this.isDentist() && !specialty) {
-      this.formError.set('La especialidad es obligatoria para un odontólogo.');
-      return;
-    }
-    if (this.editingId() === null && !this.password().trim()) {
-      this.formError.set('La contraseña es obligatoria.');
+    this.nameError.set(name ? null : 'El nombre es obligatorio.');
+    this.emailError.set(email ? null : 'El correo es obligatorio.');
+    this.rolesError.set(
+      this.selectedRoles().length === 0 ? 'Debes asignar al menos un rol.' : null,
+    );
+    this.specialtyError.set(
+      this.isDentist() && !specialty
+        ? 'La especialidad es obligatoria para un odontólogo.'
+        : null,
+    );
+    this.passwordError.set(
+      this.editingId() === null && !this.password().trim()
+        ? 'La contraseña es obligatoria.'
+        : null,
+    );
+    if (
+      this.nameError() ||
+      this.emailError() ||
+      this.rolesError() ||
+      this.specialtyError() ||
+      this.passwordError()
+    ) {
       return;
     }
 

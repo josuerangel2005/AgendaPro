@@ -181,10 +181,8 @@ describe('App', () => {
     const html = readFileSync(join(resolve(process.cwd()), 'src/index.html'), 'utf8');
     expect(html).toContain(`<title>${NEUTRAL_TITLE}</title>`);
     expect(html).toContain(`content="${NEUTRAL_DESCRIPTION}"`);
-    // Crawlers that do not run JS see the neutral brand, never a clinic's neighbour. The
-    // only pre-SaaS name left is the theme key the one-shot migration of S5 reads.
-    expect(html.match(/villadent/gi) ?? []).toHaveLength(1);
-    expect(html).toContain('villadent-theme');
+    // Crawlers that do not run JS see the neutral brand, never a clinic's neighbour.
+    expect(html.match(/villadent/gi) ?? []).toHaveLength(0);
   });
 });
 

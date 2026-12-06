@@ -8,8 +8,8 @@ import { REPORT_SERIES, STATUS_ORDER, STATUS_STYLES } from './status-styles';
  *
  * The contrast defects found in the UI audit were invisible to every other test:
  * they live in token values, not in behavior. This spec measures the real
- * `styles.css` values with the WCAG 2.x formula so an insufficient contrast or an
- * incomplete dark theme fails the suite instead of shipping.
+ * `styles.css` values with the WCAG 2.x formula so an insufficient contrast fails
+ * the suite instead of shipping.
  *
  * Method: oklch -> oklab -> linear sRGB -> gamma sRGB, then relative luminance.
  * Alpha compositing happens in gamma sRGB, which is the space the browser uses for
@@ -85,7 +85,6 @@ function resolveToken(tokens: Record<string, string>, value: string): string {
 }
 
 const light = block(':root');
-const dark = block('.dark');
 
 function colour(tokens: Record<string, string>, name: string): string {
   const value = tokens[name.startsWith('--') ? name : `--${name}`];
@@ -174,36 +173,6 @@ const LIGHT_PAIRS: readonly Pair[] = [
   { label: 'chart No asistió on card', fg: solid('chart-no-asistio'), bg: solid('card'), min: NON_TEXT },
 ];
 
-const DARK_PAIRS: readonly Pair[] = [
-  { label: 'foreground on background', fg: solid('foreground'), bg: solid('background'), min: TEXT },
-  { label: 'card-foreground on card', fg: solid('card-foreground'), bg: solid('card'), min: TEXT },
-  { label: 'muted-foreground on background', fg: solid('muted-foreground'), bg: solid('background'), min: TEXT },
-  { label: 'muted-foreground on muted', fg: solid('muted-foreground'), bg: solid('muted'), min: TEXT },
-  { label: 'placeholder-foreground on card', fg: solid('placeholder-foreground'), bg: solid('card'), min: TEXT },
-  { label: 'secondary-foreground on secondary', fg: solid('secondary-foreground'), bg: solid('secondary'), min: TEXT },
-  { label: 'accent-foreground on accent', fg: solid('accent-foreground'), bg: solid('accent'), min: TEXT },
-  { label: 'primary-foreground on primary', fg: solid('primary-foreground'), bg: solid('primary'), min: TEXT },
-  { label: 'primary on background', fg: solid('primary'), bg: solid('background'), min: TEXT },
-  { label: 'primary on primary/20', fg: solid('primary'), bg: overTint('primary', 0.2, 'card'), min: TEXT },
-  { label: 'success-foreground on success', fg: solid('success-foreground'), bg: solid('success'), min: TEXT },
-  { label: 'success on success/20', fg: solid('success'), bg: overTint('success', 0.2, 'card'), min: TEXT },
-  { label: 'destructive-foreground on destructive', fg: solid('destructive-foreground'), bg: solid('destructive'), min: TEXT },
-  // `destructive/20` over the dark card measured 4.43:1; the dark ceiling for this tint is /15.
-  { label: 'destructive on destructive/15', fg: solid('destructive'), bg: overTint('destructive', 0.15, 'card'), min: TEXT },
-  { label: 'warning-foreground on warning', fg: solid('warning-foreground'), bg: solid('warning'), min: TEXT },
-  { label: 'whatsapp-foreground on whatsapp', fg: solid('whatsapp-foreground'), bg: solid('whatsapp'), min: TEXT },
-  { label: 'input border on card', fg: solid('input'), bg: solid('card'), min: NON_TEXT },
-  { label: 'focus ring on background', fg: solid('ring'), bg: solid('background'), min: NON_TEXT },
-  // Report chart segments are meaningful non-text graphics (WCAG 1.4.11): each solid
-  // fill must reach 3:1 against the card background.
-  { label: 'chart Atendida on card', fg: solid('chart-atendida'), bg: solid('card'), min: NON_TEXT },
-  { label: 'chart Confirmada on card', fg: solid('chart-confirmada'), bg: solid('card'), min: NON_TEXT },
-  { label: 'chart Pendiente on card', fg: solid('chart-pendiente'), bg: solid('card'), min: NON_TEXT },
-  { label: 'chart Reprogramada on card', fg: solid('chart-reprogramada'), bg: solid('card'), min: NON_TEXT },
-  { label: 'chart Cancelada on card', fg: solid('chart-cancelada'), bg: solid('card'), min: NON_TEXT },
-  { label: 'chart No asistió on card', fg: solid('chart-no-asistio'), bg: solid('card'), min: NON_TEXT },
-];
-
 function themeTokens(): string[] {
   const match = /@theme inline\s*\{([^}]*)\}/.exec(STYLES);
   const names = [...(match?.[1] ?? '').matchAll(/var\((--[a-z0-9-]+)\)/g)].map((entry) => entry[1]);
@@ -216,15 +185,6 @@ describe('design token contract (WCAG 2.x measured)', () => {
     expect(missing).toEqual([]);
   });
 
-  it('redefines every colour token inside .dark', () => {
-    // An incomplete dark block is what let `dark:` utilities resolve to light values.
-    // Only colour tokens belong here: lengths such as `--radius` are theme-independent.
-    const missing = themeTokens().filter(
-      (name) => light[name] && parseOklch(colour(light, name)) && !dark[name],
-    );
-    expect(missing).toEqual([]);
-  });
-
   it('feeds the primary from the clinic colour, with the palette as its fallback (S7)', () => {
     // `core/clinic/clinic-branding.ts` writes `--clinic-primary` on `:root` when
     // `branding.primaryColor` clears AA against white; otherwise this fallback paints.
@@ -232,14 +192,8 @@ describe('design token contract (WCAG 2.x measured)', () => {
     expect(light['--primary']).toBe('var(--clinic-primary, oklch(0.2046 0 0))');
   });
 
-  it('keeps the dark primary on the palette, because the clinic colour is measured against white (S7)', () => {
-    expect(dark['--primary']).not.toContain('--clinic-primary');
-    expect(colour(dark, 'primary')).toBe('oklch(1 0 0)');
-  });
-
-  it('pins color-scheme to each theme', () => {
+  it('pins color-scheme to the light theme', () => {
     expect(STYLES).toMatch(/:root\s*\{[^}]*color-scheme:\s*light/);
-    expect(STYLES).toMatch(/\.dark\s*\{[^}]*color-scheme:\s*dark/);
   });
 
   it('honours prefers-reduced-motion', () => {
@@ -247,22 +201,17 @@ describe('design token contract (WCAG 2.x measured)', () => {
   });
 
   describe('appointment status badges', () => {
-    it.each([
-      { theme: 'light', tokens: light },
-      { theme: 'dark', tokens: dark },
-    ])('keeps Pendiente text at 4.5:1 on the composited $theme card', ({ theme, tokens }) => {
+    it('keeps Pendiente text at 4.5:1 on the composited card', () => {
       const classes = STATUS_STYLES.Pendiente.badge.split(/\s+/);
       const background = classes.find((name) => name.startsWith('bg-'));
-      const foreground =
-        (theme === 'dark' && classes.find((name) => name.startsWith('dark:text-')))
-        || classes.find((name) => name.startsWith('text-'));
+      const foreground = classes.find((name) => name.startsWith('text-'));
       const fill = /^bg-([\w-]+)\/(\d+)$/.exec(background ?? '');
-      const ink = /^(?:dark:)?text-([\w-]+)$/.exec(foreground ?? '');
+      const ink = /^text-([\w-]+)$/.exec(foreground ?? '');
       if (!fill || !ink) throw new Error(`Cannot measure badge classes: ${classes.join(' ')}`);
 
-      const effectiveFill = tint(tokens, fill[1], Number(fill[2]) / 100, rgb(tokens, 'card'));
-      const ratio = contrast(rgb(tokens, ink[1]), effectiveFill);
-      expect(ratio, `${theme} Pendiente contrast over card: ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(TEXT);
+      const effectiveFill = tint(light, fill[1], Number(fill[2]) / 100, rgb(light, 'card'));
+      const ratio = contrast(rgb(light, ink[1]), effectiveFill);
+      expect(ratio, `Pendiente contrast over card: ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(TEXT);
     });
 
     it('preserves the six labels, agenda blocks, report colours and non-Pending badges', () => {
@@ -270,7 +219,7 @@ describe('design token contract (WCAG 2.x measured)', () => {
       expect(STATUS_ORDER.map((status) => STATUS_STYLES[status].label)).toEqual(STATUS_ORDER);
       expect(STATUS_ORDER.map((status) => STATUS_STYLES[status].block)).toEqual([
         'bg-warning/15 border-warning text-foreground',
-        'bg-primary/10 border-primary text-foreground',
+        'bg-primary/10 border-primary/40 text-foreground',
         'bg-accent border-accent-foreground/50 text-foreground',
         'bg-success/10 border-success text-foreground',
         'bg-muted border-muted-foreground/60 text-muted-foreground',
@@ -301,14 +250,6 @@ describe('design token contract (WCAG 2.x measured)', () => {
     for (const pair of LIGHT_PAIRS) {
       it(`${pair.label} >= ${pair.min}:1`, () => {
         expect(contrast(pair.fg(light), pair.bg(light))).toBeGreaterThanOrEqual(pair.min);
-      });
-    }
-  });
-
-  describe('dark theme contrast', () => {
-    for (const pair of DARK_PAIRS) {
-      it(`${pair.label} >= ${pair.min}:1`, () => {
-        expect(contrast(pair.fg(dark), pair.bg(dark))).toBeGreaterThanOrEqual(pair.min);
       });
     }
   });

@@ -41,7 +41,7 @@ describe('PlatformShell', () => {
     const header = el(fixture).querySelector('header') as HTMLElement;
 
     expect(text(header)).toContain('Plataforma');
-    expect(header.querySelector('app-theme-toggle')).not.toBeNull();
+    expect(header.querySelector('app-theme-toggle')).toBeNull();
     expect(
       header.querySelector('a[aria-label="AgendaPro, ir al inicio"]')?.getAttribute('href'),
     ).toBe('/plataforma');

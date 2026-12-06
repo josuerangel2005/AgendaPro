@@ -43,7 +43,6 @@ const settings = {
   schedule: [{ dayOfWeek: 1, shifts: [{ name: 'Mañana', start: '08:00', end: '12:00' }] }],
   branding: {
     logoUrl: 'https://res.cloudinary.com/agendapro/villadent.png',
-    logoDarkUrl: null,
     primaryColor: '#0f766e',
     accentColor: '#0f766e',
     siteDescription: 'Odontología familiar en Villa del Rosario.',
@@ -224,16 +223,10 @@ describe('ClinicApi', () => {
     ],
     [
       'PUT',
-      '/api/v1/clinic/settings/logo-dark',
-      (a) => a.uploadClinicLogoDark(new File(['x'], 'logo-dark.png', { type: 'image/png' })),
-    ],
-    [
-      'PUT',
       '/api/v1/clinic/settings/favicon',
       (a) => a.uploadClinicFavicon(new File(['x'], 'favicon.ico', { type: 'image/x-icon' })),
     ],
     ['DELETE', '/api/v1/clinic/settings/logo', (a) => a.removeClinicLogo()],
-    ['DELETE', '/api/v1/clinic/settings/logo-dark', (a) => a.removeClinicLogoDark()],
     ['DELETE', '/api/v1/clinic/settings/favicon', (a) => a.removeClinicFavicon()],
   ];
 

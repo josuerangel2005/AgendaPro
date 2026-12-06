@@ -45,7 +45,7 @@ const OPTION_ACTIVE = 'bg-accent/60 font-medium';
       [attr.aria-labelledby]="fieldId() + '-label ' + fieldId()"
       (click)="toggle()"
       (keydown.arrowdown)="openWithFocus($event)"
-      class="flex h-11 w-full items-center gap-2 rounded-md border border-input bg-muted px-3 text-left text-sm outline-none transition-colors hover:border-primary/40 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:h-10 dark:bg-secondary"
+      class="flex h-11 w-full items-center gap-2 rounded-md border border-input bg-muted px-3 text-left text-sm outline-none transition-colors hover:border-primary/40 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:h-10"
     >
       <span
         [class]="

@@ -1,6 +1,5 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { THEME_STORAGE_KEY } from '../../../shared/browser/theme';
 import { text } from '../../../shared/testing/dom';
 import { ProductLandingPage } from './product-landing-page';
 
@@ -111,17 +110,6 @@ describe('product landing page', () => {
     expect(render().querySelector('nav a[href="#planes"]')?.textContent?.trim()).toBe('Planes');
   });
 
-  it('offers the light/dark switch on the product surface too', () => {
-    const el = render();
-    const button = el.querySelector('button[aria-pressed]') as HTMLButtonElement | null;
-    expect(button?.getAttribute('aria-label')).toBe('Cambiar a tema oscuro');
-
-    button?.click();
-
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
-  });
-
   it('shows the product mark next to the name in the header', () => {
     const el = render();
     const header = el.querySelector('header');
@@ -129,9 +117,6 @@ describe('product landing page', () => {
     expect(header?.querySelector('img[src="brand/agendapro-logo.svg"]')?.getAttribute('alt')).toBe(
       '',
     );
-    expect(
-      header?.querySelector('img[src="brand/agendapro-logo-dark.svg"]')?.getAttribute('alt'),
-    ).toBe('');
     const badge = Array.from(header?.querySelectorAll('span') ?? []).find(
       (span) => span.textContent?.trim() === 'AP',
     );

@@ -45,7 +45,6 @@ const VILLADENT_CONFIG: ClinicConfig = {
   schedule: [{ dayOfWeek: 1, shifts: [{ name: 'Mañana', start: '08:00', end: '12:00' }] }],
   branding: {
     logoUrl: null,
-    logoDarkUrl: null,
     primaryColor: '#0f766e',
     accentColor: '#0f766e',
     siteDescription: 'Odontología familiar.',

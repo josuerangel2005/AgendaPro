@@ -78,7 +78,7 @@ const NO_CAPABLE_DENTIST_HINT = 'Ningún odontólogo activo realiza este procedi
         {{ fixedProcedure() || compact() ? 'Procedimiento' : '1. ¿Qué procedimiento necesitas?' }}
       </h2>
       @if (fixedProcedure() && procedure(); as p) {
-        <div class="flex items-center justify-between rounded-md border border-border bg-muted px-4 py-3 dark:bg-secondary">
+        <div class="flex items-center justify-between rounded-md border border-border bg-muted px-4 py-3">
           <span class="text-sm font-medium">{{ p.name }}</span>
           <span class="flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
             <svg lucideClock class="size-4" aria-hidden="true"></svg> {{ p.durationMinutes }} min
@@ -134,7 +134,7 @@ const NO_CAPABLE_DENTIST_HINT = 'Ningún odontólogo activo realiza este procedi
         {{ fixedDentist() || compact() ? 'Odontólogo' : '2. ¿Con quién deseas tu cita?' }}
       </h2>
       @if (fixedDentist() && dentist(); as d) {
-        <div class="flex items-center gap-3 rounded-md border border-border bg-muted px-4 py-3 dark:bg-secondary">
+        <div class="flex items-center gap-3 rounded-md border border-border bg-muted px-4 py-3">
           <span
             class="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
             aria-hidden="true"

@@ -98,9 +98,8 @@ class ClinicSettingsHardeningIntegrationTest {
         return escaped.append('"').toString();
     }
 
-    private static String branding(String logoUrl, String logoDarkUrl) {
-        return "{" + jsonField("logoUrl", logoUrl) + "," + jsonField("logoDarkUrl", logoDarkUrl)
-                + "," + jsonField("primaryColor", "#123456") + "}";
+    private static String branding(String logoUrl) {
+        return "{" + jsonField("logoUrl", logoUrl) + "," + jsonField("primaryColor", "#123456") + "}";
     }
 
     private static String jsonField(String name, String value) {
@@ -116,16 +115,14 @@ class ClinicSettingsHardeningIntegrationTest {
                 .andExpect(status().isOk());
     }
 
-    private void assertSavedLogos(String logo, String logoDark) throws Exception {
+    private void assertSavedLogo(String logo) throws Exception {
         mockMvc.perform(get("/api/v1/clinic/settings")
                         .header(HttpHeaders.AUTHORIZATION, TenantTestSupport.bearer(token)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.branding.logoUrl").value(logo))
-                .andExpect(jsonPath("$.branding.logoDarkUrl").value(logoDark));
+                .andExpect(jsonPath("$.branding.logoUrl").value(logo));
         mockMvc.perform(get("/api/v1/public/clinic").header("X-Clinic-Slug", SLUG))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.branding.logoUrl").value(logo))
-                .andExpect(jsonPath("$.branding.logoDarkUrl").value(logoDark));
+                .andExpect(jsonPath("$.branding.logoUrl").value(logo));
     }
 
     private static String dayWithShifts(String shifts) {
@@ -194,15 +191,12 @@ class ClinicSettingsHardeningIntegrationTest {
     void logosOnlyAcceptHttpsOrSiteRelativePaths() throws Exception {
         putSettings(body("+57 300 0000000", "+57 311 1111111", dayWithShifts(ONE_SHIFT),
                 "{\"logoUrl\":\"javascript:alert(1)\",\"primaryColor\":\"#123456\"}", "Política"));
-        putSettings(body("+57 300 0000000", "+57 311 1111111", dayWithShifts(ONE_SHIFT),
-                "{\"logoDarkUrl\":\"file:///etc/passwd\",\"primaryColor\":\"#123456\"}", "Política"));
 
         mockMvc.perform(put("/api/v1/clinic/settings")
                         .header(HttpHeaders.AUTHORIZATION, TenantTestSupport.bearer(token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body("+57 300 0000000", "+57 311 1111111", dayWithShifts(ONE_SHIFT),
                                 "{\"logoUrl\":\"/brand/villadent-logo.png\","
-                                        + "\"logoDarkUrl\":\"https://cdn.example.com/dark.png\","
                                         + "\"primaryColor\":\"#123456\"}",
                                 "Política")))
                 .andExpect(status().isOk())
@@ -221,23 +215,20 @@ class ClinicSettingsHardeningIntegrationTest {
     @DisplayName("CP-RF14-18: rejects a logo path with control characters and keeps the saved logo")
     void rejectsLogoPathWithControlCharacters() throws Exception {
         String savedLogo = "/media/logo-villadent.png";
-        String savedDarkLogo = "https://cdn.example.com/logo-villadent-dark.png";
-        saveSettings(branding(savedLogo, savedDarkLogo));
-        assertSavedLogos(savedLogo, savedDarkLogo);
+        saveSettings(branding(savedLogo));
+        assertSavedLogo(savedLogo);
 
         putSettings(body("+57 300 0000000", "+57 311 1111111", dayWithShifts(ONE_SHIFT),
-                branding("/media/logo-villadent\t.png", savedDarkLogo), "Política"));
+                branding("/media/logo-villadent\t.png"), "Política"));
         putSettings(body("+57 300 0000000", "+57 311 1111111", dayWithShifts(ONE_SHIFT),
-                branding("/media/logo-villadent\n.png", savedDarkLogo), "Política"));
+                branding("/media/logo-villadent\n.png"), "Política"));
         putSettings(body("+57 300 0000000", "+57 311 1111111", dayWithShifts(ONE_SHIFT),
-                branding(savedLogo + "\n", savedDarkLogo), "Política"));
-        putSettings(body("+57 300 0000000", "+57 311 1111111", dayWithShifts(ONE_SHIFT),
-                branding(savedLogo, "https://cdn.example.com/logo-villadent-dark\t.png"), "Política"));
+                branding(savedLogo + "\n"), "Política"));
 
-        assertSavedLogos(savedLogo, savedDarkLogo);
+        assertSavedLogo(savedLogo);
 
-        saveSettings(branding(savedLogo, savedDarkLogo));
-        assertSavedLogos(savedLogo, savedDarkLogo);
+        saveSettings(branding(savedLogo));
+        assertSavedLogo(savedLogo);
     }
 
     @Test
@@ -245,7 +236,5 @@ class ClinicSettingsHardeningIntegrationTest {
     void protocolRelativeLogosAreRejected() throws Exception {
         putSettings(body("+57 300 0000000", "+57 311 1111111", dayWithShifts(ONE_SHIFT),
                 "{\"logoUrl\":\"//evil.example/logo.png\",\"primaryColor\":\"#123456\"}", "Política"));
-        putSettings(body("+57 300 0000000", "+57 311 1111111", dayWithShifts(ONE_SHIFT),
-                "{\"logoDarkUrl\":\"/\\\\evil.example/logo.png\",\"primaryColor\":\"#123456\"}", "Política"));
     }
 }
