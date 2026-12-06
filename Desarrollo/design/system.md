@@ -23,6 +23,17 @@ tinta, así que una página de producto no necesita color propio para sentirse p
 Regla del proyecto: este paleta no lleva el color de ninguna clínica. El color de marca de un
 inquilino se inyecta en tiempo de ejecución (`--clinic-primary`) y **no** aplica aquí.
 
+### Marca de AgendaPro
+
+Solo las superficies del producto (la landing) usan el color propio de AgendaPro, tomado del
+chulito del logo. Las clínicas conservan el suyo.
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--brand-from` | `#3646bd` | Inicio del degradado de los botones primarios |
+| `--brand-to` | `#9b50dc` | Fin del degradado; el texto blanco mide al menos 4.59:1 en todo el degradado |
+| `--brand` | `#5b45d0` claro · `#a99bf7` oscuro | Texto e íconos de acento: 6.55:1 y 7.44:1 sobre el fondo |
+
 ## Tipografía
 
 | Token | Valor | Uso |

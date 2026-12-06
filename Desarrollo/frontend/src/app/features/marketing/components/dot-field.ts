@@ -5,21 +5,51 @@ import {
   DestroyRef,
   ElementRef,
   inject,
-  input,
   viewChild,
 } from '@angular/core';
 
-/** A shape drawn with canvas strokes in a 100 × 100 box, later sampled into dot targets. */
-type ShapeDrawer = (c: CanvasRenderingContext2D) => void;
+/** Two inks a figure can use: the page's ink, or the brand gradient of the logo's check. */
+interface ShapeInks {
+  readonly ink: string;
+  readonly brand: string;
+}
 
 /**
- * One figure per landing section, in page order after the hero (the hero is the plain grid).
- * Each one is a product idea: the calendar, the right fit, the panel, the impact, the plans
- * and the WhatsApp conversation.
+ * Draws a figure in a 100 × 100 box. Strokes in `inks.ink` become dots in the text colour,
+ * strokes in `inks.brand` become dots in the brand gradient.
  */
-const SHAPES: readonly ShapeDrawer[] = [
-  // Qué es: a calendar sheet with its days.
-  (c) => {
+type ShapeDrawer = (c: CanvasRenderingContext2D, inks: ShapeInks) => void;
+
+/** The figures a slot can ask for with `data-dot-figure`. */
+export type DotFigure = 'logo' | 'calendar' | 'check' | 'panel' | 'growth' | 'plans' | 'chat';
+
+const FIGURES: Record<DotFigure, ShapeDrawer> = {
+  // The AgendaPro mark: the A in ink, the check across it in the brand gradient.
+  logo: (c, { ink, brand }) => {
+    c.strokeStyle = ink;
+    c.lineWidth = 15;
+    c.beginPath();
+    c.moveTo(16, 90);
+    c.lineTo(41, 20);
+    c.quadraticCurveTo(48, 6, 55, 20);
+    c.lineTo(82, 90);
+    c.stroke();
+    const check = new Path2D();
+    check.moveTo(18, 52);
+    check.lineTo(36, 73);
+    check.quadraticCurveTo(60, 40, 94, 8);
+    // Cut a gap in the A around the check, as the logo's check stands in front of it.
+    c.globalCompositeOperation = 'destination-out';
+    c.lineWidth = 24;
+    c.stroke(check);
+    c.globalCompositeOperation = 'source-over';
+    c.strokeStyle = brand;
+    c.lineWidth = 14;
+    c.stroke(check);
+  },
+  // A calendar sheet with its days.
+  calendar: (c, { ink, brand }) => {
+    c.strokeStyle = ink;
     c.beginPath();
     c.roundRect(12, 18, 76, 70, 8);
     c.moveTo(12, 36);
@@ -29,93 +59,119 @@ const SHAPES: readonly ShapeDrawer[] = [
     c.moveTo(68, 10);
     c.lineTo(68, 26);
     c.stroke();
+    c.fillStyle = brand;
     for (let row = 0; row < 3; row++) {
       for (let col = 0; col < 4; col++) {
         c.fillRect(21 + col * 16, 46 + row * 13, 9, 7);
       }
     }
   },
-  // Para quién: a check inside a circle.
-  (c) => {
+  // A check inside a circle.
+  check: (c, { ink, brand }) => {
+    c.strokeStyle = ink;
     c.beginPath();
-    c.arc(50, 50, 38, 0, Math.PI * 2);
-    c.moveTo(31, 51);
-    c.lineTo(45, 65);
-    c.lineTo(70, 37);
+    c.arc(50, 50, 40, 0, Math.PI * 2);
+    c.stroke();
+    c.strokeStyle = brand;
+    c.lineWidth = 10;
+    c.beginPath();
+    c.moveTo(30, 51);
+    c.lineTo(45, 66);
+    c.lineTo(72, 36);
     c.stroke();
   },
-  // Funciones: the panel, four tiles.
-  (c) => {
+  // The team's panel: four tiles, one of them highlighted.
+  panel: (c, { ink, brand }) => {
+    c.strokeStyle = ink;
     c.beginPath();
-    c.roundRect(12, 12, 34, 44, 6);
-    c.roundRect(54, 12, 34, 24, 6);
-    c.roundRect(54, 44, 34, 44, 6);
-    c.roundRect(12, 64, 34, 24, 6);
+    c.roundRect(10, 10, 36, 46, 6);
+    c.roundRect(54, 44, 36, 46, 6);
+    c.roundRect(10, 64, 36, 26, 6);
     c.stroke();
-  },
-  // Impacto: a line that goes up.
-  (c) => {
+    c.fillStyle = brand;
     c.beginPath();
-    c.moveTo(10, 74);
-    c.lineTo(36, 48);
-    c.lineTo(54, 62);
-    c.lineTo(88, 26);
+    c.roundRect(54, 10, 36, 26, 6);
+    c.fill();
+  },
+  // A line that goes up.
+  growth: (c, { ink, brand }) => {
+    c.strokeStyle = ink;
+    c.beginPath();
+    c.moveTo(8, 92);
+    c.lineTo(92, 92);
+    c.stroke();
+    c.strokeStyle = brand;
+    c.lineWidth = 9;
+    c.beginPath();
+    c.moveTo(10, 76);
+    c.lineTo(36, 50);
+    c.lineTo(54, 64);
+    c.lineTo(88, 28);
     c.moveTo(66, 26);
-    c.lineTo(88, 26);
-    c.lineTo(88, 48);
-    c.moveTo(10, 90);
-    c.lineTo(90, 90);
+    c.lineTo(89, 26);
+    c.lineTo(89, 49);
     c.stroke();
   },
-  // Planes: three columns, one per plan size.
-  (c) => {
+  // Three columns, one per plan size.
+  plans: (c, { ink, brand }) => {
+    c.strokeStyle = ink;
     c.beginPath();
-    c.roundRect(14, 58, 18, 32, 4);
-    c.roundRect(41, 38, 18, 52, 4);
-    c.roundRect(68, 14, 18, 76, 4);
+    c.roundRect(12, 58, 20, 32, 4);
+    c.roundRect(40, 38, 20, 52, 4);
     c.stroke();
+    c.fillStyle = brand;
+    c.beginPath();
+    c.roundRect(68, 14, 20, 76, 4);
+    c.fill();
   },
-  // Demostración: a chat bubble, the conversation that starts the demo.
-  (c) => {
+  // A chat bubble: the conversation that starts the demonstration.
+  chat: (c, { brand }) => {
+    c.strokeStyle = brand;
     c.beginPath();
     c.arc(52, 46, 36, Math.PI * 0.72, Math.PI * 2.62);
     c.lineTo(14, 88);
     c.closePath();
     c.stroke();
+    c.fillStyle = brand;
     for (const x of [36, 52, 68]) {
       c.beginPath();
-      c.arc(x, 46, 4.5, 0, Math.PI * 2);
+      c.arc(x, 46, 5, 0, Math.PI * 2);
       c.fill();
     }
   },
-];
+};
 
-/** Raster size the shapes are sampled at; finer than any dot spacing on screen. */
-const RASTER = 200;
+/** Raster size the figures are sampled at. */
+const RASTER = 220;
 /** Radius, in CSS px, around the pointer where the dots open up. */
-const POINTER_RADIUS = 120;
+const POINTER_RADIUS = 70;
+
+/** A sampled figure: x,y pairs in 0–1 and, per point, 1 when it takes the brand gradient. */
+interface Sample {
+  readonly points: Float32Array;
+  readonly brand: Uint8Array;
+}
 
 /**
- * Decorative field of dots behind the product landing. In the hero the dots sit in a tight
- * grid; the pointer pushes the nearby ones aside, and as the page scrolls they travel to
- * form one figure per section, then back. Canvas 2D on purpose: it runs where WebGL does not.
+ * Dots that form figures over the product landing. Each element marked `data-dot-slot`
+ * (with `data-dot-figure`) reserves an empty place in its section; the dots draw that
+ * figure there, follow it while the page scrolls and travel to the next one in between.
+ * The first figure is the logo. The pointer pushes nearby dots aside.
  *
- * It stays still for people who ask the system for reduced motion, never takes a click and
- * is hidden from assistive technology.
+ * Canvas 2D on purpose: it runs where WebGL does not. It sits above the content but takes no
+ * clicks, is hidden from assistive technology and, under reduced motion, jumps from figure to
+ * figure instead of flying.
  */
 @Component({
   selector: 'app-dot-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'pointer-events-none fixed inset-0 z-0 block',
+    class: 'pointer-events-none fixed inset-0 z-[5] block',
     'aria-hidden': 'true',
   },
   template: `<canvas #canvas class="block size-full text-foreground"></canvas>`,
 })
 export class DotField {
-  /** Ids of the sections, in page order: the first holds the grid, the rest a figure each. */
-  readonly sectionIds = input.required<readonly string[]>();
-
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
   constructor() {
@@ -138,9 +194,17 @@ export class DotField {
     }
     if (!ctx) return () => undefined;
     const g = ctx;
-
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const samples = SHAPES.map(sampleShape);
+
+    const samples = new Map<string, Sample>();
+    const sampleOf = (figure: string): Sample => {
+      let sample = samples.get(figure);
+      if (!sample) {
+        sample = sampleFigure(FIGURES[figure as DotFigure] ?? FIGURES.logo);
+        samples.set(figure, sample);
+      }
+      return sample;
+    };
 
     let width = 0;
     let height = 0;
@@ -149,13 +213,29 @@ export class DotField {
     let py = new Float32Array(0);
     let vx = new Float32Array(0);
     let vy = new Float32Array(0);
-    /** targets[k] holds x,y pairs: k = 0 is the grid, k ≥ 1 the section figures. */
-    let targets: Float32Array[] = [];
-    let color = '#171717';
+    let tone = new Float32Array(0);
+    let seeded = false;
+    let slots: HTMLElement[] = [];
+    let ink = '#171717';
+    let brandFrom = '#3646bd';
+    let brandTo = '#9b50dc';
     let frame = 0;
     let raf = 0;
     let pointerX = -1e4;
     let pointerY = -1e4;
+
+    const readColors = () => {
+      const style = getComputedStyle(canvas);
+      ink = style.color || ink;
+      brandFrom = style.getPropertyValue('--brand-from').trim() || brandFrom;
+      brandTo = style.getPropertyValue('--brand-to').trim() || brandTo;
+    };
+
+    const findSlots = () => {
+      slots = Array.from(document.querySelectorAll<HTMLElement>('[data-dot-slot]')).filter(
+        (slot) => slot.offsetWidth > 0,
+      );
+    };
 
     const layout = () => {
       width = window.innerWidth;
@@ -164,107 +244,141 @@ export class DotField {
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      const spacing = width < 640 ? 18 : 20;
-      const cols = Math.ceil(width / spacing) + 1;
-      const rows = Math.ceil(height / spacing) + 1;
-      count = cols * rows;
-      const grid = new Float32Array(count * 2);
-      for (let i = 0; i < count; i++) {
-        grid[i * 2] = (i % cols) * spacing + spacing / 2;
-        grid[i * 2 + 1] = Math.floor(i / cols) * spacing + spacing / 2;
+      const next = width < 640 ? 1000 : 1600;
+      if (next !== count) {
+        count = next;
+        px = new Float32Array(count);
+        py = new Float32Array(count);
+        vx = new Float32Array(count);
+        vy = new Float32Array(count);
+        tone = new Float32Array(count);
+        seeded = false;
       }
-
-      // Figures sit in a square centred on the viewport, as large as the screen allows.
-      const box = Math.min(width * 0.78, height * 0.62, 560);
-      const left = (width - box) / 2;
-      const top = (height - box) / 2 + 24;
-      targets = [grid];
-      for (const sample of samples) {
-        const shape = new Float32Array(count * 2);
-        for (let i = 0; i < count; i++) {
-          // A third of the dots stay on the grid, so the background never goes blank.
-          if (i % 3 === 0) {
-            shape[i * 2] = grid[i * 2];
-            shape[i * 2 + 1] = grid[i * 2 + 1];
-            continue;
-          }
-          const s = ((i * 7919) % (sample.length / 2)) * 2;
-          shape[i * 2] = left + sample[s] * box;
-          shape[i * 2 + 1] = top + sample[s + 1] * box;
-        }
-        targets.push(shape);
-      }
-
-      px = new Float32Array(count);
-      py = new Float32Array(count);
-      for (let i = 0; i < count; i++) {
-        px[i] = grid[i * 2];
-        py[i] = grid[i * 2 + 1];
-      }
-      vx = new Float32Array(count);
-      vy = new Float32Array(count);
+      findSlots();
     };
 
-    /** Which pair of targets to blend, and how far: holds a figure, morphs near the edge. */
+    /** The square a slot's figure fills, in viewport px, read once per frame. */
+    interface Box {
+      left: number;
+      top: number;
+      size: number;
+      sample: Sample;
+    }
+    const boxOf = (slot: HTMLElement): Box => {
+      const rect = slot.getBoundingClientRect();
+      const size = Math.min(rect.width, rect.height);
+      return {
+        left: rect.left + (rect.width - size) / 2,
+        top: rect.top + (rect.height - size) / 2,
+        size,
+        sample: sampleOf(slot.dataset['dotFigure'] ?? 'logo'),
+      };
+    };
+
+    /** Where dot `i` belongs in the figure of `box`, and whether it is a brand dot. */
+    const targetIn = (box: Box, i: number, out: Float32Array) => {
+      const { sample, size } = box;
+      const s = (i * 7919) % sample.brand.length;
+      out[0] = box.left + sample.points[s * 2] * size;
+      out[1] = box.top + sample.points[s * 2 + 1] * size;
+      out[2] = sample.brand[s];
+    };
+
+    /** The two slots to blend and how far: a figure holds, then flies near the middle. */
     const progress = (): { from: number; to: number; t: number } => {
-      const ids = this.sectionIds();
       const anchor = height * 0.5;
-      let index = 0;
-      let within = 0;
-      for (let k = 0; k < ids.length; k++) {
-        const rect = document.getElementById(ids[k])?.getBoundingClientRect();
-        if (!rect || rect.top > anchor) break;
-        index = k;
-        within = rect.height > 0 ? (anchor - rect.top) / rect.height : 0;
+      let from = 0;
+      let to = 0;
+      let t = 0;
+      for (let k = 0; k < slots.length; k++) {
+        const rect = slots[k].getBoundingClientRect();
+        const centre = rect.top + rect.height / 2;
+        if (centre <= anchor) {
+          from = k;
+          to = Math.min(k + 1, slots.length - 1);
+          if (to !== from) {
+            const next = slots[to].getBoundingClientRect();
+            const span = next.top + next.height / 2 - centre;
+            t = span > 0 ? (anchor - centre) / span : 0;
+          }
+        }
       }
-      const last = Math.min(ids.length, targets.length) - 1;
-      const from = Math.min(index, last);
-      const to = Math.min(index + 1, last);
-      const edge = Math.min(Math.max((within - 0.6) / 0.4, 0), 1);
+      const edge = Math.min(Math.max((t - 0.3) / 0.4, 0), 1);
+      if (still) return { from, to, t: edge < 0.5 ? 0 : 1 };
       return { from, to, t: edge * edge * (3 - 2 * edge) };
     };
 
-    const draw = () => {
-      g.clearRect(0, 0, width, height);
-      g.fillStyle = color;
-      g.globalAlpha = 0.3;
-      for (let i = 0; i < count; i++) {
-        g.fillRect(px[i] - 0.9, py[i] - 0.9, 1.8, 1.8);
-      }
-    };
+    const a = new Float32Array(3);
+    const b = new Float32Array(3);
 
-    const readColor = () => {
-      color = getComputedStyle(canvas).color || color;
+    /** Draws the dots; the brand gradient runs across `box`, blue low-left to violet high-right. */
+    const draw = (box: Box) => {
+      g.clearRect(0, 0, width, height);
+      const gradient = g.createLinearGradient(
+        box.left,
+        box.top + box.size,
+        box.left + box.size,
+        box.top,
+      );
+      gradient.addColorStop(0, brandFrom);
+      gradient.addColorStop(1, brandTo);
+      g.globalAlpha = 0.9;
+      // Two passes, one fill each: the ink dots, then the brand dots.
+      g.fillStyle = ink;
+      for (let i = 0; i < count; i++) {
+        if (tone[i] < 0.5) g.fillRect(px[i] - 1.25, py[i] - 1.25, 2.5, 2.5);
+      }
+      g.fillStyle = gradient;
+      for (let i = 0; i < count; i++) {
+        if (tone[i] >= 0.5) g.fillRect(px[i] - 1.25, py[i] - 1.25, 2.5, 2.5);
+      }
     };
 
     const tick = () => {
       raf = requestAnimationFrame(tick);
-      if (frame++ % 30 === 0) readColor();
+      if (frame % 30 === 0) readColors();
+      if (frame % 60 === 0) findSlots();
+      frame++;
+      if (!slots.length) {
+        g.clearRect(0, 0, width, height);
+        return;
+      }
       const { from, to, t } = progress();
-      const a = targets[from];
-      const b = targets[to];
+      const boxA = boxOf(slots[from]);
+      const boxB = to === from ? boxA : boxOf(slots[to]);
+      const time = frame / 60;
       const r2 = POINTER_RADIUS * POINTER_RADIUS;
       for (let i = 0; i < count; i++) {
-        const tx = a[i * 2] + (b[i * 2] - a[i * 2]) * t;
-        const ty = a[i * 2 + 1] + (b[i * 2 + 1] - a[i * 2 + 1]) * t;
-        let ax = (tx - px[i]) * 0.06;
-        let ay = (ty - py[i]) * 0.06;
+        targetIn(boxA, i, a);
+        targetIn(boxB, i, b);
+        // A slight drift, so a figure at rest still breathes.
+        const drift = still ? 0 : Math.sin(time * 1.6 + i) * 0.6;
+        const tx = a[0] + (b[0] - a[0]) * t + drift;
+        const ty = a[1] + (b[1] - a[1]) * t + drift;
+        tone[i] = a[2] + (b[2] - a[2]) * t;
+        if (!seeded || still) {
+          px[i] = tx;
+          py[i] = ty;
+          continue;
+        }
+        let ax = (tx - px[i]) * 0.08;
+        let ay = (ty - py[i]) * 0.08;
         const dx = px[i] - pointerX;
         const dy = py[i] - pointerY;
         const d2 = dx * dx + dy * dy;
         if (d2 < r2 && d2 > 0.01) {
           const d = Math.sqrt(d2);
-          const push = (1 - d / POINTER_RADIUS) * 2.4;
+          const push = (1 - d / POINTER_RADIUS) * 3;
           ax += (dx / d) * push;
           ay += (dy / d) * push;
         }
-        vx[i] = (vx[i] + ax) * 0.8;
-        vy[i] = (vy[i] + ay) * 0.8;
+        vx[i] = (vx[i] + ax) * 0.78;
+        vy[i] = (vy[i] + ay) * 0.78;
         px[i] += vx[i];
         py[i] += vy[i];
       }
-      draw();
+      seeded = true;
+      draw(t < 0.5 ? boxA : boxB);
     };
 
     const onPointer = (event: PointerEvent) => {
@@ -282,29 +396,16 @@ export class DotField {
       requestAnimationFrame(() => {
         resizeQueued = false;
         layout();
-        if (still) draw();
       });
     };
 
     layout();
-    readColor();
+    readColors();
     window.addEventListener('resize', onResize, { passive: true });
-    if (still) {
-      // Reduced motion: the grid only, redrawn when the theme or the size changes.
-      draw();
-      const observer = new MutationObserver(() => {
-        readColor();
-        draw();
-      });
-      observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-      return () => {
-        observer.disconnect();
-        window.removeEventListener('resize', onResize);
-      };
+    if (!still) {
+      window.addEventListener('pointermove', onPointer, { passive: true });
+      document.documentElement.addEventListener('pointerleave', onLeave);
     }
-
-    window.addEventListener('pointermove', onPointer, { passive: true });
-    document.documentElement.addEventListener('pointerleave', onLeave);
     raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
@@ -315,35 +416,42 @@ export class DotField {
   }
 }
 
-/** Rasterises one shape and returns the filled pixels as x,y pairs in the 0–1 range. */
-function sampleShape(drawShape: ShapeDrawer): Float32Array {
+/**
+ * Rasterises one figure and returns its filled pixels in the 0–1 range, each marked as ink
+ * or brand. Ink is drawn in red and brand in blue, so one readback tells them apart.
+ */
+function sampleFigure(drawFigure: ShapeDrawer): Sample {
   const raster = document.createElement('canvas');
   raster.width = RASTER;
   raster.height = RASTER;
   const c = raster.getContext('2d', { willReadFrequently: true });
-  if (!c) return new Float32Array([0.5, 0.5]);
+  if (!c) return { points: new Float32Array([0.5, 0.5]), brand: new Uint8Array([0]) };
   c.scale(RASTER / 100, RASTER / 100);
-  c.lineWidth = 6;
+  c.lineWidth = 7;
   c.lineCap = 'round';
   c.lineJoin = 'round';
-  c.strokeStyle = '#000';
-  c.fillStyle = '#000';
-  drawShape(c);
+  drawFigure(c, { ink: '#ff0000', brand: '#0000ff' });
 
   const { data } = c.getImageData(0, 0, RASTER, RASTER);
   const points: number[] = [];
+  const brand: number[] = [];
   for (let y = 0; y < RASTER; y += 2) {
     for (let x = 0; x < RASTER; x += 2) {
-      if (data[(y * RASTER + x) * 4 + 3] > 128) points.push(x / RASTER, y / RASTER);
+      const at = (y * RASTER + x) * 4;
+      if (data[at + 3] < 128) continue;
+      points.push(x / RASTER, y / RASTER);
+      brand.push(data[at + 2] > data[at] ? 1 : 0);
     }
   }
+  if (!brand.length) return { points: new Float32Array([0.5, 0.5]), brand: new Uint8Array([0]) };
   // Shuffle once with a fixed seed, so every dot keeps the same place in the figure.
   let seed = 42;
-  for (let i = points.length / 2 - 1; i > 0; i--) {
+  for (let i = brand.length - 1; i > 0; i--) {
     seed = (seed * 16807) % 2147483647;
     const j = seed % (i + 1);
     [points[i * 2], points[j * 2]] = [points[j * 2], points[i * 2]];
     [points[i * 2 + 1], points[j * 2 + 1]] = [points[j * 2 + 1], points[i * 2 + 1]];
+    [brand[i], brand[j]] = [brand[j], brand[i]];
   }
-  return points.length ? Float32Array.from(points) : new Float32Array([0.5, 0.5]);
+  return { points: Float32Array.from(points), brand: Uint8Array.from(brand) };
 }

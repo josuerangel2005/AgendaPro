@@ -12,7 +12,6 @@ describe('dot field', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ imports: [DotField] });
     const fixture = TestBed.createComponent(DotField);
-    fixture.componentRef.setInput('sectionIds', ['inicio', 'que-es']);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }

@@ -17,14 +17,15 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
 
 /**
  * The product's own site (the SaaS, not a clinic). It runs on a host that names no clinic
- * and speaks in the project's neutral palette —white ground, ink, no accent colour— so it
- * never borrows the brand of a tenant.
+ * and wears AgendaPro's own brand: the neutral palette of the app plus the blue-to-violet of
+ * the logo's check on the actions and accents. It never borrows the colour of a tenant.
  *
- * It reads as a landing page: a hero with the product in view, then one short block per
+ * It reads as a landing page: a hero with the logo drawn in dots, then one short block per
  * question a clinic owner asks (what it is, is it for me, what it does, what changes, what it
- * costs to start), each a headline with scannable cards instead of paragraphs. The copy is the
- * one the team validated, split into points. The demonstration is a mail link because the
- * product has no public form yet; when it has one, only `demoHref` changes.
+ * costs to start), each a headline with scannable cards instead of paragraphs. Every block
+ * keeps an empty place (`data-dot-slot`) where the dots of `app-dot-field` draw its figure.
+ * The copy is the one the team validated, split into points. The demonstration is a mail
+ * link because the product has no public form yet; when it has one, only `demoHref` changes.
  */
 @Component({
   selector: 'app-product-landing-page',
@@ -49,7 +50,7 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
       >Saltar al contenido</a
     >
 
-    <app-dot-field [sectionIds]="sectionIds" />
+    <app-dot-field />
 
     <header class="sticky top-0 z-10 border-b border-border bg-background">
       <div
@@ -73,7 +74,7 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
             height="26"
             class="hidden h-[26px] w-auto shrink-0 dark:block"
           />
-          <span>AgendaPro</span>
+          <span>Agenda<span class="text-brand">Pro</span></span>
         </a>
         <nav
           class="order-last -mx-5 flex w-[calc(100%+2.5rem)] items-center gap-x-5 overflow-x-auto px-5 pb-3 whitespace-nowrap sm:-mx-6 sm:w-[calc(100%+3rem)] sm:px-6 lg:order-none lg:mx-0 lg:w-auto lg:gap-x-7 lg:overflow-visible lg:px-0 lg:pb-0 [&_a]:inline-flex [&_a]:min-h-6 [&_a]:items-center [&_a]:text-sm [&_a]:text-muted-foreground [&_a:hover]:text-foreground"
@@ -96,16 +97,16 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
     </header>
 
     <main id="contenido" class="relative z-[1] flex flex-1 flex-col">
-      <!-- Hero: the promise, the two actions and the product itself, above the fold. -->
+      <!-- Hero: the promise and the two actions; the logo forms in dots beside them. -->
       <section id="inicio" aria-labelledby="hero-title" class="w-full">
         <div
-          class="mx-auto grid w-full max-w-[1200px] grid-cols-1 items-center gap-10 px-5 pt-12 pb-10 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:pt-20 lg:pb-16"
+          class="mx-auto grid w-full max-w-[1200px] grid-cols-1 items-center gap-8 px-5 pt-12 pb-10 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:gap-12 lg:pt-20 lg:pb-16"
         >
           <div>
             <p
               class="mb-5 inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs font-medium text-muted-foreground"
             >
-              <svg lucideCalendarCheck class="size-3.5" aria-hidden="true"></svg>
+              <svg lucideCalendarCheck class="size-3.5 text-brand" aria-hidden="true"></svg>
               Software de agenda para clínicas odontológicas
             </p>
             <h1
@@ -130,29 +131,12 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
             </p>
           </div>
 
-          <figure class="m-0 min-w-0">
-            <div class="overflow-hidden rounded-xl border border-border bg-card">
-              <div
-                class="flex items-center gap-1.5 border-b border-border px-4 py-2.5"
-                aria-hidden="true"
-              >
-                <span class="size-2.5 rounded-full bg-border"></span>
-                <span class="size-2.5 rounded-full bg-border"></span>
-                <span class="size-2.5 rounded-full bg-border"></span>
-              </div>
-              <img
-                [src]="heroShot.src"
-                [alt]="heroShot.alt"
-                [width]="heroShot.width"
-                [height]="heroShot.height"
-                loading="lazy"
-                class="block h-auto w-full"
-              />
-            </div>
-            <figcaption class="mt-3 text-center text-sm text-muted-foreground">
-              {{ heroShot.caption }}
-            </figcaption>
-          </figure>
+          <div
+            data-dot-slot
+            data-dot-figure="logo"
+            aria-hidden="true"
+            class="mx-auto aspect-square w-full max-w-[260px] sm:max-w-[340px] lg:max-w-[440px]"
+          ></div>
         </div>
 
         <div class="mx-auto w-full max-w-[1200px] px-5 pb-4 sm:px-6 lg:pb-6">
@@ -163,9 +147,10 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
           >
             @for (stat of stats; track stat.value) {
               <li class="px-6 py-5 text-center">
-                <span class="mb-1 block text-3xl font-medium tracking-tight tabular-nums">{{
-                  stat.value
-                }}</span>
+                <span
+                  class="mb-1 block text-3xl font-medium tracking-tight text-brand tabular-nums"
+                  >{{ stat.value }}</span
+                >
                 <span class="block text-sm text-muted-foreground">{{ stat.label }}</span>
               </li>
             }
@@ -176,15 +161,23 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
       <!-- 01 · What it is: three steps, the whole product in one glance. -->
       <section id="que-es" aria-labelledby="que-es-title" [class]="sectionClass">
         <div [class]="containerClass">
-          <div [class]="headingWrapClass">
-            <p [class]="eyebrowClass">Qué es AgendaPro</p>
-            <h2 id="que-es-title" [class]="h2Class">
-              Una agenda en línea, hecha para el día a día de la clínica
-            </h2>
-            <p [class]="leadClass">
-              Cada clínica tiene su sitio de reservas, su panel para el equipo y sus recordatorios
-              automáticos. No instala nada: entra desde el navegador.
-            </p>
+          <div [class]="headingRowClass">
+            <div [class]="headingTextClass">
+              <p [class]="eyebrowClass">Qué es AgendaPro</p>
+              <h2 id="que-es-title" [class]="h2Class">
+                Una agenda en línea, hecha para el día a día de la clínica
+              </h2>
+              <p [class]="leadClass">
+                Cada clínica tiene su sitio de reservas, su panel para el equipo y sus recordatorios
+                automáticos. No instala nada: entra desde el navegador.
+              </p>
+            </div>
+            <div
+              data-dot-slot
+              data-dot-figure="calendar"
+              aria-hidden="true"
+              [class]="slotClass"
+            ></div>
           </div>
 
           <ol role="list" class="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
@@ -192,7 +185,7 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
               <li class="flex flex-col gap-3 rounded-xl border border-border bg-card p-6">
                 <div class="flex items-center gap-3">
                   <span
-                    class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground text-sm font-medium text-background tabular-nums"
+                    class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-brand-from to-brand-to text-sm font-medium text-white tabular-nums"
                     aria-hidden="true"
                     >{{ i + 1 }}</span
                   >
@@ -202,7 +195,7 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
               </li>
             }
           </ol>
-          <p class="mx-auto mt-6 max-w-[640px] text-center text-sm text-muted-foreground">
+          <p class="mt-6 max-w-[640px] text-sm text-muted-foreground">
             Cada clínica ve solo lo suyo, con su nombre, su logo y su color. La plataforma se
             actualiza sola, sin que nadie tenga que bajar una versión.
           </p>
@@ -213,23 +206,30 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
       <section
         id="para-quien"
         aria-labelledby="para-quien-title"
-        [class]="sectionClass + ' bg-card/60'"
+        [class]="sectionClass + ' bg-card'"
       >
         <div [class]="containerClass">
-          <div [class]="headingWrapClass">
-            <p [class]="eyebrowClass">Para quién es</p>
-            <h2 id="para-quien-title" [class]="h2Class">
-              Para clínicas que coordinan citas por WhatsApp y teléfono
-            </h2>
+          <div [class]="headingRowClass">
+            <div [class]="headingTextClass">
+              <p [class]="eyebrowClass">Para quién es</p>
+              <h2 id="para-quien-title" [class]="h2Class">
+                Para clínicas que coordinan citas por WhatsApp y teléfono
+              </h2>
+            </div>
+            <div data-dot-slot data-dot-figure="check" aria-hidden="true" [class]="slotClass"></div>
           </div>
 
           <div class="grid gap-4 md:grid-cols-2">
-            <div class="rounded-xl border border-foreground bg-background p-6 sm:p-8">
+            <div class="rounded-xl border border-brand bg-background p-6 sm:p-8">
               <h3 class="mb-5 text-lg font-medium">Es para tu clínica si…</h3>
               <ul role="list" class="m-0 flex list-none flex-col gap-4 p-0">
                 @for (item of fitsYes; track item) {
                   <li class="flex gap-3">
-                    <svg lucideCheck class="mt-0.5 size-5 shrink-0" aria-hidden="true"></svg>
+                    <svg
+                      lucideCheck
+                      class="mt-0.5 size-5 shrink-0 text-brand"
+                      aria-hidden="true"
+                    ></svg>
                     <span>{{ item }}</span>
                   </li>
                 }
@@ -253,11 +253,14 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
       <!-- 03 · Features: one card each, then the product in use. -->
       <section id="funciones" aria-labelledby="funciones-title" [class]="sectionClass">
         <div [class]="containerClass">
-          <div [class]="headingWrapClass">
-            <p [class]="eyebrowClass">Qué incluye</p>
-            <h2 id="funciones-title" [class]="h2Class">
-              Las funciones para organizar las citas y el trabajo diario
-            </h2>
+          <div [class]="headingRowClass">
+            <div [class]="headingTextClass">
+              <p [class]="eyebrowClass">Qué incluye</p>
+              <h2 id="funciones-title" [class]="h2Class">
+                Las funciones para organizar las citas y el trabajo diario
+              </h2>
+            </div>
+            <div data-dot-slot data-dot-figure="panel" aria-hidden="true" [class]="slotClass"></div>
           </div>
 
           <ul role="list" class="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-6">
@@ -267,7 +270,7 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
                 [class]="i < 3 ? 'lg:col-span-2' : 'lg:col-span-3'"
               >
                 <span
-                  class="inline-flex size-10 items-center justify-center rounded-lg bg-card"
+                  class="inline-flex size-10 items-center justify-center rounded-lg bg-brand/10 text-brand"
                   aria-hidden="true"
                 >
                   @switch (feature.icon) {
@@ -294,7 +297,7 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
             }
           </ul>
 
-          <div class="mt-12 grid min-w-0 gap-6 lg:grid-cols-[1.6fr_1fr]">
+          <div class="mt-12 grid min-w-0 gap-6 md:grid-cols-3">
             @for (screenshot of screenshots; track screenshot.src) {
               <figure class="m-0 min-w-0">
                 <div class="overflow-hidden rounded-xl border border-border bg-card">
@@ -317,13 +320,21 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
       </section>
 
       <!-- 04 · Impact: today against with AgendaPro, point by point. -->
-      <section id="impacto" aria-labelledby="impacto-title" [class]="sectionClass + ' bg-card/60'">
+      <section id="impacto" aria-labelledby="impacto-title" [class]="sectionClass + ' bg-card'">
         <div [class]="containerClass">
-          <div [class]="headingWrapClass">
-            <p [class]="eyebrowClass">Qué cambia en el negocio</p>
-            <h2 id="impacto-title" [class]="h2Class">
-              Menos coordinación por teléfono, más claridad en cada horario
-            </h2>
+          <div [class]="headingRowClass">
+            <div [class]="headingTextClass">
+              <p [class]="eyebrowClass">Qué cambia en el negocio</p>
+              <h2 id="impacto-title" [class]="h2Class">
+                Menos coordinación por teléfono, más claridad en cada horario
+              </h2>
+            </div>
+            <div
+              data-dot-slot
+              data-dot-figure="growth"
+              aria-hidden="true"
+              [class]="slotClass"
+            ></div>
           </div>
 
           <div class="grid gap-4 md:grid-cols-2">
@@ -338,12 +349,16 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
                 }
               </ul>
             </div>
-            <div class="rounded-xl border border-foreground bg-background p-6 sm:p-8">
+            <div class="rounded-xl border border-brand bg-background p-6 sm:p-8">
               <h3 class="mb-5 text-lg font-medium">Con AgendaPro</h3>
               <ul role="list" class="m-0 flex list-none flex-col gap-4 p-0">
                 @for (item of impactAfter; track item) {
                   <li class="flex gap-3">
-                    <svg lucideCheck class="mt-0.5 size-5 shrink-0" aria-hidden="true"></svg>
+                    <svg
+                      lucideCheck
+                      class="mt-0.5 size-5 shrink-0 text-brand"
+                      aria-hidden="true"
+                    ></svg>
                     <span>{{ item }}</span>
                   </li>
                 }
@@ -356,12 +371,16 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
       <!-- Plans: same features for everyone, chosen by team size; no prices on the page. -->
       <section id="planes" aria-labelledby="plans-title" [class]="sectionClass">
         <div [class]="containerClass">
-          <div [class]="headingWrapClass">
-            <p [class]="eyebrowClass">Elige tu plan</p>
-            <h2 id="plans-title" [class]="h2Class">Planes</h2>
-            <p [class]="leadClass">
-              Las mismas funciones para todos los equipos. Elige según cuántos odontólogos atienden.
-            </p>
+          <div [class]="headingRowClass">
+            <div [class]="headingTextClass">
+              <p [class]="eyebrowClass">Elige tu plan</p>
+              <h2 id="plans-title" [class]="h2Class">Planes</h2>
+              <p [class]="leadClass">
+                Las mismas funciones para todos los equipos. Elige según cuántos odontólogos
+                atienden.
+              </p>
+            </div>
+            <div data-dot-slot data-dot-figure="plans" aria-hidden="true" [class]="slotClass"></div>
           </div>
 
           <ul role="list" class="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
@@ -388,27 +407,31 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
             <div class="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
               @for (item of included; track item) {
                 <p class="m-0 flex gap-2.5">
-                  <svg lucideCheck class="mt-0.5 size-4 shrink-0" aria-hidden="true"></svg>
+                  <svg
+                    lucideCheck
+                    class="mt-0.5 size-4 shrink-0 text-brand"
+                    aria-hidden="true"
+                  ></svg>
                   <span>{{ item }}</span>
                 </p>
               }
             </div>
           </div>
-          <p class="mt-4 text-center text-sm text-muted-foreground">
+          <p class="mt-4 text-sm text-muted-foreground">
             Meta cobra los mensajes de WhatsApp directamente a la cuenta de WhatsApp Business de la
             clínica.
           </p>
         </div>
       </section>
 
-      <!-- Closing call to action: the only dark band on the page. -->
+      <!-- Closing call to action: the only dark band on the page; the chat bubble forms in it. -->
       <section
         id="demostracion"
         aria-labelledby="demo-title"
         class="mx-auto w-full max-w-[1200px] px-5 pb-16 sm:px-6 sm:pb-24"
       >
         <div
-          class="flex flex-col items-start gap-8 rounded-2xl bg-foreground p-8 text-background sm:p-14 lg:flex-row lg:items-center lg:justify-between"
+          class="grid items-center gap-8 rounded-2xl bg-foreground p-8 text-background sm:p-14 lg:grid-cols-[1fr_auto_auto] lg:gap-12"
         >
           <div>
             <h2
@@ -422,10 +445,13 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
               Sin instalar nada y sin compromiso.
             </p>
           </div>
-          <a
-            [href]="demoHref"
-            class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-sm border border-background bg-background px-6 py-3 text-sm font-medium text-foreground hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background focus-visible:ring-offset-2 focus-visible:ring-offset-foreground"
-          >
+          <div
+            data-dot-slot
+            data-dot-figure="chat"
+            aria-hidden="true"
+            class="hidden size-44 lg:block"
+          ></div>
+          <a [href]="demoHref" [class]="primaryButton + ' min-h-12 gap-2 justify-self-start px-6'">
             Pedir una demostración
             <svg lucideArrowRight class="size-4" aria-hidden="true"></svg>
           </a>
@@ -445,32 +471,26 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
 })
 export class ProductLandingPage {
   /** No public form yet: the demonstration is a mail to the product's own address. */
-  /** Sections the dot field follows, in page order: the hero, then one figure each. */
-  protected readonly sectionIds = [
-    'inicio',
-    'que-es',
-    'para-quien',
-    'funciones',
-    'impacto',
-    'planes',
-    'demostracion',
-  ];
-
   protected readonly demoHref = 'mailto:hola@agendapro.co?subject=Demostraci%C3%B3n%20AgendaPro';
 
   // Shared class lists, so every section and button keeps the same rhythm.
   private readonly buttonBase =
     'inline-flex min-h-11 items-center justify-center rounded-sm border px-5 py-2.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
-  protected readonly primaryButton = `${this.buttonBase} border-foreground bg-primary text-primary-foreground hover:opacity-85`;
-  protected readonly secondaryButton = `${this.buttonBase} border-border hover:border-foreground`;
+  /** The logo's check, blue to violet: white text measures at least 4.59:1 on it. */
+  protected readonly primaryButton = `${this.buttonBase} border-transparent bg-linear-to-r from-brand-from to-brand-to text-white hover:opacity-90`;
+  protected readonly secondaryButton = `${this.buttonBase} border-border hover:border-brand hover:text-brand`;
   protected readonly sectionClass = 'w-full scroll-mt-28 py-16 sm:py-24 lg:scroll-mt-16';
   protected readonly containerClass = 'mx-auto w-full max-w-[1200px] px-5 sm:px-6';
-  protected readonly headingWrapClass = 'mx-auto mb-10 max-w-[760px] text-center sm:mb-12';
+  /** Heading on the left, the empty place where the dots draw the figure on the right. */
+  protected readonly headingRowClass =
+    'mb-10 grid grid-cols-1 items-center gap-6 sm:mb-12 lg:grid-cols-[1fr_auto] lg:gap-16';
+  protected readonly headingTextClass = 'max-w-[700px]';
+  protected readonly slotClass = 'order-first mx-auto size-36 sm:size-44 lg:order-none lg:size-60';
   protected readonly eyebrowClass =
-    'mb-3 text-xs font-medium tracking-[0.12em] text-muted-foreground uppercase';
+    'mb-3 text-xs font-medium tracking-[0.12em] text-brand uppercase';
   protected readonly h2Class =
     'm-0 text-3xl leading-[1.14] font-medium tracking-tight text-balance sm:text-4xl';
-  protected readonly leadClass = 'mx-auto mt-4 mb-0 max-w-[620px] text-muted-foreground';
+  protected readonly leadClass = 'mt-4 mb-0 max-w-[620px] text-muted-foreground';
 
   protected readonly plans = [
     { name: 'Consultorio', size: '1 odontólogo' },
@@ -490,21 +510,13 @@ export class ProductLandingPage {
     'Perfiles públicos del equipo',
   ];
 
-  protected readonly heroShot = {
-    src: '/marketing/booking-site.webp',
-    alt: 'Inicio del sitio de reservas con acceso para agendar una cita',
-    caption: 'Un sitio de reservas con la identidad de tu consultorio.',
-    width: 1280,
-    height: 800,
-  };
-
   protected readonly screenshots = [
     {
-      src: '/marketing/staff-agenda.webp',
-      alt: 'Agenda del equipo con el calendario de citas del día',
-      caption: 'El equipo consulta las citas desde su panel.',
+      src: '/marketing/booking-site.webp',
+      alt: 'Inicio del sitio de reservas con acceso para agendar una cita',
+      caption: 'Un sitio de reservas con la identidad de tu consultorio.',
       width: 1280,
-      height: 739,
+      height: 800,
     },
     {
       src: '/marketing/appointment-slots.webp',
@@ -512,6 +524,13 @@ export class ProductLandingPage {
       caption: 'Cada paciente elige un horario disponible.',
       width: 1280,
       height: 1400,
+    },
+    {
+      src: '/marketing/staff-agenda.webp',
+      alt: 'Agenda del equipo con el calendario de citas del día',
+      caption: 'El equipo consulta las citas desde su panel.',
+      width: 1280,
+      height: 739,
     },
   ];
 

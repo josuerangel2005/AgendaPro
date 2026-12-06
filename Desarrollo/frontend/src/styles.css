@@ -111,6 +111,9 @@
   --color-warning-foreground: var(--warning-foreground);
   --color-whatsapp: var(--whatsapp);
   --color-whatsapp-foreground: var(--whatsapp-foreground);
+  --color-brand-from: var(--brand-from);
+  --color-brand-to: var(--brand-to);
+  --color-brand: var(--brand);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -232,6 +235,15 @@
   --whatsapp: oklch(0.65 0.17 150);
   /* White on the WhatsApp green measured 3.01:1; this dark green measures 5.23:1. */
   --whatsapp-foreground: oklch(0.25 0.05 150);
+  /*
+   * AgendaPro's own brand, from the check of its logo (#3646bd → #9b50dc). Only the
+   * product surfaces use it; a clinic keeps its own colour. White on either end of the
+   * gradient measures at least 4.59:1. `--brand` is the ink for text and icons: 6.55:1
+   * on the ground, 5.95:1 on the card.
+   */
+  --brand-from: #3646bd;
+  --brand-to: #9b50dc;
+  --brand: #5b45d0;
   /* Decorative separators between surfaces: not required to identify a control, so 3:1 does not apply. Ink at 12% over the ground. */
   --border: oklch(0.9158 0 0);
   /*
@@ -378,6 +390,10 @@
   --warning-foreground: oklch(0.22 0.05 70);
   --whatsapp: oklch(0.62 0.17 150);
   --whatsapp-foreground: oklch(0.2 0.05 150);
+  /* Same gradient; the brand ink lightens: 7.44:1 on the ground, 6.44:1 on the card. */
+  --brand-from: #3646bd;
+  --brand-to: #9b50dc;
+  --brand: #a99bf7;
   /* Ink 11% of the light theme, over the dark card. */
   --border: oklch(0.3562 0 0);
   /* 3.09:1 against `card`, the surface a field sits on in this theme. */

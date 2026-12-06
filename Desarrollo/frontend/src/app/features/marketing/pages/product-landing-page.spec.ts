@@ -111,6 +111,36 @@ describe('product landing page', () => {
     expect(render().querySelector('nav a[href="#planes"]')?.textContent?.trim()).toBe('Planes');
   });
 
+  it('keeps an empty place for one dot figure per block, the logo first', () => {
+    const el = render();
+    const slots = Array.from(el.querySelectorAll<HTMLElement>('[data-dot-slot]'));
+    expect(slots.map((slot) => slot.dataset['dotFigure'])).toEqual([
+      'logo',
+      'calendar',
+      'check',
+      'panel',
+      'growth',
+      'plans',
+      'chat',
+    ]);
+    for (const slot of slots) {
+      expect(slot.getAttribute('aria-hidden')).toBe('true');
+      expect(slot.textContent?.trim()).toBe('');
+    }
+    expect(el.querySelector('#inicio [data-dot-figure="logo"]')).not.toBeNull();
+  });
+
+  it('paints the demonstration buttons with the brand gradient of the logo', () => {
+    const demos = Array.from(
+      render().querySelectorAll<HTMLAnchorElement>('a[href^="mailto:"]'),
+    ).filter((a) => a.textContent?.includes('Pedir una demostración'));
+    expect(demos.length).toBeGreaterThanOrEqual(3);
+    for (const demo of demos) {
+      expect(demo.className).toContain('from-brand-from');
+      expect(demo.className).toContain('to-brand-to');
+    }
+  });
+
   it('offers the light/dark switch on the product surface too', () => {
     const el = render();
     const button = el.querySelector('button[aria-pressed]') as HTMLButtonElement | null;
