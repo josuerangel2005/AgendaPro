@@ -206,7 +206,7 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
       <section
         id="para-quien"
         aria-labelledby="para-quien-title"
-        [class]="sectionClass + ' bg-card'"
+        [class]="sectionClass + ' border-y border-border'"
       >
         <div [class]="containerClass">
           <div [class]="headingRowClass">
@@ -320,7 +320,11 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
       </section>
 
       <!-- 04 · Impact: today against with AgendaPro, point by point. -->
-      <section id="impacto" aria-labelledby="impacto-title" [class]="sectionClass + ' bg-card'">
+      <section
+        id="impacto"
+        aria-labelledby="impacto-title"
+        [class]="sectionClass + ' border-y border-border'"
+      >
         <div [class]="containerClass">
           <div [class]="headingRowClass">
             <div [class]="headingTextClass">
@@ -424,23 +428,23 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
         </div>
       </section>
 
-      <!-- Closing call to action: the only dark band on the page; the chat bubble forms in it. -->
+      <!-- Closing call to action: a see-through card tinted with the brand, so the chat bubble forms in it. -->
       <section
         id="demostracion"
         aria-labelledby="demo-title"
         class="mx-auto w-full max-w-[1200px] px-5 pb-16 sm:px-6 sm:pb-24"
       >
         <div
-          class="grid items-center gap-8 rounded-2xl bg-foreground p-8 text-background sm:p-14 lg:grid-cols-[1fr_auto_auto] lg:gap-12"
+          class="grid items-center gap-8 rounded-2xl border border-brand/40 bg-linear-to-br from-brand-from/10 to-brand-to/10 p-8 sm:p-14 lg:grid-cols-[1fr_auto_auto] lg:gap-12"
         >
           <div>
             <h2
               id="demo-title"
-              class="mb-4 max-w-[640px] text-3xl leading-[1.14] font-medium tracking-tight text-background sm:text-4xl"
+              class="mb-4 max-w-[640px] text-3xl leading-[1.14] font-medium tracking-tight text-balance sm:text-4xl"
             >
               Veámoslo con los horarios de tu clínica
             </h2>
-            <p class="m-0 max-w-[560px] text-background/70">
+            <p class="m-0 max-w-[560px] text-muted-foreground">
               Una demostración de 20 minutos con los procedimientos y los odontólogos de tu sede.
               Sin instalar nada y sin compromiso.
             </p>

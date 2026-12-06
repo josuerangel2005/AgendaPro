@@ -145,6 +145,10 @@ const FIGURES: Record<DotFigure, ShapeDrawer> = {
 const RASTER = 220;
 /** Radius, in CSS px, around the pointer where the dots open up. */
 const POINTER_RADIUS = 70;
+/** Share of the dots that float loose around a figure instead of drawing it. */
+const LOOSE = 0.08;
+/** Depth layers the dots are drawn in, far to near: radius and opacity grow with each. */
+const LAYERS = [0.5, 0.68, 0.84, 1];
 
 /** A sampled figure: x,y pairs in 0–1 and, per point, 1 when it takes the brand gradient. */
 interface Sample {
@@ -153,20 +157,24 @@ interface Sample {
 }
 
 /**
- * Dots that form figures over the product landing. Each element marked `data-dot-slot`
+ * Dots that form figures behind the product landing. Each element marked `data-dot-slot`
  * (with `data-dot-figure`) reserves an empty place in its section; the dots draw that
  * figure there, follow it while the page scrolls and travel to the next one in between.
  * The first figure is the logo. The pointer pushes nearby dots aside.
  *
- * Canvas 2D on purpose: it runs where WebGL does not. It sits above the content but takes no
- * clicks, is hidden from assistive technology and, under reduced motion, jumps from figure to
- * figure instead of flying.
+ * Every figure has depth: it sways slowly in 3D, leans toward the pointer and is seen in
+ * perspective, so near dots are larger and brighter than far ones; a few loose dots float
+ * around it, and between figures the dots travel as streams.
+ *
+ * Canvas 2D on purpose: it runs where WebGL does not. It sits behind the content, so text
+ * and cards always stay on top; it takes no clicks, is hidden from assistive technology and,
+ * under reduced motion, stands still and jumps from figure to figure instead of flying.
  */
 @Component({
   selector: 'app-dot-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'pointer-events-none fixed inset-0 z-[5] block',
+    class: 'pointer-events-none fixed inset-0 z-0 block',
     'aria-hidden': 'true',
   },
   template: `<canvas #canvas class="block size-full text-foreground"></canvas>`,
@@ -209,11 +217,21 @@ export class DotField {
     let width = 0;
     let height = 0;
     let count = 0;
+    // Where each dot is and how fast it moves, in viewport px.
     let px = new Float32Array(0);
     let py = new Float32Array(0);
     let vx = new Float32Array(0);
     let vy = new Float32Array(0);
+    // What each dot looks like this frame: tone (0 ink, 1 brand), perspective scale, layer.
     let tone = new Float32Array(0);
+    let scale = new Float32Array(0);
+    let layer = new Uint8Array(0);
+    // What each dot is, fixed: depth inside the figure, loose or not, and its stream offset.
+    let depth = new Float32Array(0);
+    let loose = new Uint8Array(0);
+    let orbit = new Float32Array(0);
+    let reach = new Float32Array(0);
+    let lane = new Float32Array(0);
     let seeded = false;
     let slots: HTMLElement[] = [];
     let ink = '#171717';
@@ -223,6 +241,9 @@ export class DotField {
     let raf = 0;
     let pointerX = -1e4;
     let pointerY = -1e4;
+    // The pointer's lean, smoothed: -1 to 1 across the viewport.
+    let leanX = 0;
+    let leanY = 0;
 
     const readColors = () => {
       const style = getComputedStyle(canvas);
@@ -252,6 +273,25 @@ export class DotField {
         vx = new Float32Array(count);
         vy = new Float32Array(count);
         tone = new Float32Array(count);
+        scale = new Float32Array(count);
+        layer = new Uint8Array(count);
+        depth = new Float32Array(count);
+        loose = new Uint8Array(count);
+        orbit = new Float32Array(count);
+        reach = new Float32Array(count);
+        lane = new Float32Array(count);
+        let seed = 7;
+        const random = () => {
+          seed = (seed * 16807) % 2147483647;
+          return seed / 2147483647;
+        };
+        for (let i = 0; i < count; i++) {
+          depth[i] = random() * 2 - 1;
+          loose[i] = random() < LOOSE ? 1 : 0;
+          orbit[i] = random() * Math.PI * 2;
+          reach[i] = 0.42 + random() * 0.22;
+          lane[i] = random() * 2 - 1;
+        }
         seeded = false;
       }
       findSlots();
@@ -262,6 +302,8 @@ export class DotField {
       left: number;
       top: number;
       size: number;
+      cx: number;
+      cy: number;
       sample: Sample;
     }
     const boxOf = (slot: HTMLElement): Box => {
@@ -271,17 +313,54 @@ export class DotField {
         left: rect.left + (rect.width - size) / 2,
         top: rect.top + (rect.height - size) / 2,
         size,
+        cx: rect.left + rect.width / 2,
+        cy: rect.top + rect.height / 2,
         sample: sampleOf(slot.dataset['dotFigure'] ?? 'logo'),
       };
     };
 
-    /** Where dot `i` belongs in the figure of `box`, and whether it is a brand dot. */
+    // The figures' turn this frame, shared by every dot.
+    let cosY = 1;
+    let sinY = 0;
+    let cosX = 1;
+    let sinX = 0;
+    let time = 0;
+
+    /**
+     * Where dot `i` belongs in the figure of `box`, seen in perspective:
+     * x, y on screen, tone, perspective scale and depth (-1 far to 1 near).
+     */
     const targetIn = (box: Box, i: number, out: Float32Array) => {
       const { sample, size } = box;
-      const s = (i * 7919) % sample.brand.length;
-      out[0] = box.left + sample.points[s * 2] * size;
-      out[1] = box.top + sample.points[s * 2 + 1] * size;
-      out[2] = sample.brand[s];
+      let lx: number;
+      let ly: number;
+      let lz: number;
+      if (loose[i]) {
+        // A loose dot circles the figure slowly, on its own orbit.
+        const angle = orbit[i] + (still ? 0 : time * 0.12 * (i % 2 ? 1 : -1));
+        const r = reach[i] * size;
+        lx = Math.cos(angle) * r;
+        ly = Math.sin(angle) * r * 0.75;
+        lz = depth[i] * size * 0.45;
+        out[2] = i % 3 === 0 ? 1 : 0;
+      } else {
+        const s = (i * 7919) % sample.brand.length;
+        lx = (sample.points[s * 2] - 0.5) * size;
+        ly = (sample.points[s * 2 + 1] - 0.5) * size;
+        // The figure is a slab, not a sheet: each dot sits at its own depth inside it.
+        lz = depth[i] * size * 0.14;
+        out[2] = sample.brand[s];
+      }
+      const x1 = lx * cosY + lz * sinY;
+      const z1 = lz * cosY - lx * sinY;
+      const y1 = ly * cosX - z1 * sinX;
+      const z2 = ly * sinX + z1 * cosX;
+      const focal = size * 2.4;
+      const k = focal / (focal - z2);
+      out[0] = box.cx + x1 * k;
+      out[1] = box.cy + y1 * k;
+      out[3] = k;
+      out[4] = Math.max(-1, Math.min(1, z2 / (size * 0.25)));
     };
 
     /** The two slots to blend and how far: a figure holds, then flies near the middle. */
@@ -308,30 +387,35 @@ export class DotField {
       return { from, to, t: edge * edge * (3 - 2 * edge) };
     };
 
-    const a = new Float32Array(3);
-    const b = new Float32Array(3);
+    const a = new Float32Array(5);
+    const b = new Float32Array(5);
 
-    /** Draws the dots; the brand gradient runs across `box`, blue low-left to violet high-right. */
-    const draw = (box: Box) => {
+    /**
+     * Draws the dots far to near, one fill per layer and tone, so near dots cover far ones.
+     * The brand gradient runs across the figure, blue low-left to violet high-right; dots in
+     * flight fade a little, so they never compete with the text in front of them.
+     */
+    const draw = (left: number, top: number, size: number, flight: number) => {
       g.clearRect(0, 0, width, height);
-      const gradient = g.createLinearGradient(
-        box.left,
-        box.top + box.size,
-        box.left + box.size,
-        box.top,
-      );
+      const gradient = g.createLinearGradient(left, top + size, left + size, top);
       gradient.addColorStop(0, brandFrom);
       gradient.addColorStop(1, brandTo);
-      g.globalAlpha = 0.9;
-      // Two passes, one fill each: the ink dots, then the brand dots.
-      g.fillStyle = ink;
-      for (let i = 0; i < count; i++) {
-        if (tone[i] < 0.5) g.fillRect(px[i] - 1.25, py[i] - 1.25, 2.5, 2.5);
+      const fade = 1 - 0.4 * flight;
+      for (let level = 0; level < LAYERS.length; level++) {
+        g.globalAlpha = LAYERS[level] * fade;
+        for (let brand = 0; brand < 2; brand++) {
+          g.fillStyle = brand ? gradient : ink;
+          g.beginPath();
+          for (let i = 0; i < count; i++) {
+            if (layer[i] !== level || (tone[i] >= 0.5 ? 1 : 0) !== brand) continue;
+            const r = (loose[i] ? 1 : 1.5) * scale[i] * scale[i];
+            g.moveTo(px[i] + r, py[i]);
+            g.arc(px[i], py[i], r, 0, Math.PI * 2);
+          }
+          g.fill();
+        }
       }
-      g.fillStyle = gradient;
-      for (let i = 0; i < count; i++) {
-        if (tone[i] >= 0.5) g.fillRect(px[i] - 1.25, py[i] - 1.25, 2.5, 2.5);
-      }
+      g.globalAlpha = 1;
     };
 
     const tick = () => {
@@ -343,19 +427,44 @@ export class DotField {
         g.clearRect(0, 0, width, height);
         return;
       }
+      time = frame / 60;
+      const hasPointer = pointerX > -1e3;
+      leanX += ((hasPointer ? (pointerX / width) * 2 - 1 : 0) - leanX) * 0.04;
+      leanY += ((hasPointer ? (pointerY / height) * 2 - 1 : 0) - leanY) * 0.04;
+      const yaw = still ? 0.18 : Math.sin(time * 0.45) * 0.32 + leanX * 0.3;
+      const pitch = still ? -0.08 : Math.sin(time * 0.31) * 0.12 - leanY * 0.18;
+      cosY = Math.cos(yaw);
+      sinY = Math.sin(yaw);
+      cosX = Math.cos(pitch);
+      sinX = Math.sin(pitch);
+
       const { from, to, t } = progress();
       const boxA = boxOf(slots[from]);
       const boxB = to === from ? boxA : boxOf(slots[to]);
-      const time = frame / 60;
+      // In flight the dots leave the straight line and travel as streams, side by side.
+      const flight = Math.sin(Math.PI * t);
+      const dx = boxB.cx - boxA.cx;
+      const dy = boxB.cy - boxA.cy;
+      const distance = Math.hypot(dx, dy) || 1;
+      const spread = still ? 0 : Math.min(180, distance * 0.3) * flight;
+      const nx = -dy / distance;
+      const ny = dx / distance;
       const r2 = POINTER_RADIUS * POINTER_RADIUS;
       for (let i = 0; i < count; i++) {
         targetIn(boxA, i, a);
         targetIn(boxB, i, b);
         // A slight drift, so a figure at rest still breathes.
         const drift = still ? 0 : Math.sin(time * 1.6 + i) * 0.6;
-        const tx = a[0] + (b[0] - a[0]) * t + drift;
-        const ty = a[1] + (b[1] - a[1]) * t + drift;
+        const side = spread * lane[i];
+        const tx = a[0] + (b[0] - a[0]) * t + nx * side + drift;
+        const ty = a[1] + (b[1] - a[1]) * t + ny * side + drift;
         tone[i] = a[2] + (b[2] - a[2]) * t;
+        scale[i] = a[3] + (b[3] - a[3]) * t + 0.35 * flight * lane[i];
+        const z = a[4] + (b[4] - a[4]) * t + flight * lane[i];
+        layer[i] = Math.max(
+          0,
+          Math.min(LAYERS.length - 1, Math.floor(((z + 1) / 2) * LAYERS.length)),
+        );
         if (!seeded || still) {
           px[i] = tx;
           py[i] = ty;
@@ -363,14 +472,14 @@ export class DotField {
         }
         let ax = (tx - px[i]) * 0.08;
         let ay = (ty - py[i]) * 0.08;
-        const dx = px[i] - pointerX;
-        const dy = py[i] - pointerY;
-        const d2 = dx * dx + dy * dy;
+        const ox = px[i] - pointerX;
+        const oy = py[i] - pointerY;
+        const d2 = ox * ox + oy * oy;
         if (d2 < r2 && d2 > 0.01) {
           const d = Math.sqrt(d2);
           const push = (1 - d / POINTER_RADIUS) * 3;
-          ax += (dx / d) * push;
-          ay += (dy / d) * push;
+          ax += (ox / d) * push;
+          ay += (oy / d) * push;
         }
         vx[i] = (vx[i] + ax) * 0.78;
         vy[i] = (vy[i] + ay) * 0.78;
@@ -378,7 +487,12 @@ export class DotField {
         py[i] += vy[i];
       }
       seeded = true;
-      draw(t < 0.5 ? boxA : boxB);
+      draw(
+        boxA.left + (boxB.left - boxA.left) * t,
+        boxA.top + (boxB.top - boxA.top) * t,
+        boxA.size + (boxB.size - boxA.size) * t,
+        flight,
+      );
     };
 
     const onPointer = (event: PointerEvent) => {
