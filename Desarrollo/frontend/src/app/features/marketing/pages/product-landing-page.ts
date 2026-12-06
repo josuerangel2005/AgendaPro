@@ -1,28 +1,45 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import {
+  LucideArrowRight,
+  LucideBuilding2,
+  LucideCalendarCheck,
+  LucideChartColumn,
+  LucideCheck,
+  LucideLayoutDashboard,
+  LucideMessageCircle,
+  LucideX,
+} from '@lucide/angular';
 import { ThemeToggle } from '../../../shared/ui/theme-toggle';
+import { DotField } from '../components/dot-field';
 
-/** One block of the argument: a heading and either prose or the feature rows. */
-interface LandingSection {
-  readonly id: string;
-  readonly number: string;
-  readonly title: string;
-  readonly body?: string;
-  readonly soft?: string;
-  readonly features?: readonly { readonly name: string; readonly body: string }[];
-}
+/** Icon keys the template knows how to draw (Lucide directives are static selectors). */
+type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
 
 /**
  * The product's own site (the SaaS, not a clinic). It runs on a host that names no clinic
  * and speaks in the project's neutral palette —white ground, ink, no accent colour— so it
  * never borrows the brand of a tenant.
  *
- * The copy is the one the team validated: what the service is, who it is for, what it
- * includes and what changes in the business. The demonstration is a mail link because the
- * product has no public form yet; when it has one, only this anchor changes.
+ * It reads as a landing page: a hero with the product in view, then one short block per
+ * question a clinic owner asks (what it is, is it for me, what it does, what changes, what it
+ * costs to start), each a headline with scannable cards instead of paragraphs. The copy is the
+ * one the team validated, split into points. The demonstration is a mail link because the
+ * product has no public form yet; when it has one, only `demoHref` changes.
  */
 @Component({
   selector: 'app-product-landing-page',
-  imports: [ThemeToggle],
+  imports: [
+    ThemeToggle,
+    DotField,
+    LucideArrowRight,
+    LucideBuilding2,
+    LucideCalendarCheck,
+    LucideChartColumn,
+    LucideCheck,
+    LucideLayoutDashboard,
+    LucideMessageCircle,
+    LucideX,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-1 flex-col bg-background text-foreground' },
   template: `
@@ -32,9 +49,11 @@ interface LandingSection {
       >Saltar al contenido</a
     >
 
+    <app-dot-field [sectionIds]="sectionIds" />
+
     <header class="sticky top-0 z-10 border-b border-border bg-background">
       <div
-        class="mx-auto flex min-h-[72px] w-full max-w-[1200px] flex-wrap items-center justify-between gap-x-3 px-5 sm:px-6 lg:flex-nowrap"
+        class="mx-auto flex min-h-16 w-full max-w-[1200px] flex-wrap items-center justify-between gap-x-3 px-5 sm:px-6 lg:flex-nowrap"
       >
         <a
           href="#inicio"
@@ -57,212 +76,401 @@ interface LandingSection {
           <span>AgendaPro</span>
         </a>
         <nav
-          class="order-last flex w-full flex-wrap items-center gap-x-4 gap-y-1 pb-3 lg:order-none lg:w-auto lg:gap-x-6 lg:pb-0 [&_a]:inline-flex [&_a]:min-h-6 [&_a]:items-center"
+          class="order-last -mx-5 flex w-[calc(100%+2.5rem)] items-center gap-x-5 overflow-x-auto px-5 pb-3 whitespace-nowrap sm:-mx-6 sm:w-[calc(100%+3rem)] sm:px-6 lg:order-none lg:mx-0 lg:w-auto lg:gap-x-7 lg:overflow-visible lg:px-0 lg:pb-0 [&_a]:inline-flex [&_a]:min-h-6 [&_a]:items-center [&_a]:text-sm [&_a]:text-muted-foreground [&_a:hover]:text-foreground"
           aria-label="Navegación principal"
         >
-          <a href="#que-es" class="text-sm text-muted-foreground hover:text-foreground">Qué es</a>
-          <a href="#para-quien" class="text-sm text-muted-foreground hover:text-foreground"
-            >Para quién</a
-          >
-          <a href="#funciones" class="text-sm text-muted-foreground hover:text-foreground"
-            >Funciones</a
-          >
-          <a href="#impacto" class="text-sm text-muted-foreground hover:text-foreground">Impacto</a>
-          <a href="#planes" class="text-sm text-muted-foreground hover:text-foreground">Planes</a>
+          <a href="#que-es">Qué es</a>
+          <a href="#para-quien">Para quién</a>
+          <a href="#funciones">Funciones</a>
+          <a href="#impacto">Impacto</a>
+          <a href="#planes">Planes</a>
         </nav>
         <div class="flex items-center gap-1">
           <app-theme-toggle />
-          <a
-            [href]="demoHref"
-            class="inline-flex min-h-11 items-center justify-center rounded-sm border border-foreground bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-            >Pedir una demostración</a
-          >
+          <!-- On phones the hero's own button sits right below, so the header keeps one row. -->
+          <span class="hidden sm:block">
+            <a [href]="demoHref" [class]="primaryButton">Pedir una demostración</a>
+          </span>
         </div>
       </div>
     </header>
 
-    <main id="contenido" class="flex flex-1 flex-col">
-      <section
-        id="inicio"
-        aria-labelledby="hero-title"
-        class="mx-auto grid w-full max-w-[1200px] grid-cols-1 gap-8 px-5 py-13 sm:px-6 lg:grid-cols-[1.25fr_.75fr] lg:gap-0 lg:py-22"
-      >
-        <div class="lg:pr-16">
-          <p class="mb-5 text-xs font-medium tracking-[0.12em] text-muted-foreground">
-            SOFTWARE DE AGENDA PARA CLÍNICAS ODONTOLÓGICAS
-          </p>
-          <h1
-            id="hero-title"
-            class="mb-6 max-w-[760px] text-5xl leading-[1.08] font-medium tracking-tight text-balance"
-          >
-            La agenda de tu clínica deja de depender de una libreta y un teléfono ocupado
-          </h1>
-          <p class="mb-7 max-w-[660px] text-muted-foreground">
-            Tus pacientes reservan solos, con los horarios reales de cada odontólogo, y reciben el
-            recordatorio por WhatsApp. Tu equipo ve el día completo en una pantalla y deja de
-            reagendar por teléfono.
-          </p>
-          <div class="flex flex-wrap gap-3">
-            <a
-              [href]="demoHref"
-              class="inline-flex min-h-11 items-center justify-center rounded-sm border border-foreground bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-              >Pedir una demostración</a
-            >
-            <a
-              href="#funciones"
-              class="inline-flex min-h-11 items-center justify-center rounded-sm border border-foreground px-4 py-2.5 text-sm font-medium hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-              >Ver las funciones</a
-            >
-          </div>
-        </div>
+    <main id="contenido" class="relative z-[1] flex flex-1 flex-col">
+      <!-- Hero: the promise, the two actions and the product itself, above the fold. -->
+      <section id="inicio" aria-labelledby="hero-title" class="w-full">
         <div
-          class="flex flex-row justify-between gap-3 border-t border-border pt-6 lg:flex-col lg:justify-center lg:gap-7 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-12"
-          aria-label="Resumen de la agenda"
+          class="mx-auto grid w-full max-w-[1200px] grid-cols-1 items-center gap-10 px-5 pt-12 pb-10 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:pt-20 lg:pb-16"
         >
-          @for (stat of stats; track stat.value) {
-            <p class="m-0 flex-1 lg:flex-none">
-              <span class="mb-1 block text-3xl font-medium tracking-tight tabular-nums">{{
-                stat.value
-              }}</span>
-              <span class="block max-w-[245px] text-xs leading-normal text-muted-foreground">{{
-                stat.label
-              }}</span>
+          <div>
+            <p
+              class="mb-5 inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs font-medium text-muted-foreground"
+            >
+              <svg lucideCalendarCheck class="size-3.5" aria-hidden="true"></svg>
+              Software de agenda para clínicas odontológicas
             </p>
-          }
+            <h1
+              id="hero-title"
+              class="mb-5 text-4xl leading-[1.08] font-medium tracking-tight text-balance sm:text-5xl lg:text-[2.75rem] xl:text-[3.1rem]"
+            >
+              La agenda de tu clínica deja de depender de una libreta y un teléfono ocupado
+            </h1>
+            <p class="mb-8 max-w-[560px] text-lg leading-relaxed text-muted-foreground">
+              Tus pacientes reservan solos, con los horarios reales de cada odontólogo, y reciben el
+              recordatorio por WhatsApp. Tu equipo ve el día completo en una pantalla.
+            </p>
+            <div class="flex flex-wrap items-center gap-3">
+              <a [href]="demoHref" [class]="primaryButton + ' gap-2'">
+                Pedir una demostración
+                <svg lucideArrowRight class="size-4" aria-hidden="true"></svg>
+              </a>
+              <a href="#funciones" [class]="secondaryButton">Ver las funciones</a>
+            </div>
+            <p class="mt-5 text-sm text-muted-foreground">
+              Demostración de 20 minutos · Sin instalar nada · Sin compromiso
+            </p>
+          </div>
+
+          <figure class="m-0 min-w-0">
+            <div class="overflow-hidden rounded-xl border border-border bg-card">
+              <div
+                class="flex items-center gap-1.5 border-b border-border px-4 py-2.5"
+                aria-hidden="true"
+              >
+                <span class="size-2.5 rounded-full bg-border"></span>
+                <span class="size-2.5 rounded-full bg-border"></span>
+                <span class="size-2.5 rounded-full bg-border"></span>
+              </div>
+              <img
+                [src]="heroShot.src"
+                [alt]="heroShot.alt"
+                [width]="heroShot.width"
+                [height]="heroShot.height"
+                loading="lazy"
+                class="block h-auto w-full"
+              />
+            </div>
+            <figcaption class="mt-3 text-center text-sm text-muted-foreground">
+              {{ heroShot.caption }}
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="mx-auto w-full max-w-[1200px] px-5 pb-4 sm:px-6 lg:pb-6">
+          <ul
+            role="list"
+            aria-label="Resumen de la agenda"
+            class="m-0 grid list-none grid-cols-1 divide-y divide-border rounded-xl border border-border bg-background p-0 sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+          >
+            @for (stat of stats; track stat.value) {
+              <li class="px-6 py-5 text-center">
+                <span class="mb-1 block text-3xl font-medium tracking-tight tabular-nums">{{
+                  stat.value
+                }}</span>
+                <span class="block text-sm text-muted-foreground">{{ stat.label }}</span>
+              </li>
+            }
+          </ul>
         </div>
       </section>
 
-      @for (section of sections; track section.id; let last = $last) {
-        <section
-          [id]="section.id"
-          [attr.aria-labelledby]="section.id + '-title'"
-          class="mx-auto w-full max-w-[1200px] scroll-mt-40 border-t border-border px-5 py-12 sm:px-6 sm:py-16"
-        >
-          <div class="mb-8 grid grid-cols-1 items-start gap-2 md:grid-cols-[88px_1fr]">
-            <span class="text-xs text-muted-foreground tabular-nums md:pt-1.5">{{
-              section.number
-            }}</span>
-            <h2
-              [id]="section.id + '-title'"
-              class="max-w-[880px] text-4xl leading-[1.14] font-medium tracking-tight text-balance"
-            >
-              {{ section.title }}
+      <!-- 01 · What it is: three steps, the whole product in one glance. -->
+      <section id="que-es" aria-labelledby="que-es-title" [class]="sectionClass">
+        <div [class]="containerClass">
+          <div [class]="headingWrapClass">
+            <p [class]="eyebrowClass">Qué es AgendaPro</p>
+            <h2 id="que-es-title" [class]="h2Class">
+              Una agenda en línea, hecha para el día a día de la clínica
+            </h2>
+            <p [class]="leadClass">
+              Cada clínica tiene su sitio de reservas, su panel para el equipo y sus recordatorios
+              automáticos. No instala nada: entra desde el navegador.
+            </p>
+          </div>
+
+          <ol role="list" class="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
+            @for (step of steps; track step.title; let i = $index) {
+              <li class="flex flex-col gap-3 rounded-xl border border-border bg-card p-6">
+                <div class="flex items-center gap-3">
+                  <span
+                    class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-foreground text-sm font-medium text-background tabular-nums"
+                    aria-hidden="true"
+                    >{{ i + 1 }}</span
+                  >
+                  <h3 class="m-0 text-lg font-medium">{{ step.title }}</h3>
+                </div>
+                <p class="m-0 text-sm leading-relaxed text-muted-foreground">{{ step.body }}</p>
+              </li>
+            }
+          </ol>
+          <p class="mx-auto mt-6 max-w-[640px] text-center text-sm text-muted-foreground">
+            Cada clínica ve solo lo suyo, con su nombre, su logo y su color. La plataforma se
+            actualiza sola, sin que nadie tenga que bajar una versión.
+          </p>
+        </div>
+      </section>
+
+      <!-- 02 · Who it is for: a yes list and a no list, so the reader places itself fast. -->
+      <section
+        id="para-quien"
+        aria-labelledby="para-quien-title"
+        [class]="sectionClass + ' bg-card/60'"
+      >
+        <div [class]="containerClass">
+          <div [class]="headingWrapClass">
+            <p [class]="eyebrowClass">Para quién es</p>
+            <h2 id="para-quien-title" [class]="h2Class">
+              Para clínicas que coordinan citas por WhatsApp y teléfono
             </h2>
           </div>
 
-          @if (section.features) {
-            <ul class="m-0 list-none p-0 md:pl-22">
-              @for (feature of section.features; track feature.name) {
-                <li
-                  class="grid grid-cols-1 gap-1 border-t border-border py-4 last:border-b sm:grid-cols-[200px_1fr] sm:gap-8 sm:py-5"
+          <div class="grid gap-4 md:grid-cols-2">
+            <div class="rounded-xl border border-foreground bg-background p-6 sm:p-8">
+              <h3 class="mb-5 text-lg font-medium">Es para tu clínica si…</h3>
+              <ul role="list" class="m-0 flex list-none flex-col gap-4 p-0">
+                @for (item of fitsYes; track item) {
+                  <li class="flex gap-3">
+                    <svg lucideCheck class="mt-0.5 size-5 shrink-0" aria-hidden="true"></svg>
+                    <span>{{ item }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+            <div class="rounded-xl border border-border bg-background p-6 sm:p-8">
+              <h3 class="mb-5 text-lg font-medium text-muted-foreground">No está pensado para…</h3>
+              <ul role="list" class="m-0 flex list-none flex-col gap-4 p-0 text-muted-foreground">
+                @for (item of fitsNo; track item) {
+                  <li class="flex gap-3">
+                    <svg lucideX class="mt-0.5 size-5 shrink-0" aria-hidden="true"></svg>
+                    <span>{{ item }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 · Features: one card each, then the product in use. -->
+      <section id="funciones" aria-labelledby="funciones-title" [class]="sectionClass">
+        <div [class]="containerClass">
+          <div [class]="headingWrapClass">
+            <p [class]="eyebrowClass">Qué incluye</p>
+            <h2 id="funciones-title" [class]="h2Class">
+              Las funciones para organizar las citas y el trabajo diario
+            </h2>
+          </div>
+
+          <ul role="list" class="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-6">
+            @for (feature of features; track feature.name; let i = $index) {
+              <li
+                class="flex flex-col gap-3 rounded-xl border border-border bg-background p-6"
+                [class]="i < 3 ? 'lg:col-span-2' : 'lg:col-span-3'"
+              >
+                <span
+                  class="inline-flex size-10 items-center justify-center rounded-lg bg-card"
+                  aria-hidden="true"
                 >
-                  <h3 class="m-0 text-xl leading-normal font-medium">{{ feature.name }}</h3>
-                  <p class="m-0 text-sm text-muted-foreground">{{ feature.body }}</p>
-                </li>
-              }
-            </ul>
-            <div class="mt-10 grid min-w-0 gap-6 md:pl-22 lg:grid-cols-2">
-              @for (screenshot of screenshots; track screenshot.src; let first = $first) {
-                <figure class="m-0 min-w-0" [class]="first ? 'lg:col-span-2' : ''">
+                  @switch (feature.icon) {
+                    @case ('calendar') {
+                      <svg lucideCalendarCheck class="size-5"></svg>
+                    }
+                    @case ('whatsapp') {
+                      <svg lucideMessageCircle class="size-5"></svg>
+                    }
+                    @case ('agenda') {
+                      <svg lucideLayoutDashboard class="size-5"></svg>
+                    }
+                    @case ('chart') {
+                      <svg lucideChartColumn class="size-5"></svg>
+                    }
+                    @case ('building') {
+                      <svg lucideBuilding2 class="size-5"></svg>
+                    }
+                  }
+                </span>
+                <h3 class="m-0 text-lg font-medium">{{ feature.name }}</h3>
+                <p class="m-0 text-sm leading-relaxed text-muted-foreground">{{ feature.body }}</p>
+              </li>
+            }
+          </ul>
+
+          <div class="mt-12 grid min-w-0 gap-6 lg:grid-cols-[1.6fr_1fr]">
+            @for (screenshot of screenshots; track screenshot.src) {
+              <figure class="m-0 min-w-0">
+                <div class="overflow-hidden rounded-xl border border-border bg-card">
                   <img
                     [src]="screenshot.src"
                     [alt]="screenshot.alt"
                     [width]="screenshot.width"
                     [height]="screenshot.height"
                     loading="lazy"
-                    class="h-auto w-full rounded-lg border border-border"
+                    class="block aspect-[16/10] h-auto w-full object-cover object-left-top"
                   />
-                  <figcaption class="mt-2 text-sm text-muted-foreground">
-                    {{ screenshot.caption }}
-                  </figcaption>
-                </figure>
-              }
-            </div>
-          } @else {
-            <div class="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-12 md:pl-22">
-              <p class="m-0 max-w-[500px]">{{ section.body }}</p>
-              <p class="m-0 max-w-[500px] text-muted-foreground">{{ section.soft }}</p>
-            </div>
-          }
-        </section>
+                </div>
+                <figcaption class="mt-3 text-sm text-muted-foreground">
+                  {{ screenshot.caption }}
+                </figcaption>
+              </figure>
+            }
+          </div>
+        </div>
+      </section>
 
-        @if (last) {
-          <section
-            id="planes"
-            aria-labelledby="plans-title"
-            class="mx-auto w-full max-w-[1200px] scroll-mt-40 border-t border-border px-5 py-12 sm:px-6 sm:py-16"
-          >
-            <h2 id="plans-title" class="mb-3 text-4xl leading-tight font-medium tracking-tight">
-              Planes
+      <!-- 04 · Impact: today against with AgendaPro, point by point. -->
+      <section id="impacto" aria-labelledby="impacto-title" [class]="sectionClass + ' bg-card/60'">
+        <div [class]="containerClass">
+          <div [class]="headingWrapClass">
+            <p [class]="eyebrowClass">Qué cambia en el negocio</p>
+            <h2 id="impacto-title" [class]="h2Class">
+              Menos coordinación por teléfono, más claridad en cada horario
             </h2>
-            <p class="mb-8 max-w-prose text-muted-foreground">
+          </div>
+
+          <div class="grid gap-4 md:grid-cols-2">
+            <div class="rounded-xl border border-border bg-background p-6 sm:p-8">
+              <h3 class="mb-5 text-lg font-medium text-muted-foreground">Hoy</h3>
+              <ul role="list" class="m-0 flex list-none flex-col gap-4 p-0 text-muted-foreground">
+                @for (item of impactBefore; track item) {
+                  <li class="flex gap-3">
+                    <svg lucideX class="mt-0.5 size-5 shrink-0" aria-hidden="true"></svg>
+                    <span>{{ item }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+            <div class="rounded-xl border border-foreground bg-background p-6 sm:p-8">
+              <h3 class="mb-5 text-lg font-medium">Con AgendaPro</h3>
+              <ul role="list" class="m-0 flex list-none flex-col gap-4 p-0">
+                @for (item of impactAfter; track item) {
+                  <li class="flex gap-3">
+                    <svg lucideCheck class="mt-0.5 size-5 shrink-0" aria-hidden="true"></svg>
+                    <span>{{ item }}</span>
+                  </li>
+                }
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Plans: same features for everyone, chosen by team size; no prices on the page. -->
+      <section id="planes" aria-labelledby="plans-title" [class]="sectionClass">
+        <div [class]="containerClass">
+          <div [class]="headingWrapClass">
+            <p [class]="eyebrowClass">Elige tu plan</p>
+            <h2 id="plans-title" [class]="h2Class">Planes</h2>
+            <p [class]="leadClass">
               Las mismas funciones para todos los equipos. Elige según cuántos odontólogos atienden.
             </p>
-            <ul role="list" class="m-0 grid list-none gap-4 p-0 lg:grid-cols-3">
-              @for (plan of plans; track plan.name) {
-                <li class="flex min-w-0 flex-col gap-4 rounded-xl border border-border p-5 sm:p-6">
-                  <div>
-                    <h3 class="mb-1 text-2xl font-medium tracking-tight">{{ plan.name }}</h3>
-                    <p class="text-sm text-muted-foreground">{{ plan.size }}</p>
-                  </div>
-                  <p class="flex-1 border-t border-border pt-4 text-sm leading-relaxed">
-                    Sitio de reservas con nombre, logo, colores y dominio propio; panel del equipo y
-                    agenda sin cruces; confirmaciones y recordatorios por WhatsApp desde el número
-                    de la clínica; verificación del teléfono del paciente, reportes PDF y perfiles
-                    públicos del equipo.
-                  </p>
-                  <a
-                    [href]="plan.demoHref"
-                    class="inline-flex min-h-11 items-center justify-center self-start rounded-sm border border-foreground px-4 py-2.5 text-sm font-medium hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                    >Solicitar demostración</a
-                  >
-                </li>
-              }
-            </ul>
-            <p class="mt-5 max-w-prose text-sm text-muted-foreground">
-              Meta cobra los mensajes de WhatsApp directamente a la cuenta de WhatsApp Business de
-              la clínica.
-            </p>
-          </section>
+          </div>
 
-          <section
-            id="demostracion"
-            aria-labelledby="demo-title"
-            class="mx-auto w-full max-w-[1200px] px-5 sm:px-6"
-          >
-            <div class="my-12 rounded-xl bg-foreground p-8 text-background sm:p-14">
-              <h2
-                id="demo-title"
-                class="mb-4 max-w-[700px] text-4xl leading-[1.14] font-medium tracking-tight text-background"
+          <ul role="list" class="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
+            @for (plan of plans; track plan.name) {
+              <li
+                class="flex min-w-0 flex-col gap-5 rounded-xl border border-border bg-background p-6 sm:p-8"
               >
-                Veámoslo con los horarios de tu clínica
-              </h2>
-              <p class="mb-6 max-w-[620px] text-background/70">
-                Una demostración de 20 minutos con los procedimientos y los odontólogos de tu sede.
-                Sin instalar nada y sin compromiso.
-              </p>
-              <a
-                [href]="demoHref"
-                class="inline-flex min-h-11 items-center justify-center rounded-sm border border-background bg-background px-4 py-2.5 text-sm font-medium text-foreground hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background focus-visible:ring-offset-2 focus-visible:ring-offset-foreground"
-                >Pedir una demostración</a
-              >
+                <div>
+                  <h3 class="mb-1 text-2xl font-medium tracking-tight">{{ plan.name }}</h3>
+                  <p class="m-0 text-sm text-muted-foreground">{{ plan.size }}</p>
+                </div>
+                <p class="m-0 flex-1 border-t border-border pt-5 text-sm leading-relaxed">
+                  Sitio de reservas y todas las funciones incluidas.
+                </p>
+                <a [href]="plan.demoHref" [class]="secondaryButton + ' w-full'"
+                  >Solicitar demostración</a
+                >
+              </li>
+            }
+          </ul>
+
+          <div class="mt-6 rounded-xl bg-card p-6 sm:p-8">
+            <h3 class="mb-5 text-base font-medium">Todos los planes incluyen</h3>
+            <div class="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+              @for (item of included; track item) {
+                <p class="m-0 flex gap-2.5">
+                  <svg lucideCheck class="mt-0.5 size-4 shrink-0" aria-hidden="true"></svg>
+                  <span>{{ item }}</span>
+                </p>
+              }
             </div>
-          </section>
-        }
-      }
+          </div>
+          <p class="mt-4 text-center text-sm text-muted-foreground">
+            Meta cobra los mensajes de WhatsApp directamente a la cuenta de WhatsApp Business de la
+            clínica.
+          </p>
+        </div>
+      </section>
+
+      <!-- Closing call to action: the only dark band on the page. -->
+      <section
+        id="demostracion"
+        aria-labelledby="demo-title"
+        class="mx-auto w-full max-w-[1200px] px-5 pb-16 sm:px-6 sm:pb-24"
+      >
+        <div
+          class="flex flex-col items-start gap-8 rounded-2xl bg-foreground p-8 text-background sm:p-14 lg:flex-row lg:items-center lg:justify-between"
+        >
+          <div>
+            <h2
+              id="demo-title"
+              class="mb-4 max-w-[640px] text-3xl leading-[1.14] font-medium tracking-tight text-background sm:text-4xl"
+            >
+              Veámoslo con los horarios de tu clínica
+            </h2>
+            <p class="m-0 max-w-[560px] text-background/70">
+              Una demostración de 20 minutos con los procedimientos y los odontólogos de tu sede.
+              Sin instalar nada y sin compromiso.
+            </p>
+          </div>
+          <a
+            [href]="demoHref"
+            class="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-sm border border-background bg-background px-6 py-3 text-sm font-medium text-foreground hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background focus-visible:ring-offset-2 focus-visible:ring-offset-foreground"
+          >
+            Pedir una demostración
+            <svg lucideArrowRight class="size-4" aria-hidden="true"></svg>
+          </a>
+        </div>
+      </section>
     </main>
 
-    <footer
-      class="mx-auto flex w-full max-w-[1200px] flex-col gap-1 border-t border-border px-5 py-5 text-xs text-muted-foreground sm:flex-row sm:justify-between sm:gap-6 sm:px-6"
-    >
-      <p class="m-0">AgendaPro · software de agenda para clínicas odontológicas</p>
-      <p class="m-0">Datos de ejemplo ficticios</p>
+    <footer class="relative z-[1] border-t border-border bg-background">
+      <div
+        class="mx-auto flex w-full max-w-[1200px] flex-col gap-2 px-5 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6"
+      >
+        <p class="m-0">AgendaPro · software de agenda para clínicas odontológicas</p>
+        <p class="m-0">Datos de ejemplo ficticios</p>
+      </div>
     </footer>
   `,
 })
 export class ProductLandingPage {
   /** No public form yet: the demonstration is a mail to the product's own address. */
+  /** Sections the dot field follows, in page order: the hero, then one figure each. */
+  protected readonly sectionIds = [
+    'inicio',
+    'que-es',
+    'para-quien',
+    'funciones',
+    'impacto',
+    'planes',
+    'demostracion',
+  ];
+
   protected readonly demoHref = 'mailto:hola@agendapro.co?subject=Demostraci%C3%B3n%20AgendaPro';
+
+  // Shared class lists, so every section and button keeps the same rhythm.
+  private readonly buttonBase =
+    'inline-flex min-h-11 items-center justify-center rounded-sm border px-5 py-2.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+  protected readonly primaryButton = `${this.buttonBase} border-foreground bg-primary text-primary-foreground hover:opacity-85`;
+  protected readonly secondaryButton = `${this.buttonBase} border-border hover:border-foreground`;
+  protected readonly sectionClass = 'w-full scroll-mt-28 py-16 sm:py-24 lg:scroll-mt-16';
+  protected readonly containerClass = 'mx-auto w-full max-w-[1200px] px-5 sm:px-6';
+  protected readonly headingWrapClass = 'mx-auto mb-10 max-w-[760px] text-center sm:mb-12';
+  protected readonly eyebrowClass =
+    'mb-3 text-xs font-medium tracking-[0.12em] text-muted-foreground uppercase';
+  protected readonly h2Class =
+    'm-0 text-3xl leading-[1.14] font-medium tracking-tight text-balance sm:text-4xl';
+  protected readonly leadClass = 'mx-auto mt-4 mb-0 max-w-[620px] text-muted-foreground';
 
   protected readonly plans = [
     { name: 'Consultorio', size: '1 odontólogo' },
@@ -273,13 +481,30 @@ export class ProductLandingPage {
     demoHref: this.demoHref + encodeURIComponent(' — ' + plan.name),
   }));
 
+  protected readonly included = [
+    'Sitio de reservas con nombre, logo, colores y dominio propio',
+    'Panel del equipo y agenda sin cruces',
+    'Confirmaciones y recordatorios por WhatsApp desde el número de la clínica',
+    'Verificación del teléfono del paciente',
+    'Reportes en PDF',
+    'Perfiles públicos del equipo',
+  ];
+
+  protected readonly heroShot = {
+    src: '/marketing/booking-site.webp',
+    alt: 'Inicio del sitio de reservas con acceso para agendar una cita',
+    caption: 'Un sitio de reservas con la identidad de tu consultorio.',
+    width: 1280,
+    height: 800,
+  };
+
   protected readonly screenshots = [
     {
-      src: '/marketing/booking-site.webp',
-      alt: 'Inicio del sitio de reservas con acceso para agendar una cita',
-      caption: 'Un sitio de reservas con la identidad de tu consultorio.',
+      src: '/marketing/staff-agenda.webp',
+      alt: 'Agenda del equipo con el calendario de citas del día',
+      caption: 'El equipo consulta las citas desde su panel.',
       width: 1280,
-      height: 800,
+      height: 739,
     },
     {
       src: '/marketing/appointment-slots.webp',
@@ -287,13 +512,6 @@ export class ProductLandingPage {
       caption: 'Cada paciente elige un horario disponible.',
       width: 1280,
       height: 1400,
-    },
-    {
-      src: '/marketing/staff-agenda.webp',
-      alt: 'Agenda del equipo con el calendario de citas del día',
-      caption: 'El equipo consulta las citas desde su panel.',
-      width: 1280,
-      height: 739,
     },
   ];
 
@@ -303,54 +521,74 @@ export class ProductLandingPage {
     { value: '24/7', label: 'el sitio reserva aunque la clínica esté cerrada' },
   ];
 
-  protected readonly sections: readonly LandingSection[] = [
+  protected readonly steps = [
     {
-      id: 'que-es',
-      number: '01 · Qué es AgendaPro',
-      title: 'Una agenda en línea, hecha para el día a día de la clínica',
-      body: 'Un servicio en la nube que le da a cada clínica su propio sitio de reservas, su panel para el equipo y sus recordatorios automáticos. La clínica no instala nada ni compra servidores: entra desde el navegador.',
-      soft: 'Cada clínica ve solo lo suyo, con su nombre, su logo y su color. Detrás, una sola plataforma que se actualiza sin que nadie tenga que bajar una versión.',
+      title: 'El paciente reserva',
+      body: 'Elige procedimiento, odontólogo y hora en el sitio de la clínica, sin llamar y sin crear cuenta.',
     },
     {
-      id: 'para-quien',
-      number: '02 · Para quién es',
-      title: 'Para clínicas que coordinan citas por WhatsApp y teléfono',
-      body: 'Clínicas odontológicas de una a tres sedes que hoy agendan por WhatsApp y por teléfono, y que pierden citas porque dos personas contestan a la vez la misma hora.',
-      soft: 'No está pensado para hospitales ni para consultorios que solo atienden por orden de llegada. Tampoco para quien no quiere que el paciente reserve sin hablar con alguien: ese filtro se puede cerrar, pero el producto está hecho para lo contrario.',
+      title: 'WhatsApp le recuerda',
+      body: 'Recibe el recordatorio el día anterior y el mismo día, con un enlace para confirmar o cambiar la cita.',
     },
     {
-      id: 'funciones',
-      number: '03 · Qué incluye',
-      title: 'Las funciones para organizar las citas y el trabajo diario',
-      features: [
-        {
-          name: 'Reserva pública',
-          body: 'El paciente elige procedimiento, odontólogo y hora en el sitio de la clínica, sin crear cuenta.',
-        },
-        {
-          name: 'Recordatorios por WhatsApp',
-          body: 'Sale el mensaje el día anterior y el mismo día, con el enlace para confirmar o cambiar la cita.',
-        },
-        {
-          name: 'Agenda por odontólogo',
-          body: 'Turnos, descansos y bloqueos por fecha. El sistema no ofrece una hora que ya está ocupada.',
-        },
-        {
-          name: 'Reportes de ocupación',
-          body: 'Cuántas citas hubo, cuántas se cumplieron y cuáles canceló el paciente.',
-        },
-        {
-          name: 'Varias clínicas',
-          body: 'Una misma cuenta administra las sedes que tenga, cada una con su identidad y sus horarios.',
-        },
-      ],
+      title: 'Tu equipo ve el día',
+      body: 'Las citas de todos los odontólogos en una sola pantalla, sin cruces de horario.',
+    },
+  ];
+
+  protected readonly fitsYes = [
+    'Es una clínica odontológica de una a tres sedes.',
+    'Hoy agenda por WhatsApp y por teléfono.',
+    'Pierde citas porque dos personas contestan a la vez y dan la misma hora.',
+  ];
+
+  protected readonly fitsNo = [
+    'Hospitales.',
+    'Consultorios que solo atienden por orden de llegada.',
+    'Quien prefiere que el paciente siempre hable con alguien antes de reservar.',
+  ];
+
+  protected readonly features: readonly {
+    readonly name: string;
+    readonly body: string;
+    readonly icon: LandingIcon;
+  }[] = [
+    {
+      name: 'Reserva pública',
+      body: 'El paciente elige procedimiento, odontólogo y hora en el sitio de la clínica, sin crear cuenta.',
+      icon: 'calendar',
     },
     {
-      id: 'impacto',
-      number: '04 · Qué cambia en el negocio',
-      title: 'Menos coordinación por teléfono, más claridad en cada horario',
-      body: 'El teléfono deja de ser la única entrada: las citas entran mientras la auxiliar atiende en recepción. Menos llamadas, menos reagendamientos y menos huecos en la agenda del odontólogo.',
-      soft: 'Y el paciente que no puede asistir tiene cómo avisar sin llamar, así que la hora se libera para otro en vez de perderse.',
+      name: 'Recordatorios por WhatsApp',
+      body: 'Sale el mensaje el día anterior y el mismo día, con el enlace para confirmar o cambiar la cita.',
+      icon: 'whatsapp',
     },
+    {
+      name: 'Agenda por odontólogo',
+      body: 'Turnos, descansos y bloqueos por fecha. El sistema no ofrece una hora que ya está ocupada.',
+      icon: 'agenda',
+    },
+    {
+      name: 'Reportes de ocupación',
+      body: 'Cuántas citas hubo, cuántas se cumplieron y cuáles canceló el paciente.',
+      icon: 'chart',
+    },
+    {
+      name: 'Varias clínicas',
+      body: 'Una misma cuenta administra las sedes que tenga, cada una con su identidad y sus horarios.',
+      icon: 'building',
+    },
+  ];
+
+  protected readonly impactBefore = [
+    'El teléfono es la única entrada y las citas esperan a que alguien conteste.',
+    'Se reagenda por llamada y quedan huecos en la agenda del odontólogo.',
+    'El paciente que no puede asistir no avisa y la hora se pierde.',
+  ];
+
+  protected readonly impactAfter = [
+    'Las citas entran solas mientras la auxiliar atiende en recepción.',
+    'Menos llamadas, menos reagendamientos y menos huecos en la agenda.',
+    'El paciente avisa desde su enlace y la hora se libera para otro.',
   ];
 }
