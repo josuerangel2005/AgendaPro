@@ -80,7 +80,7 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
         @if (created(); as appointment) {
           <div class="flex flex-col gap-6">
             <div class="card flex flex-col items-center gap-6 text-center">
-              <span class="flex size-16 items-center justify-center rounded-xl bg-success/15 text-success dark:bg-success/20" aria-hidden="true">
+              <span class="flex size-16 items-center justify-center rounded-xl bg-success/15 text-success" aria-hidden="true">
                 <svg lucideCircleCheck class="size-8"></svg>
               </span>
               <div class="flex flex-col gap-2">
@@ -91,7 +91,7 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
               </div>
             </div>
             <dl appAppointmentSummary [appointment]="appointment" class="w-full text-left"></dl>
-            <div class="flex w-full items-start gap-3 rounded-xl border border-success/30 bg-success/10 p-6 text-left dark:bg-success/20">
+            <div class="flex w-full items-start gap-3 rounded-xl border border-success/30 bg-success/10 p-6 text-left">
               <svg lucideMessageCircle class="mt-0.5 size-5 shrink-0 text-whatsapp" aria-hidden="true"></svg>
               <p class="text-base leading-relaxed text-pretty">
                 Apenas agendes te enviamos una confirmación por WhatsApp al
@@ -164,7 +164,7 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
                      screen names it here instead of waiting for the summary on step 3. -->
                 <div
                   id="booking-eleccion"
-                  class="flex flex-col gap-1 rounded-md border border-border bg-muted px-4 py-3 dark:bg-secondary"
+                  class="flex flex-col gap-1 rounded-md border border-border bg-muted px-4 py-3"
                 >
                   <p class="text-sm font-medium text-foreground">Tu cita</p>
                   <p class="text-sm text-pretty text-muted-foreground">{{ selectionLine() }}</p>
@@ -190,7 +190,7 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
             @case (3) {
               <div class="flex flex-col gap-6">
                 <dl appAppointmentSummary [appointment]="draft()"></dl>
-                <p class="flex items-start gap-3 rounded-xl border border-success/30 bg-success/10 p-6 text-base leading-relaxed text-pretty dark:bg-success/20">
+                <p class="flex items-start gap-3 rounded-xl border border-success/30 bg-success/10 p-6 text-base leading-relaxed text-pretty">
                   <svg lucideMessageCircle class="mt-0.5 size-5 shrink-0 text-whatsapp" aria-hidden="true"></svg>
                   <span>
                     Al agendar te enviamos una confirmación por WhatsApp y, además, un recordatorio
@@ -228,7 +228,7 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
                   } @else {
                     <div
                       role="status"
-                      class="flex items-start gap-3 rounded-xl border border-success/30 bg-success/10 p-6 leading-relaxed dark:bg-success/20"
+                      class="flex items-start gap-3 rounded-xl border border-success/30 bg-success/10 p-6 leading-relaxed"
                     >
                       <svg lucideCircleCheck class="mt-0.5 size-5 shrink-0 text-success" aria-hidden="true"></svg>
                       <div class="flex flex-col gap-1">

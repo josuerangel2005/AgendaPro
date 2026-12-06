@@ -10,6 +10,7 @@ import {
   mapProcedure,
   mapPublicAppointment,
   mapRole,
+  mapRoles,
   mapStaffAppointment,
 } from '../api/adapters';
 import { ApiError } from '../api/api-error';
@@ -25,6 +26,7 @@ import {
   Dentist,
   DentistProfile,
   NewAppointmentInput,
+  Permission,
   Procedure,
   RescheduleAppointmentResult,
   Role,
@@ -218,11 +220,11 @@ export class AppStore {
   async loadStaffPhoto(): Promise<void> {
     const session = this.sessionState();
     if (!session || this.staffPhotoRequested) return;
-    if (session.role !== 'Auxiliar administrativa' && session.role !== 'Odontóloga') return;
+    if (session.roles.includes('Plataforma')) return;
     this.staffPhotoRequested = true;
     try {
       // Both calls publish the photo on the same signal the avatar reads.
-      if (session.role === 'Odontóloga') await this.dentistProfile();
+      if (session.roles.includes('Odontóloga')) await this.dentistProfile();
       else await this.assistantProfile();
     } catch {
       // The initials stand in; the next session tries again.
@@ -243,9 +245,14 @@ export class AppStore {
     }
     this.api.setToken(response.token);
     await this.ensureCatalogs().catch(() => undefined);
+    const roles = mapRoles(
+      response.user.roles && response.user.roles.length > 0
+        ? response.user.roles
+        : [response.user.role],
+    );
     // Only the staff endpoint links a dentist record to its user account.
     const dentistId =
-      response.user.role === 'ODONTOLOGO'
+      roles.includes('Odontóloga')
         ? await this.dentistIdFor(response.user.id).catch((error: unknown) => {
             if (error instanceof ApiError && error.status === 403 && error.code === PASSWORD_CHANGE_REQUIRED) {
               return undefined;
@@ -256,9 +263,9 @@ export class AppStore {
     const session: Session = {
       email: response.user.email,
       name: response.user.name,
-      // S8: the platform administrator belongs to no clinic, so `mapRole` (which maps the
-      // two clinic roles) is not the place for it.
-      role: platformRoleOf(response.user.role),
+      role: roles[0] ?? platformRoleOf(response.user.role),
+      roles,
+      permissions: (response.user.permissions ?? []) as Permission[],
       userId: String(response.user.id),
       dentistId: dentistId == null ? undefined : String(dentistId),
       token: response.token,
@@ -269,7 +276,7 @@ export class AppStore {
 
   async restoreDentistAfterPasswordChange(): Promise<void> {
     const session = this.sessionState();
-    if (session?.role !== 'Odontóloga' || session.dentistId) return;
+    if (!session?.roles.includes('Odontóloga') || session.dentistId) return;
     const dentistId = await this.dentistIdFor(Number(session.userId));
     if (dentistId === undefined || this.sessionState() !== session) return;
     this.saveSession({ ...session, dentistId: String(dentistId) });
@@ -487,7 +494,12 @@ export class AppStore {
       const saved = this.storage?.getItem(this.sessionKey);
       if (!saved) return null;
       const session = JSON.parse(saved) as Session;
-      return session.token ? session : null;
+      if (!session.token || !Array.isArray(session.roles) || !Array.isArray(session.permissions)) {
+        // A session written before the multi-role model has no permissions: force a login.
+        this.writeStorage(() => this.storage?.removeItem(this.sessionKey));
+        return null;
+      }
+      return session;
     } catch {
       return null;
     }
@@ -530,7 +542,7 @@ export class AppStore {
  * roles of a clinic (adapters.ts); the platform administrator (S8) is added here.
  */
 function platformRoleOf(role: ApiRole): Role {
-  return role === 'PLATAFORMA' ? 'Plataforma' : mapRole(role);
+  return mapRole(role);
 }
 
 function toApiStatus(status: AppointmentStatus): string {

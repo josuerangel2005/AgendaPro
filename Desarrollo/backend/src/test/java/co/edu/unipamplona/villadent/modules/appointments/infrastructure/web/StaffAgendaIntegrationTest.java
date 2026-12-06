@@ -607,7 +607,7 @@ class StaffAgendaIntegrationTest {
     }
 
     @Test
-    @DisplayName("staff status: a dentist changes only their own appointments")
+    @DisplayName("staff status: a dentist cannot change an appointment status")
     void dentistChangesOnlyTheirOwnStatus() throws Exception {
         LocalDate date = nextWorkingDay();
         User dentistUser = user(Role.ODONTOLOGO);
@@ -631,8 +631,7 @@ class StaffAgendaIntegrationTest {
                         .content("""
                                 {"status":"CONFIRMADA"}
                                 """))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("CONFIRMADA"));
+                .andExpect(status().isForbidden());
 
         mockMvc.perform(patch("/api/v1/appointments/{id}/status", otherId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
@@ -644,7 +643,7 @@ class StaffAgendaIntegrationTest {
     }
 
     @Test
-    @DisplayName("staff reschedule: a dentist reschedules only their own appointments")
+    @DisplayName("staff reschedule: a dentist cannot reschedule an appointment")
     void dentistReschedulesOnlyTheirOwnAppointments() throws Exception {
         LocalDate date = nextWorkingDay();
         User dentistUser = user(Role.ODONTOLOGO);
@@ -668,8 +667,7 @@ class StaffAgendaIntegrationTest {
                         .content("""
                                 {"date":"%s","time":"11:00"}
                                 """.formatted(date)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.time").value("11:00"));
+                .andExpect(status().isForbidden());
 
         mockMvc.perform(patch("/api/v1/appointments/{id}/reschedule", otherId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)

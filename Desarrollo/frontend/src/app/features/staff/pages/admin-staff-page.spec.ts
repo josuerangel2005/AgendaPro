@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { ApiError } from '../../../core/api/api-error';
 import { settle, text } from '../../../shared/testing/dom';
+import { ASSISTANT_SESSION } from '../../../shared/testing/session';
+import { createFakeStore, provideFakeStore } from '../../../shared/testing/fake-store';
 import { StaffAdminApi, StaffMember } from '../data/staff-admin-api';
 import { AdminStaffPage } from './admin-staff-page';
 
@@ -26,24 +28,38 @@ const VERIFIED: StaffMember = {
   emailVerified: true,
 };
 
+function manyMembers(count = 12): StaffMember[] {
+  return Array.from({ length: count }, (_, index) => ({
+    ...VERIFIED,
+    id: 100 + index,
+    name: `Persona ${index + 1}`,
+    email: `persona${index + 1}@villadent.test`,
+    dentistId: 100 + index,
+  }));
+}
+
 class FakeStaffAdminApi {
   members: StaffMember[] = [];
   createError: unknown = null;
   updateError: unknown = null;
   resendError: unknown = null;
+  createPayload: unknown = null;
+  updatePayload: unknown = null;
   readonly list = vi.fn(async (): Promise<StaffMember[]> => this.members);
   readonly resendVerification = vi.fn(async (_id: number): Promise<void> => {
     if (this.resendError) throw this.resendError;
   });
 
-  async create(): Promise<StaffMember> {
+  async create(payload: unknown): Promise<StaffMember> {
+    this.createPayload = payload;
     if (this.createError) throw this.createError;
     return this.members[0];
   }
 
-  async update(): Promise<StaffMember> {
+  async update(_id: number, payload: unknown): Promise<StaffMember> {
+    this.updatePayload = payload;
     if (this.updateError) throw this.updateError;
-    throw new Error('update is not expected in this test');
+    return this.members[0];
   }
 
   async setActive(): Promise<StaffMember> {
@@ -57,7 +73,10 @@ describe('AdminStaffPage', () => {
   beforeEach(() => {
     api = new FakeStaffAdminApi();
     TestBed.configureTestingModule({
-      providers: [{ provide: StaffAdminApi, useValue: api }],
+      providers: [
+        { provide: StaffAdminApi, useValue: api },
+        provideFakeStore(createFakeStore({ session: ASSISTANT_SESSION })),
+      ],
     });
   });
 
@@ -70,7 +89,7 @@ describe('AdminStaffPage', () => {
 
     expect(element.querySelector('[data-testid="staff-specialty"]')).toBeNull();
 
-    fixture.componentInstance.setRole('ODONTOLOGO');
+    fixture.componentInstance.setRoles(['ODONTOLOGO']);
     fixture.detectChanges();
 
     expect(element.querySelector('[data-testid="staff-specialty"]')).not.toBeNull();
@@ -243,5 +262,126 @@ describe('AdminStaffPage', () => {
 
     expect(text(element)).toContain('El correo de este usuario ya está verificado.');
     expect(text(element)).not.toContain('Reenviamos la verificación');
+  });
+
+  it('CP-RF13-08: creates an administrator who also attends patients', async () => {
+    api.members = [{ ...PENDING, role: 'ADMIN', roles: ['ADMIN'] }];
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.componentInstance.openCreate();
+    fixture.componentInstance.name.set('Dueña');
+    fixture.componentInstance.email.set('duena@villadent.test');
+    fixture.componentInstance.password.set('clave-segura');
+    fixture.componentInstance.setRoles(['ADMIN', 'ODONTOLOGO']);
+    fixture.componentInstance.specialty.set('Ortodoncia');
+    fixture.detectChanges();
+
+    await fixture.componentInstance.submit();
+
+    expect(api.createPayload).toMatchObject({
+      roles: ['ADMIN', 'ODONTOLOGO'],
+      specialty: 'Ortodoncia',
+    });
+  });
+
+  it('CP-RF13-08: changes the roles from the edit form', async () => {
+    const member: StaffMember = {
+      ...PENDING,
+      role: 'AUXILIAR',
+      roles: ['AUXILIAR'],
+    };
+    api.members = [member];
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.componentInstance.startEdit(member);
+    fixture.componentInstance.setRoles(['ADMIN']);
+    fixture.detectChanges();
+
+    await fixture.componentInstance.submit();
+
+    expect(api.updatePayload).toMatchObject({ roles: ['ADMIN'] });
+  });
+
+  it('CP-RF13-08: editing only the identity keeps AUXILIAR and ADMIN together', async () => {
+    const member: StaffMember = {
+      ...PENDING,
+      role: 'AUXILIAR',
+      roles: ['AUXILIAR', 'ADMIN'],
+    };
+    api.members = [member];
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.componentInstance.startEdit(member);
+    fixture.componentInstance.name.set('Marta Gómez Actualizada');
+    fixture.detectChanges();
+
+    await fixture.componentInstance.submit();
+
+    expect(api.updatePayload).toMatchObject({
+      name: 'Marta Gómez Actualizada',
+      roles: ['AUXILIAR', 'ADMIN'],
+    });
+  });
+
+  it('paginates the team in pages of ten', async () => {
+    api.members = manyMembers();
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    const rows = () =>
+      Array.from(element.querySelectorAll<HTMLTableRowElement>('table tbody tr'));
+    expect(rows()).toHaveLength(10);
+    expect(text(element)).toContain('Mostrando 1 a 10 de 12');
+    expect(text(element)).toContain('Página 1 de 2');
+
+    const next = Array.from(element.querySelectorAll('button')).find(button =>
+      text(button).includes('Siguiente'),
+    ) as HTMLButtonElement;
+    next.click();
+    await settle();
+    fixture.detectChanges();
+
+    expect(rows()).toHaveLength(2);
+    expect(text(element)).toContain('Mostrando 11 a 12 de 12');
+    expect(text(element)).toContain('Página 2 de 2');
+    expect(next.disabled).toBe(true);
+
+    const previous = Array.from(element.querySelectorAll('button')).find(button =>
+      text(button).includes('Anterior'),
+    ) as HTMLButtonElement;
+    previous.click();
+    await settle();
+    fixture.detectChanges();
+
+    expect(rows()).toHaveLength(10);
+    expect(text(element)).toContain('Mostrando 1 a 10 de 12');
+  });
+
+  it('clears the deactivation confirmation when the page changes', async () => {
+    api.members = manyMembers();
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    const deactivate = Array.from(element.querySelectorAll('button')).find(
+      button => text(button) === 'Desactivar',
+    ) as HTMLButtonElement;
+    deactivate.click();
+    await settle();
+    fixture.detectChanges();
+
+    expect(element.querySelector('[role="alertdialog"]')).not.toBeNull();
+
+    const next = Array.from(element.querySelectorAll('button')).find(button =>
+      text(button).includes('Siguiente'),
+    ) as HTMLButtonElement;
+    next.click();
+    await settle();
+    fixture.detectChanges();
+
+    expect(element.querySelector('[role="alertdialog"]')).toBeNull();
   });
 });

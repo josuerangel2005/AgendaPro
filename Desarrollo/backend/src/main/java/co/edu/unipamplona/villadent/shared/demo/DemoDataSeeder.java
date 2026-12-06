@@ -23,8 +23,11 @@ import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.ListUsers
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.RegisterUserUseCase;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.RegisterUserUseCase.RegisterUserCommand;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.UserSummary;
+import co.edu.unipamplona.villadent.modules.users.domain.ports.drivens.UserRepository;
+import java.time.Instant;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -64,6 +67,7 @@ public class DemoDataSeeder implements ApplicationRunner {
             new DemoProcedure("Instalación de brackets", 90));
 
     private final RegisterUserUseCase registerUser;
+    private final UserRepository userRepository;
     private final ListUsersUseCase listUsers;
     private final RegisterAssistantUseCase registerAssistant;
     private final RegisterDentistUseCase registerDentist;
@@ -78,6 +82,7 @@ public class DemoDataSeeder implements ApplicationRunner {
 
     public DemoDataSeeder(
             RegisterUserUseCase registerUser,
+            UserRepository userRepository,
             ListUsersUseCase listUsers,
             RegisterAssistantUseCase registerAssistant,
             RegisterDentistUseCase registerDentist,
@@ -90,6 +95,7 @@ public class DemoDataSeeder implements ApplicationRunner {
             DemoClinicSelector selector,
             TransactionTemplate transactions) {
         this.registerUser = registerUser;
+        this.userRepository = userRepository;
         this.listUsers = listUsers;
         this.registerAssistant = registerAssistant;
         this.registerDentist = registerDentist;
@@ -116,10 +122,14 @@ public class DemoDataSeeder implements ApplicationRunner {
      * shifts it does not attend are skipped instead of failing the whole startup.
      */
     private void seed(ClinicSchedule clinicSchedule) {
-        UserSummary auxiliar = ensureUser("Ana María Rueda", "ana@villadent.co", Role.AUXILIAR);
+        UserSummary auxiliar = ensureUser(
+                "Ana María Rueda", "ana@villadent.co", Set.of(Role.AUXILIAR, Role.ADMIN));
         ensureAssistantProfile(auxiliar);
+        UserSummary reception = ensureUser(
+                "Recepción Villadent", "recepcion@villadent.co", Set.of(Role.AUXILIAR));
+        ensureAssistantProfile(reception);
         UserSummary dentistUser = ensureUser(
-                "Laura Villamizar", "laura@villadent.co", Role.ODONTOLOGO);
+                "Laura Villamizar", "laura@villadent.co", Set.of(Role.ODONTOLOGO));
 
         DentistResult laura = ensureDentist(
                 "Laura", "Villamizar", "Odontología general", dentistUser.id());
@@ -136,12 +146,20 @@ public class DemoDataSeeder implements ApplicationRunner {
         LOG.info("Demo data ready (auxiliar: {})", auxiliar.email());
     }
 
-    private UserSummary ensureUser(String name, String email, Role role) {
-        return listUsers.list().stream()
-                .filter(user -> user.email().equals(email))
+    private UserSummary ensureUser(String name, String email, Set<Role> roles) {
+        UserSummary user = listUsers.list().stream()
+                .filter(existing -> existing.email().equals(email))
                 .findFirst()
                 .orElseGet(() -> registerUser.register(
-                        new RegisterUserCommand(name, email, DEMO_PASSWORD, role)));
+                        new RegisterUserCommand(name, email, DEMO_PASSWORD, roles)));
+        if (user.emailVerified()) {
+            return user;
+        }
+        // Demo accounts must be usable without opening a mailbox: they are born verified.
+        var verified = userRepository.save(
+                userRepository.findById(user.id()).orElseThrow().markEmailVerified(Instant.now()));
+        return new UserSummary(verified.id(), verified.name(), verified.email(), verified.roles(),
+                verified.isActive(), verified.isEmailVerified());
     }
 
     /**

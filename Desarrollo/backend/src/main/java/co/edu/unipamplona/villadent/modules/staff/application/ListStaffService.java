@@ -30,8 +30,8 @@ public class ListStaffService implements ListStaffUseCase {
                 .collect(Collectors.toMap(DentistResult::userId, Function.identity(), (first, second) -> first));
         return listUsers.list().stream()
                 .map(user -> {
-                    DentistResult dentist = user.role() == Role.ODONTOLOGO ? dentistsByUser.get(user.id()) : null;
-                    return new StaffSummary(user.id(), user.name(), user.email(), user.role(), user.active(),
+                    DentistResult dentist = user.roles().contains(Role.ODONTOLOGO) ? dentistsByUser.get(user.id()) : null;
+                    return new StaffSummary(user.id(), user.name(), user.email(), user.roles(), user.active(),
                             dentist == null ? null : dentist.id(),
                             dentist == null ? null : dentist.specialty(), user.emailVerified());
                 })

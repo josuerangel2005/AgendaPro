@@ -387,7 +387,11 @@ describe('DayAgenda', () => {
     it('renders only the hours with an appointment, in order', () => {
       render({ compact: true });
       // 08:30 and 14:00 in d1, 10:00 in d3: three active hours, and no break row.
-      expect(rows()).toEqual(['8:00 AM', '10:00 AM', '2:00 PM']);
+      expect(rows()).toEqual([
+        '8:30 AM - 9:00 AM',
+        '10:00 AM - 10:30 AM',
+        '2:00 PM - 3:00 PM',
+      ]);
     });
 
     it('keeps one cell per dentist in every row, empty when that dentist has nothing', () => {
@@ -415,7 +419,8 @@ describe('DayAgenda', () => {
       expect(cards).toHaveLength(1);
       expect(cards[0].className).not.toContain('absolute');
       expect(cards[0].style.top).toBe('');
-      expect(text(cards[0])).toContain('Exodoncia · 2:00 PM-3:00 PM');
+      expect(text(cards[0])).toContain('Exodoncia');
+      expect(text(cards[0])).not.toContain('2:00 PM');
     });
 
     it('opens compact by default, with only the hours somebody works', () => {
@@ -439,7 +444,11 @@ describe('DayAgenda', () => {
     it('draws no divider in the compact table', () => {
       render({ compact: true });
       expect(el.querySelector('[data-testid="divisor"]')).toBeNull();
-      expect(rows()).toEqual(['8:00 AM', '10:00 AM', '2:00 PM']);
+      expect(rows()).toEqual([
+        '8:30 AM - 9:00 AM',
+        '10:00 AM - 10:30 AM',
+        '2:00 PM - 3:00 PM',
+      ]);
     });
 
     it('keeps the empty and closed states untouched', () => {

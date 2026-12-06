@@ -2,11 +2,17 @@ package co.edu.unipamplona.villadent.modules.users.infrastructure.persistence;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -28,8 +34,12 @@ public class UserJpaEntity {
     @Column(name = "password_hash", nullable = false, updatable = false)
     private String passwordHash;
 
-    @Column(name = "id_rol", nullable = false)
-    private Long roleId;
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+            name = "usuario_roles",
+            joinColumns = @JoinColumn(name = "id_usuario"),
+            inverseJoinColumns = @JoinColumn(name = "id_rol"))
+    private Set<RoleJpaEntity> roles = new HashSet<>();
 
     @Column(name = "id_clinica")
     private Long clinicId;
@@ -91,8 +101,12 @@ public class UserJpaEntity {
         this.passwordHash = passwordHash;
     }
 
-    public void setRoleId(Long roleId) {
-        this.roleId = roleId;
+    public Set<RoleJpaEntity> getRoles() {
+        return roles;
+    }
+
+    public void setRoles(Set<RoleJpaEntity> roles) {
+        this.roles = roles;
     }
 
     public void setActive(boolean active) {
@@ -109,10 +123,6 @@ public class UserJpaEntity {
 
     public String getPasswordHash() {
         return passwordHash;
-    }
-
-    public Long getRoleId() {
-        return roleId;
     }
 
     public boolean isActive() {

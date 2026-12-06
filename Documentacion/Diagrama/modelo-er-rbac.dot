@@ -1,0 +1,29 @@
+digraph RBAC {
+    graph [rankdir=LR, fontname="Helvetica", fontsize=11, pad=0.4, nodesep=0.5, ranksep=0.9];
+    node [shape=record, fontname="Helvetica", fontsize=10, style="rounded,filled", fillcolor="#F8FAFC", color="#334155"];
+    edge [color="#475569", fontname="Helvetica", fontsize=9];
+
+    clinicas [label="{clinicas|id_clinica : BIGINT PK\lslug : VARCHAR UNIQUE\lnombre : VARCHAR\lactiva : BOOLEAN\l}"];
+    usuarios [label="{usuarios|id_usuario : BIGINT PK\lnombre : VARCHAR\lcorreo : VARCHAR\lpassword_hash : VARCHAR\lid_clinica : BIGINT FK NULL\ldebe_cambiar_password : BOOLEAN\lcorreo_verificado_en : TIMESTAMPTZ NULL\lversion_sesion : INTEGER\l}"];
+    roles [label="{roles|id_rol : BIGINT PK\lnombre_rol : VARCHAR UNIQUE\l}"];
+    usuario_roles [label="{usuario_roles|id_usuario : BIGINT PK, FK\lid_rol : BIGINT PK, FK\l}", fillcolor="#E0F2FE"];
+    odontologos [label="{odontologos|id_odontologo : BIGINT PK\lid_usuario : BIGINT FK UNIQUE\lid_clinica : BIGINT FK\lnombre : VARCHAR\lespecialidad : VARCHAR\lactivo : BOOLEAN\l}"];
+    auxiliares [label="{auxiliares|id_auxiliar : BIGINT PK\lid_usuario : BIGINT FK UNIQUE\lid_clinica : BIGINT FK\lcargo : VARCHAR\lactivo : BOOLEAN\l}"];
+    pacientes [label="{pacientes|id_paciente : BIGINT PK\lid_clinica : BIGINT FK\lnombre_completo : VARCHAR\ltelefono : VARCHAR UNIQUE\l}"];
+    citas [label="{citas|id_cita : BIGINT PK\lid_clinica : BIGINT FK\lid_paciente : BIGINT FK\lid_odontologo : BIGINT FK\lid_procedimiento : BIGINT FK\lfecha : DATE\lhora : TIME\lestado : VARCHAR\l}"];
+    procedimientos [label="{procedimientos|id_procedimiento : BIGINT PK\lid_clinica : BIGINT FK\lnombre : VARCHAR\lduracion_min : INTEGER\l}"];
+
+    clinicas -> usuarios [label="1 : N"];
+    usuarios -> usuario_roles [label="1 : N"];
+    roles -> usuario_roles [label="1 : N"];
+    usuarios -> odontologos [label="1 : 0..1"];
+    usuarios -> auxiliares [label="1 : 0..1"];
+    clinicas -> odontologos [label="1 : N"];
+    clinicas -> auxiliares [label="1 : N"];
+    clinicas -> pacientes [label="1 : N"];
+    clinicas -> citas [label="1 : N"];
+    clinicas -> procedimientos [label="1 : N"];
+    pacientes -> citas [label="1 : N"];
+    odontologos -> citas [label="1 : N"];
+    procedimientos -> citas [label="1 : N"];
+}

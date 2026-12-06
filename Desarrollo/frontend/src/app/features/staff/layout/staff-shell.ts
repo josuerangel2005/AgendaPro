@@ -142,5 +142,5 @@ export class StaffShell {
   protected readonly session = this.store.session;
 
   /** Working sections the current role may open; account actions live in the avatar menu. */
-  protected readonly sections = computed(() => sectionsFor(this.session()?.role, 'nav'));
+  protected readonly sections = computed(() => sectionsFor(this.session()?.permissions ?? [], 'nav'));
 }

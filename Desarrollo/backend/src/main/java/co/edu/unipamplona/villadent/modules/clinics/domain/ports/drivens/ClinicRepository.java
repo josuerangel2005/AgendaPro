@@ -55,12 +55,6 @@ public interface ClinicRepository {
     void saveLogoUrl(Long clinicId, String logoUrl);
 
     /**
-     * Writes only the dark-theme logo of the clinic. Just as narrow as {@link #saveLogoUrl}:
-     * the dark logo has its own upload endpoint and never travels in the settings payload.
-     */
-    void saveLogoDarkUrl(Long clinicId, String logoDarkUrl);
-
-    /**
      * Writes only the favicon of the clinic. Just as narrow as {@link #saveLogoUrl}: the
      * favicon has its own upload endpoint and never travels in the settings payload.
      */

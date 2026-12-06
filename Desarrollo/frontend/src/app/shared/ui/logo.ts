@@ -17,12 +17,6 @@ interface LogoImage {
 
 /** Neutral mark packaged with the app (S7), used when the clinic sets no logo of its own. */
 export const NEUTRAL_LOGO: LogoImage = { src: 'brand/agendapro-logo.svg', width: 40, height: 40 };
-/** The same mark drawn for the dark ground, instead of a white plate behind it. */
-export const NEUTRAL_LOGO_DARK: LogoImage = {
-  src: 'brand/agendapro-logo-dark.svg',
-  width: 40,
-  height: 40,
-};
 
 /** `branding.logoUrl` when the clinic has one, the packaged mark otherwise. */
 function logoImage(logoUrl: string | null | undefined, fallback: LogoImage): LogoImage {
@@ -52,22 +46,13 @@ function logoImage(logoUrl: string | null | undefined, fallback: LogoImage): Log
           class="size-10 shrink-0 rounded-full"
         />
       } @else {
-        <!-- Two assets, one per theme: the header swaps to the logo drawn for the dark
-             ground instead of putting a white plate behind the light one. A wide wordmark
-             is capped so it never pushes the header wider than a phone. -->
+        <!-- The clinic's own mark, or the packaged one when it has none. -->
         <img
           [src]="light().src"
           [attr.width]="light().width"
           [attr.height]="light().height"
           alt=""
-          class="h-10 w-auto max-w-[9rem] shrink-0 object-contain dark:hidden sm:max-w-[12rem] lg:max-w-none"
-        />
-        <img
-          [src]="dark().src"
-          [attr.width]="dark().width"
-          [attr.height]="dark().height"
-          alt=""
-          class="hidden h-10 w-auto max-w-[9rem] shrink-0 object-contain dark:block sm:max-w-[12rem] lg:max-w-none"
+          class="h-10 w-auto max-w-[9rem] shrink-0 object-contain sm:max-w-[12rem] lg:max-w-none"
         />
         <!-- Hidden on phones: the logo already identifies the site and the controls need the room. -->
         <span
@@ -96,13 +81,6 @@ export class Logo {
   protected readonly light = computed(() =>
     this.neutral() ? NEUTRAL_LOGO : logoImage(this.clinic()?.branding.logoUrl, NEUTRAL_LOGO),
   );
-  protected readonly dark = computed(() => {
-    if (this.neutral()) return NEUTRAL_LOGO_DARK;
-    const branding = this.clinic()?.branding;
-    // The dark theme inherits the light logo when the clinic uploaded no dark one; only a
-    // clinic with no logo at all falls back to the packaged dark mark.
-    return logoImage(branding?.logoDarkUrl || branding?.logoUrl, NEUTRAL_LOGO_DARK);
-  });
   /**
    * The clinic short name when there is one, so the link says where it goes; the product
    * name always stays, because it is the text the visitor can see (axe

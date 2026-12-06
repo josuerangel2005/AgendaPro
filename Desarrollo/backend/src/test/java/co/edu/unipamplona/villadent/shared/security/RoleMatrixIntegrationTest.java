@@ -15,6 +15,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import co.edu.unipamplona.villadent.TestcontainersConfiguration;
+import co.edu.unipamplona.villadent.modules.users.domain.model.Permission;
+import co.edu.unipamplona.villadent.modules.users.domain.model.RolePermissions;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -68,9 +70,14 @@ class RoleMatrixIntegrationTest {
     private static final long MISSING_ID = 999_999_999L;
 
     private static final Set<Role> PUBLIC = EnumSet.allOf(Role.class);
-    private static final Set<Role> STAFF = EnumSet.of(Role.AUXILIAR, Role.ODONTOLOGO);
+    private static final Set<Role> STAFF = EnumSet.of(
+            Role.AUXILIAR, Role.ODONTOLOGO, Role.ADMIN, Role.AUXILIAR_ADMIN, Role.ADMIN_ODONTOLOGO);
+    private static final Set<Role> MANAGERS = EnumSet.of(
+            Role.AUXILIAR, Role.ADMIN, Role.AUXILIAR_ADMIN, Role.ADMIN_ODONTOLOGO);
     private static final Set<Role> AUXILIAR_ONLY = EnumSet.of(Role.AUXILIAR);
-    private static final Set<Role> ODONTOLOGO_ONLY = EnumSet.of(Role.ODONTOLOGO);
+    private static final Set<Role> ADMIN_ONLY = EnumSet.of(
+            Role.ADMIN, Role.AUXILIAR_ADMIN, Role.ADMIN_ODONTOLOGO);
+    private static final Set<Role> ODONTOLOGO_ONLY = EnumSet.of(Role.ODONTOLOGO, Role.ADMIN_ODONTOLOGO);
     private static final Set<Role> PLATAFORMA_ONLY = EnumSet.of(Role.PLATAFORMA);
 
     private static final String DATE_QUERY = "?date=2026-01-15";
@@ -79,7 +86,7 @@ class RoleMatrixIntegrationTest {
 
     /** Who sends the request. ANONYMOUS is a probe, never a granted authority. */
     enum Role {
-        ANONYMOUS, AUXILIAR, ODONTOLOGO, PLATAFORMA
+        ANONYMOUS, AUXILIAR, ODONTOLOGO, ADMIN, PLATAFORMA, AUXILIAR_ADMIN, ADMIN_ODONTOLOGO
     }
 
     /**
@@ -122,34 +129,35 @@ class RoleMatrixIntegrationTest {
             // own agenda; that narrowing is a use-case rule, not an access rule).
             row(GET, "/api/v1/appointments" + DATE_QUERY, STAFF),
 
-            // AUXILIAR only — docs/development-prompt.md:183.
-            row(POST, "/api/v1/appointments", EMPTY_BODY, AUXILIAR_ONLY),
-            row(GET, "/api/v1/reports" + REPORT_QUERY, AUXILIAR_ONLY),
-            row(GET, "/api/v1/reports/export" + REPORT_QUERY, AUXILIAR_ONLY),
-            row(GET, "/api/v1/staff", AUXILIAR_ONLY),
-            row(POST, "/api/v1/staff", EMPTY_BODY, AUXILIAR_ONLY),
-            row(PUT, "/api/v1/staff/" + MISSING_ID, EMPTY_BODY, AUXILIAR_ONLY),
-            row(PATCH, "/api/v1/staff/" + MISSING_ID + "/activar", AUXILIAR_ONLY),
+            // Managers (AUXILIAR and ADMIN) — RF09.
+            row(POST, "/api/v1/appointments", EMPTY_BODY, MANAGERS),
+            row(GET, "/api/v1/reports" + REPORT_QUERY, ADMIN_ONLY),
+            row(GET, "/api/v1/reports/export" + REPORT_QUERY, ADMIN_ONLY),
+            row(GET, "/api/v1/staff", MANAGERS),
+            row(POST, "/api/v1/staff", EMPTY_BODY, MANAGERS),
+            row(PUT, "/api/v1/staff/" + MISSING_ID, EMPTY_BODY, MANAGERS),
+            row(PATCH, "/api/v1/staff/" + MISSING_ID + "/activar", MANAGERS),
+            row(PATCH, "/api/v1/staff/" + MISSING_ID + "/desactivar", ADMIN_ONLY),
 
-            // Catalog management belongs to AUXILIAR (docs/development-prompt.md:185):
-            // reads are shared with the dentist, writes are not.
+            // Catalog management belongs to the clinic managers: reads are shared with
+            // the dentist, writes are not.
             row(GET, "/api/v1/dentists", STAFF),
             row(GET, "/api/v1/dentists/" + MISSING_ID + "/schedules", STAFF),
-            row(POST, "/api/v1/dentists", EMPTY_BODY, AUXILIAR_ONLY),
-            row(POST, "/api/v1/dentists/" + MISSING_ID + "/schedules", EMPTY_BODY, AUXILIAR_ONLY),
-            row(PATCH, "/api/v1/dentists/" + MISSING_ID + "/desactivar", AUXILIAR_ONLY),
+            row(POST, "/api/v1/dentists", EMPTY_BODY, MANAGERS),
+            row(POST, "/api/v1/dentists/" + MISSING_ID + "/schedules", EMPTY_BODY, MANAGERS),
+            row(PATCH, "/api/v1/dentists/" + MISSING_ID + "/desactivar", MANAGERS),
             row(GET, "/api/v1/procedures", STAFF),
-            row(POST, "/api/v1/procedures", EMPTY_BODY, AUXILIAR_ONLY),
-            row(PUT, "/api/v1/procedures/" + MISSING_ID + "/dentists", EMPTY_BODY, AUXILIAR_ONLY),
+            row(POST, "/api/v1/procedures", EMPTY_BODY, MANAGERS),
+            row(PUT, "/api/v1/procedures/" + MISSING_ID + "/dentists", EMPTY_BODY, MANAGERS),
             row(GET, "/api/v1/users", STAFF),
-            row(POST, "/api/v1/users", EMPTY_BODY, AUXILIAR_ONLY),
-            row(PATCH, "/api/v1/users/" + MISSING_ID + "/desactivar", AUXILIAR_ONLY),
+            row(POST, "/api/v1/users", EMPTY_BODY, MANAGERS),
+            row(PATCH, "/api/v1/users/" + MISSING_ID + "/desactivar", ADMIN_ONLY),
             row(GET, "/api/v1/patients", STAFF),
-            row(POST, "/api/v1/patients", EMPTY_BODY, AUXILIAR_ONLY),
+            row(POST, "/api/v1/patients", EMPTY_BODY, MANAGERS),
 
             // Clinic settings, including the logo upload of this branch (spec S1, S6).
-            row(GET, "/api/v1/clinic/settings", AUXILIAR_ONLY),
-            multipartRow(PUT, "/api/v1/clinic/settings/logo", AUXILIAR_ONLY),
+            row(GET, "/api/v1/clinic/settings", MANAGERS),
+            multipartRow(PUT, "/api/v1/clinic/settings/logo", MANAGERS),
 
             // Platform accounts. The token carries role PLATAFORMA and no clinicId
             // (SecurityConfig.java:185, TenantResolutionFilter).
@@ -161,35 +169,17 @@ class RoleMatrixIntegrationTest {
 
             // The assistant's own profile (S1): same shape as the dentist one, for the
             // other role, and answered before any catalog matcher.
-            row(GET, "/api/v1/assistants/me/profile", AUXILIAR_ONLY),
-            row(PUT, "/api/v1/assistants/me/profile", EMPTY_BODY, AUXILIAR_ONLY),
-            multipartRow(PUT, "/api/v1/assistants/me/photo", AUXILIAR_ONLY),
+            row(GET, "/api/v1/assistants/me/profile", MANAGERS),
+            row(PUT, "/api/v1/assistants/me/profile", EMPTY_BODY, MANAGERS),
+            multipartRow(PUT, "/api/v1/assistants/me/photo", MANAGERS),
 
-            // Documented as AUXILIAR only (docs/development-prompt.md:183); the code lets a
-            // dentist change the status of their own appointment (SecurityConfig.java:198-199
-            // and StaffAgendaIntegrationTest, "a dentist changes only their own appointments").
-            pendingFor(row(PATCH, "/api/v1/appointments/" + MISSING_ID + "/status", EMPTY_BODY,
-                            AUXILIAR_ONLY),
-                    Set.of(Role.ODONTOLOGO),
-                    "docs/development-prompt.md:183 documents PATCH /appointments/{id}/status as "
-                            + "AUXILIAR only, but SecurityConfig.java:198-199 grants PATCH "
-                            + "/api/v1/appointments/** to AUXILIAR and ODONTOLOGO, and a dentist "
-                            + "confirming their own appointment is an existing case "
-                            + "(StaffAgendaIntegrationTest). Today the dentist reaches the use case "
-                            + "instead of receiving 403: the document or the matcher must change "
-                            + "before this probe can be asserted."),
+            // The dentist no longer changes the status of their own appointment: RF09 now
+            // reserves appointment management for the clinic managers.
+            row(PATCH, "/api/v1/appointments/" + MISSING_ID + "/status", EMPTY_BODY, MANAGERS),
 
             // Documented as a POST that only AUXILIAR may use (docs/development-prompt.md:183);
             // the code exposes it as PATCH and no matcher covers a POST below the collection.
-            pendingFor(row(POST, "/api/v1/appointments/" + MISSING_ID + "/reschedule", EMPTY_BODY,
-                            AUXILIAR_ONLY),
-                    EnumSet.of(Role.ODONTOLOGO, Role.PLATAFORMA),
-                    "docs/development-prompt.md:183 documents POST /appointments/{id}/reschedule as "
-                            + "AUXILIAR only; AppointmentController.java:81 exposes it as PATCH, and "
-                            + "SecurityConfig.java:196-200 only constrains POST /api/v1/appointments "
-                            + "itself and PATCH below it, so this POST falls to anyRequest() and an "
-                            + "authenticated odontólogo receives 405 instead of 403. The method and "
-                            + "the roles must be decided."));
+            row(POST, "/api/v1/appointments/" + MISSING_ID + "/reschedule", EMPTY_BODY, MANAGERS));
 
     @Autowired
     private MockMvc mvc;
@@ -279,13 +269,36 @@ class RoleMatrixIntegrationTest {
 
     /** The staff token of a role, shaped like the one {@code AuthController} issues. */
     private static RequestPostProcessor as(Role role) {
+        java.util.List<String> roles = rolesOf(role);
         return jwt().jwt(token -> {
-                    token.claim("userId", USER_ID).claim("role", role.name());
+                    token.claim("userId", USER_ID).claim("role", roles.get(0)).claim("roles", roles);
                     if (role != Role.PLATAFORMA) {
                         token.claim("clinicId", CLINIC_ID);
                     }
                 })
-                .authorities(new SimpleGrantedAuthority("ROLE_" + role.name()));
+                .authorities(authorities(roles));
+    }
+
+    private static java.util.List<String> rolesOf(Role actor) {
+        return switch (actor) {
+            case AUXILIAR_ADMIN -> java.util.List.of("AUXILIAR", "ADMIN");
+            case ADMIN_ODONTOLOGO -> java.util.List.of("ADMIN", "ODONTOLOGO");
+            default -> java.util.List.of(actor.name());
+        };
+    }
+
+    private static SimpleGrantedAuthority[] authorities(java.util.List<String> roles) {
+        java.util.List<SimpleGrantedAuthority> authorities = new java.util.ArrayList<>();
+        for (String role : roles) {
+            authorities.add(new SimpleGrantedAuthority("ROLE_" + role));
+            RolePermissions.permissionsFor(
+                            co.edu.unipamplona.villadent.modules.users.domain.model.Role.valueOf(role))
+                    .stream()
+                    .map(Permission::code)
+                    .map(SimpleGrantedAuthority::new)
+                    .forEach(authorities::add);
+        }
+        return authorities.toArray(SimpleGrantedAuthority[]::new);
     }
 
     private static Rule row(HttpMethod method, String path, Set<Role> allowed) {

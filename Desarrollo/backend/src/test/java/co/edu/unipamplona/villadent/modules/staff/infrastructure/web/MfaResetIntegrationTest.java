@@ -71,7 +71,7 @@ class MfaResetIntegrationTest {
     void anAuxiliarResetsAUserOfTheOwnClinic() throws Exception {
         User dentist = createUser(Role.ODONTOLOGO);
         MfaTestClient.activate(mockMvc, dentist.email());
-        User auxiliar = createUser(Role.AUXILIAR);
+        User auxiliar = createUser(Role.ADMIN);
         String auxiliarToken = MfaTestClient.sessionToken(mockMvc, auxiliar.email());
 
         resetWith(auxiliarToken, dentist.id());
@@ -107,7 +107,7 @@ class MfaResetIntegrationTest {
         long foreignId = TenantTestSupport.createUser(
                 jdbcTemplate, otherClinic, "Ajeno", TenantTestSupport.uniqueEmail("ajeno"),
                 passwordHasher.hash(MfaTestClient.PASSWORD), Role.ODONTOLOGO.name());
-        User auxiliar = createUser(Role.AUXILIAR);
+        User auxiliar = createUser(Role.ADMIN);
         String auxiliarToken = MfaTestClient.sessionToken(mockMvc, auxiliar.email());
 
         mockMvc.perform(post("/api/v1/staff/" + foreignId + "/mfa/reset")

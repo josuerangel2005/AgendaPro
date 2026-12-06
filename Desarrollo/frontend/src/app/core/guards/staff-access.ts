@@ -1,9 +1,12 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, RedirectFunction, Router } from '@angular/router';
-import { Role, Session } from '../models';
+import { Permission, Role, Session } from '../models';
 import { AppStore, STAFF_LOGIN_PATH } from '../services/app-store.service';
 
-/** Route `data` key holding the roles allowed to open a staff screen. */
+/** Route `data` key holding the permissions allowed to open a staff screen. */
+export const ROUTE_PERMISSIONS_KEY = 'permissions';
+
+/** Legacy route `data` key kept for the platform screens. */
 export const ROUTE_ROLES_KEY = 'roles';
 
 /**
@@ -20,11 +23,13 @@ export const PLATFORM_ROLES: readonly Role[] = ['Plataforma'];
 
 const ACCESS_DENIED_PATH = '/acceso-denegado';
 
-/** Where each role lands after login (and from `/panel`); `/ingreso` without a session. */
+/** Where each session lands after login (and from `/panel`); `/ingreso` without a session. */
 export function landingPathFor(session: Session | null): string {
   if (!session) return STAFF_LOGIN_PATH;
-  if (session.role === 'Plataforma') return PLATFORM_HOME_PATH;
-  return session.role === 'Odontóloga' ? '/panel/mi-agenda' : '/panel/agenda';
+  if (session.roles.includes('Plataforma')) return PLATFORM_HOME_PATH;
+  if (session.permissions.includes('agenda:ver_todas')) return '/panel/agenda';
+  if (session.permissions.includes('agenda:ver_propia')) return '/panel/mi-agenda';
+  return '/panel/agenda';
 }
 
 /** Staff area: only authenticated users; anonymous visitors go to `/ingreso`. */
@@ -34,20 +39,36 @@ export const authGuard: CanActivateFn = () => {
 };
 
 /**
- * Role check for one staff screen (roles in `data.roles`). A screen without roles is open
- * to any authenticated user; a role outside the list goes to `/acceso-denegado?ruta=<path>`.
+ * Permission check for one staff screen (permissions in `data.permissions`). A screen
+ * without permissions is open to any authenticated user; a session without the
+ * permission goes to `/acceso-denegado?ruta=<path>`.
  */
+export const permissionGuard: CanActivateFn = (route, state) => {
+  const router = inject(Router);
+  const session = inject(AppStore).session();
+  if (!session) return router.parseUrl(STAFF_LOGIN_PATH);
+
+  const required = route.data[ROUTE_PERMISSIONS_KEY] as readonly Permission[] | undefined;
+  if (!required || required.some(permission => session.permissions.includes(permission))) {
+    return true;
+  }
+
+  const path = state.url.split(/[?#]/)[0];
+  return router.createUrlTree([ACCESS_DENIED_PATH], { queryParams: { ruta: path } });
+};
+
+/** Role check kept for the platform screens. */
 export const roleGuard: CanActivateFn = (route, state) => {
   const router = inject(Router);
   const session = inject(AppStore).session();
   if (!session) return router.parseUrl(STAFF_LOGIN_PATH);
 
   const roles = route.data[ROUTE_ROLES_KEY] as readonly Role[] | undefined;
-  if (!roles || roles.includes(session.role)) return true;
+  if (!roles || roles.some(role => session.roles.includes(role))) return true;
 
   const path = state.url.split(/[?#]/)[0];
   return router.createUrlTree([ACCESS_DENIED_PATH], { queryParams: { ruta: path } });
 };
 
-/** Redirect for `/panel`: the landing screen of the current role. */
+/** Redirect for `/panel`: the landing screen of the current session. */
 export const staffLandingRedirect: RedirectFunction = () => landingPathFor(inject(AppStore).session());

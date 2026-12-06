@@ -4,6 +4,7 @@ import { Meta } from '@angular/platform-browser';
 import { RouterOutlet } from '@angular/router';
 import {
   applyClinicAccentColor,
+  applyClinicChartColors,
   applyClinicPrimaryColor,
   NEUTRAL_DESCRIPTION,
 } from './core/clinic/clinic-branding';
@@ -43,6 +44,11 @@ export class App {
       applyClinicAccentColor(
         this.document.documentElement,
         clinic?.branding.accentColor ?? null,
+      );
+      // The report chart is a ramp of the primary hue: same colour decision, same bar.
+      applyClinicChartColors(
+        this.document.documentElement,
+        clinic?.branding.primaryColor ?? null,
       );
       this.meta.updateTag({
         name: 'description',

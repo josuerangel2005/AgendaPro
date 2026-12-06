@@ -1,5 +1,7 @@
 package co.edu.unipamplona.villadent.modules.assistants.infrastructure.web;
 
+import co.edu.unipamplona.villadent.support.TestAuthorities;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -107,7 +109,7 @@ class AssistantTenantIsolationIntegrationTest {
 
     private RequestPostProcessor as(long userId, long clinicId) {
         return jwt().jwt(token -> token.claim("userId", userId).claim("role", "AUXILIAR").claim("clinicId", clinicId))
-                .authorities(new SimpleGrantedAuthority("ROLE_AUXILIAR"));
+                .authorities(TestAuthorities.of("AUXILIAR"));
     }
 
     private static String uniqueEmail() {

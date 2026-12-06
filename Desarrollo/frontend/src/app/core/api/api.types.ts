@@ -1,6 +1,6 @@
 /** Wire shapes returned by the Spring Boot API. IDs arrive as numbers. */
 
-export type ApiRole = 'AUXILIAR' | 'ODONTOLOGO' | 'PLATAFORMA';
+export type ApiRole = 'AUXILIAR' | 'ODONTOLOGO' | 'ADMIN' | 'PLATAFORMA';
 export type ApiStatus =
   | 'PENDIENTE'
   | 'CONFIRMADA'
@@ -18,7 +18,10 @@ export interface LoginResponseDto {
     id: number;
     name: string;
     email: string;
+    /** Legacy single value; `roles` is the source of truth. */
     role: ApiRole;
+    roles?: ApiRole[];
+    permissions?: string[];
     active: boolean;
   };
 }
@@ -249,7 +252,6 @@ export interface ClinicScheduleDayDto {
 /** Logo, tab icon and colour of the clinic; every value is null until the clinic sets it. */
 export interface ClinicBrandingDto {
   logoUrl: string | null;
-  logoDarkUrl: string | null;
   primaryColor: string | null;
   accentColor: string | null;
   siteDescription: string | null;
@@ -413,7 +415,7 @@ export interface PlatformStaffDto {
   id: number;
   name: string;
   email: string;
-  role: 'AUXILIAR' | 'ODONTOLOGO';
+  role: 'AUXILIAR' | 'ODONTOLOGO' | 'ADMIN';
   active: boolean;
 }
 

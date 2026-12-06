@@ -44,7 +44,6 @@ export const VILLADENT: ClinicConfig = {
   schedule: VILLADENT_SCHEDULE,
   branding: {
     logoUrl: 'https://res.cloudinary.com/agendapro/villadent.png',
-    logoDarkUrl: null,
     primaryColor: '#0f766e',
     accentColor: '#0f766e',
     siteDescription: 'Odontología familiar en Villa del Rosario.',

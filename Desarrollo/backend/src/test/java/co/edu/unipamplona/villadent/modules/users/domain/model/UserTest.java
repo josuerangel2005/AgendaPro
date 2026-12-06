@@ -40,6 +40,31 @@ class UserTest {
         assertThat(inactive.passwordHash()).isEqualTo("hash");
     }
 
+
+    @Test
+    @DisplayName("A multi-role account keeps every role through its mutations")
+    void multiRoleAccountsKeepEveryRole() {
+        User ownerDentist = User.createVerified(
+                "Ana", "ana@villadent.co", "hash",
+                java.util.EnumSet.of(Role.ODONTOLOGO, Role.ADMIN), 1L,
+                Instant.parse("2026-12-05T12:00:00Z"));
+
+        assertThat(ownerDentist.roles()).containsExactlyInAnyOrder(Role.ODONTOLOGO, Role.ADMIN);
+        assertThat(ownerDentist.changeActive(false).roles())
+                .containsExactlyInAnyOrder(Role.ODONTOLOGO, Role.ADMIN);
+        assertThat(ownerDentist.changeIdentity("Ana María", "ana@villadent.co").roles())
+                .containsExactlyInAnyOrder(Role.ODONTOLOGO, Role.ADMIN);
+    }
+
+    @Test
+    @DisplayName("An account without a role is rejected")
+    void anAccountNeedsAtLeastOneRole() {
+        assertThatThrownBy(() -> User.createVerified(
+                "Ana", "ana@villadent.co", "hash", java.util.Set.of(), 1L,
+                Instant.parse("2026-12-05T12:00:00Z")))
+                .isInstanceOf(InvalidUserDataException.class);
+    }
+
     @Test
     @DisplayName("A pending account has no verified moment and cannot sign in yet")
     void aPendingAccountIsNotVerified() {

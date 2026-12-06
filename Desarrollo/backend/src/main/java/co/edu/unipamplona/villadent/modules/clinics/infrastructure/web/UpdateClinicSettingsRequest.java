@@ -59,8 +59,6 @@ public record UpdateClinicSettingsRequest(
     public record BrandingRequest(
             @Size(max = 500, message = "El logo no puede superar 500 caracteres.")
             String logoUrl,
-            @Size(max = 500, message = "El logo oscuro no puede superar 500 caracteres.")
-            String logoDarkUrl,
             @Size(max = 7, message = "El color primario debe tener el formato #RRGGBB.")
             String primaryColor,
             @Size(max = 7, message = "El color de acento debe tener el formato #RRGGBB.")

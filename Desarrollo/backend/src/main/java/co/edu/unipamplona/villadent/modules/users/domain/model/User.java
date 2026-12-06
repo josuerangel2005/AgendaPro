@@ -2,11 +2,20 @@ package co.edu.unipamplona.villadent.modules.users.domain.model;
 
 import co.edu.unipamplona.villadent.modules.users.domain.error.InvalidUserDataException;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Staff account. Never stores a raw password: only its BCrypt hash.
+ *
+ * <p>An account holds one or more roles; its effective permissions are the union of the
+ * permissions granted to each role. The legacy {@link #role()} accessor returns the first
+ * role in declaration order so old code keeps compiling while call sites migrate to
+ * {@link #roles()} and {@link #hasRole(Role)}.
  *
  * <p>It carries the state of its email address: {@code emailVerifiedAt == null} means the
  * account was created while its clinic could deliver the confirmation link and its owner
@@ -34,7 +43,7 @@ public final class User {
     private final String name;
     private final String email;
     private final String passwordHash;
-    private final Role role;
+    private final Set<Role> roles;
     private final boolean active;
     private final Long clinicId;
     private final Instant emailVerifiedAt;
@@ -45,7 +54,17 @@ public final class User {
     private final int sessionVersion;
 
     public User(Long id, String name, String email, String passwordHash, Role role, boolean active) {
-        this(id, name, email, passwordHash, role, active, null, UNKNOWN_VERIFICATION_MOMENT, null, null, null);
+        this(id, name, email, passwordHash, Set.of(role), active, null, UNKNOWN_VERIFICATION_MOMENT, null, null, null);
+    }
+
+    public User(
+            Long id,
+            String name,
+            String email,
+            String passwordHash,
+            Set<Role> roles,
+            boolean active) {
+        this(id, name, email, passwordHash, roles, active, null, UNKNOWN_VERIFICATION_MOMENT, null, null, null);
     }
 
     public User(
@@ -56,7 +75,18 @@ public final class User {
             Role role,
             boolean active,
             Long clinicId) {
-        this(id, name, email, passwordHash, role, active, clinicId, UNKNOWN_VERIFICATION_MOMENT, null, null, null);
+        this(id, name, email, passwordHash, Set.of(role), active, clinicId, UNKNOWN_VERIFICATION_MOMENT, null, null, null);
+    }
+
+    public User(
+            Long id,
+            String name,
+            String email,
+            String passwordHash,
+            Set<Role> roles,
+            boolean active,
+            Long clinicId) {
+        this(id, name, email, passwordHash, roles, active, clinicId, UNKNOWN_VERIFICATION_MOMENT, null, null, null);
     }
 
     public User(
@@ -68,7 +98,19 @@ public final class User {
             boolean active,
             Long clinicId,
             Instant emailVerifiedAt) {
-        this(id, name, email, passwordHash, role, active, clinicId, emailVerifiedAt, null, null, null);
+        this(id, name, email, passwordHash, Set.of(role), active, clinicId, emailVerifiedAt, null, null, null);
+    }
+
+    public User(
+            Long id,
+            String name,
+            String email,
+            String passwordHash,
+            Set<Role> roles,
+            boolean active,
+            Long clinicId,
+            Instant emailVerifiedAt) {
+        this(id, name, email, passwordHash, roles, active, clinicId, emailVerifiedAt, null, null, null);
     }
 
     public User(
@@ -83,7 +125,23 @@ public final class User {
             byte[] mfaSecretCiphertext,
             Instant mfaActivatedAt,
             Long mfaLastStep) {
-        this(id, name, email, passwordHash, role, active, clinicId, emailVerifiedAt,
+        this(id, name, email, passwordHash, Set.of(role), active, clinicId, emailVerifiedAt,
+                mfaSecretCiphertext, mfaActivatedAt, mfaLastStep, false);
+    }
+
+    public User(
+            Long id,
+            String name,
+            String email,
+            String passwordHash,
+            Set<Role> roles,
+            boolean active,
+            Long clinicId,
+            Instant emailVerifiedAt,
+            byte[] mfaSecretCiphertext,
+            Instant mfaActivatedAt,
+            Long mfaLastStep) {
+        this(id, name, email, passwordHash, roles, active, clinicId, emailVerifiedAt,
                 mfaSecretCiphertext, mfaActivatedAt, mfaLastStep, false);
     }
 
@@ -100,7 +158,24 @@ public final class User {
             Instant mfaActivatedAt,
             Long mfaLastStep,
             boolean mustChangePassword) {
-        this(id, name, email, passwordHash, role, active, clinicId, emailVerifiedAt,
+        this(id, name, email, passwordHash, Set.of(role), active, clinicId, emailVerifiedAt,
+                mfaSecretCiphertext, mfaActivatedAt, mfaLastStep, mustChangePassword, 0);
+    }
+
+    public User(
+            Long id,
+            String name,
+            String email,
+            String passwordHash,
+            Set<Role> roles,
+            boolean active,
+            Long clinicId,
+            Instant emailVerifiedAt,
+            byte[] mfaSecretCiphertext,
+            Instant mfaActivatedAt,
+            Long mfaLastStep,
+            boolean mustChangePassword) {
+        this(id, name, email, passwordHash, roles, active, clinicId, emailVerifiedAt,
                 mfaSecretCiphertext, mfaActivatedAt, mfaLastStep, mustChangePassword, 0);
     }
 
@@ -108,11 +183,19 @@ public final class User {
             Long id, String name, String email, String passwordHash, Role role, boolean active,
             Long clinicId, Instant emailVerifiedAt, byte[] mfaSecretCiphertext,
             Instant mfaActivatedAt, Long mfaLastStep, boolean mustChangePassword, int sessionVersion) {
+        this(id, name, email, passwordHash, Set.of(role), active, clinicId, emailVerifiedAt,
+                mfaSecretCiphertext, mfaActivatedAt, mfaLastStep, mustChangePassword, sessionVersion);
+    }
+
+    public User(
+            Long id, String name, String email, String passwordHash, Set<Role> roles, boolean active,
+            Long clinicId, Instant emailVerifiedAt, byte[] mfaSecretCiphertext,
+            Instant mfaActivatedAt, Long mfaLastStep, boolean mustChangePassword, int sessionVersion) {
         this.id = id;
         this.name = requireName(name);
         this.email = normalizeEmail(email);
         this.passwordHash = requirePasswordHash(passwordHash);
-        this.role = Objects.requireNonNull(role, "role is required");
+        this.roles = requireRoles(roles);
         this.active = active;
         this.clinicId = clinicId;
         this.emailVerifiedAt = emailVerifiedAt;
@@ -125,11 +208,19 @@ public final class User {
 
     /** An account born verified: the clinic has no mailbox that could prove the address. */
     public static User create(String name, String email, String passwordHash, Role role) {
-        return new User(null, name, email, passwordHash, role, true, null, UNKNOWN_VERIFICATION_MOMENT);
+        return new User(null, name, email, passwordHash, Set.of(role), true, null, UNKNOWN_VERIFICATION_MOMENT);
+    }
+
+    public static User create(String name, String email, String passwordHash, Set<Role> roles) {
+        return new User(null, name, email, passwordHash, roles, true, null, UNKNOWN_VERIFICATION_MOMENT);
     }
 
     public static User create(String name, String email, String passwordHash, Role role, Long clinicId) {
-        return new User(null, name, email, passwordHash, role, true, clinicId, UNKNOWN_VERIFICATION_MOMENT);
+        return new User(null, name, email, passwordHash, Set.of(role), true, clinicId, UNKNOWN_VERIFICATION_MOMENT);
+    }
+
+    public static User create(String name, String email, String passwordHash, Set<Role> roles, Long clinicId) {
+        return new User(null, name, email, passwordHash, roles, true, clinicId, UNKNOWN_VERIFICATION_MOMENT);
     }
 
     /**
@@ -144,23 +235,39 @@ public final class User {
             Role role,
             Long clinicId,
             Instant verifiedAt) {
-        return new User(null, name, email, passwordHash, role, true, clinicId,
+        return new User(null, name, email, passwordHash, Set.of(role), true, clinicId,
+                Objects.requireNonNull(verifiedAt, "verifiedAt is required"));
+    }
+
+    public static User createVerified(
+            String name,
+            String email,
+            String passwordHash,
+            Set<Role> roles,
+            Long clinicId,
+            Instant verifiedAt) {
+        return new User(null, name, email, passwordHash, roles, true, clinicId,
                 Objects.requireNonNull(verifiedAt, "verifiedAt is required"));
     }
 
     /** An account that must confirm its address before signing in. */
     public static User createPending(
             String name, String email, String passwordHash, Role role, Long clinicId) {
-        return new User(null, name, email, passwordHash, role, true, clinicId, null);
+        return new User(null, name, email, passwordHash, Set.of(role), true, clinicId, null);
+    }
+
+    public static User createPending(
+            String name, String email, String passwordHash, Set<Role> roles, Long clinicId) {
+        return new User(null, name, email, passwordHash, roles, true, clinicId, null);
     }
 
     public User changeActive(boolean active) {
-        return new User(id, name, email, passwordHash, role, active, clinicId, emailVerifiedAt,
+        return new User(id, name, email, passwordHash, roles, active, clinicId, emailVerifiedAt,
                 mfaSecretCiphertext, mfaActivatedAt, mfaLastStep, mustChangePassword, sessionVersion);
     }
 
     public User changeIdentity(String name, String email) {
-        return new User(id, name, email, passwordHash, role, active, clinicId, emailVerifiedAt,
+        return new User(id, name, email, passwordHash, roles, active, clinicId, emailVerifiedAt,
                 mfaSecretCiphertext, mfaActivatedAt, mfaLastStep, mustChangePassword, sessionVersion);
     }
 
@@ -169,12 +276,12 @@ public final class User {
      * cannot sign in until its owner confirms it, exactly like a new account.
      */
     public User markEmailPending() {
-        return new User(id, name, email, passwordHash, role, active, clinicId, null,
+        return new User(id, name, email, passwordHash, roles, active, clinicId, null,
                 mfaSecretCiphertext, mfaActivatedAt, mfaLastStep, mustChangePassword, sessionVersion);
     }
 
     public User markEmailVerified(Instant verifiedAt) {
-        return new User(id, name, email, passwordHash, role, active, clinicId,
+        return new User(id, name, email, passwordHash, roles, active, clinicId,
                 Objects.requireNonNull(verifiedAt, "verifiedAt is required"),
                 mfaSecretCiphertext, mfaActivatedAt, mfaLastStep, mustChangePassword, sessionVersion);
     }
@@ -185,9 +292,21 @@ public final class User {
      * factor is preserved on purpose: changing the password never weakens the login.
      */
     public User changePassword(String newPasswordHash, int newSessionVersion) {
-        return new User(id, name, email, requirePasswordHash(newPasswordHash), role, active,
+        return new User(id, name, email, requirePasswordHash(newPasswordHash), roles, active,
                 clinicId, emailVerifiedAt, mfaSecretCiphertext, mfaActivatedAt, mfaLastStep,
                 false, newSessionVersion);
+    }
+
+    /** Marks a platform-issued temporary password: login works, nothing else does. */
+    public User requirePasswordChange() {
+        return new User(id, name, email, passwordHash, roles, active, clinicId, emailVerifiedAt,
+                mfaSecretCiphertext, mfaActivatedAt, mfaLastStep, true, sessionVersion);
+    }
+
+    /** Replaces the account roles while preserving every other piece of identity. */
+    public User withRoles(Set<Role> newRoles) {
+        return new User(id, name, email, passwordHash, newRoles, active, clinicId, emailVerifiedAt,
+                mfaSecretCiphertext, mfaActivatedAt, mfaLastStep, mustChangePassword, sessionVersion);
     }
 
     public static String normalizeEmail(String email) {
@@ -211,6 +330,17 @@ public final class User {
         return passwordHash;
     }
 
+    private static Set<Role> requireRoles(Set<Role> roles) {
+        if (roles == null || roles.isEmpty()) {
+            throw new InvalidUserDataException("El usuario debe tener al menos un rol.");
+        }
+        EnumSet<Role> copy = EnumSet.noneOf(Role.class);
+        for (Role role : roles) {
+            copy.add(Objects.requireNonNull(role, "role is required"));
+        }
+        return Collections.unmodifiableSet(copy);
+    }
+
     public Long id() {
         return id;
     }
@@ -227,8 +357,31 @@ public final class User {
         return passwordHash;
     }
 
+    /** All roles held by the account; never empty. */
+    public Set<Role> roles() {
+        return roles;
+    }
+
+    /**
+     * The first role in declaration order. Kept for the call sites that still need one
+     * representative role; new authorization code must use {@link #roles()} or
+     * {@link #hasRole(Role)}.
+     */
     public Role role() {
-        return role;
+        return roles.iterator().next();
+    }
+
+    public boolean hasRole(Role role) {
+        return roles.contains(role);
+    }
+
+    public boolean hasAnyRole(Collection<Role> candidates) {
+        for (Role role : candidates) {
+            if (roles.contains(role)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public boolean isActive() {

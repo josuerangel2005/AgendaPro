@@ -23,7 +23,7 @@ const STYLES: Record<AppointmentStatus, StatusStyle> = {
   Pendiente: {
     label: 'Pendiente',
     order: 0,
-    badge: 'bg-warning/20 text-warning-foreground dark:text-warning border-warning/40',
+    badge: 'bg-warning/20 text-warning-foreground border-warning/40',
     block: 'bg-warning/15 border-warning text-foreground',
     series: 'var(--chart-pendiente)',
   },
@@ -31,7 +31,7 @@ const STYLES: Record<AppointmentStatus, StatusStyle> = {
     label: 'Confirmada',
     order: 1,
     badge: 'bg-primary/10 text-primary border-primary/30',
-    block: 'bg-primary/10 border-primary text-foreground',
+    block: 'bg-primary/10 border-primary/40 text-foreground',
     series: 'var(--chart-confirmada)',
   },
   Reprogramada: {

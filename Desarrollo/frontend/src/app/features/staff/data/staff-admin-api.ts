@@ -4,7 +4,7 @@ import { firstValueFrom, Observable } from 'rxjs';
 import { toApiError } from '../../../core/api/api-error';
 import { AppStore } from '../../../core/services/app-store.service';
 
-export type StaffAdminRole = 'AUXILIAR' | 'ODONTOLOGO';
+export type StaffAdminRole = 'AUXILIAR' | 'ODONTOLOGO' | 'ADMIN';
 
 /** One row of the admin staff panel. Dentist fields are null for auxiliares. */
 export interface StaffMember {
@@ -12,6 +12,7 @@ export interface StaffMember {
   name: string;
   email: string;
   role: StaffAdminRole;
+  roles?: StaffAdminRole[];
   active: boolean;
   dentistId: number | null;
   specialty: string | null;
@@ -23,7 +24,7 @@ export interface CreateStaffPayload {
   name: string;
   email: string;
   password: string;
-  role: StaffAdminRole;
+  roles: StaffAdminRole[];
   specialty?: string;
 }
 
@@ -31,6 +32,7 @@ export interface UpdateStaffPayload {
   name: string;
   email: string;
   specialty?: string;
+  roles?: StaffAdminRole[];
 }
 
 /**

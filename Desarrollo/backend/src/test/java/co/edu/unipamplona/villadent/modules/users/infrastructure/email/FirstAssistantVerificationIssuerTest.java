@@ -13,6 +13,7 @@ import co.edu.unipamplona.villadent.shared.tenancy.TenantContext;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -180,6 +181,16 @@ class FirstAssistantVerificationIssuerTest {
             @Override
             public boolean existsActiveByRole(Role role) {
                 return false;
+            }
+
+            @Override
+            public boolean existsOtherActiveAdmin(Long userId) {
+                return true;
+            }
+
+            @Override
+            public User changeRoles(Long userId, Set<Role> roles) {
+                throw new UnsupportedOperationException();
             }
 
             @Override

@@ -192,7 +192,7 @@ class HtmlReportPdfRendererTest {
                 new Clinic(id, new ClinicSlug(slug), name, name, null, null, null,
                         "America/Bogota", "57", true),
                 ClinicSchedule.platformDefault(),
-                new ClinicBranding(logoUrl, null, null, null, null, null),
+                new ClinicBranding(logoUrl, null, null, null, null),
                 List.of(),
                 null);
     }

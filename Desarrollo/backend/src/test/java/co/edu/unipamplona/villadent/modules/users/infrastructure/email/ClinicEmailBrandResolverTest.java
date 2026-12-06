@@ -71,7 +71,7 @@ class ClinicEmailBrandResolverTest {
     }
 
     private static ClinicBranding branding(String logoUrl) {
-        return new ClinicBranding(logoUrl, null, "#0E7490", "#7C3AED", null, null);
+        return new ClinicBranding(logoUrl, "#0E7490", "#7C3AED", null, null);
     }
 
     @Test

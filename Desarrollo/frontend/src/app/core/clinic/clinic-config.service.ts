@@ -30,10 +30,9 @@ export interface ClinicScheduleDay {
   shifts: ClinicShift[];
 }
 
-/** Logo, tab icon and colour of the clinic; either logo is absent when it is not set. */
+/** Logo, tab icon and colour of the clinic; the logo is absent when it is not set. */
 export interface ClinicBranding {
   logoUrl: string | null;
-  logoDarkUrl: string | null;
   primaryColor: string;
   accentColor: string;
   siteDescription: string;
