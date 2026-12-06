@@ -48,6 +48,7 @@ const VILLADENT_CONFIG: ClinicConfig = {
     accentColor: '#0f766e',
     siteDescription: 'Odontología familiar.',
   },
+  gallery: [],
   privacyPolicy: 'Tus datos se usan solo para gestionar la cita.',
 };
 

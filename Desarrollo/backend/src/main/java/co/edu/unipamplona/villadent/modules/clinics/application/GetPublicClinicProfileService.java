@@ -4,14 +4,18 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.error.ClinicNotFoundE
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.Clinic;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicSlug;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetPublicClinicProfileUseCase;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.ClinicGalleryRepository;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.ClinicRepository;
 
 public class GetPublicClinicProfileService implements GetPublicClinicProfileUseCase {
 
     private final ClinicRepository clinics;
+    private final ClinicGalleryRepository gallery;
 
-    public GetPublicClinicProfileService(ClinicRepository clinics) {
+    public GetPublicClinicProfileService(
+            ClinicRepository clinics, ClinicGalleryRepository gallery) {
         this.clinics = clinics;
+        this.gallery = gallery;
     }
 
     @Override
@@ -37,6 +41,7 @@ public class GetPublicClinicProfileService implements GetPublicClinicProfileUseC
                 clinic,
                 clinics.findSchedule(clinicId),
                 clinics.findBranding(clinicId),
+                gallery.findActive(clinicId),
                 clinics.findPrivacyPolicy(clinicId));
     }
 }
