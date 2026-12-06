@@ -100,16 +100,7 @@ export async function selectProcedureInPicker(
   scope: Scope,
   procedure: ProcedureDto,
 ): Promise<void> {
-  const compact = scope.locator('#sp-proc-select');
-  if ((await compact.count()) > 0) {
-    await compact.selectOption(String(procedure.id));
-    return;
-  }
-
-  await scope
-    .getByRole('radiogroup', { name: 'Procedimiento' })
-    .getByRole('radio', { name: new RegExp(escapeRegExp(procedure.name)) })
-    .click();
+  await scope.locator('#sp-proc-select').selectOption(String(procedure.id));
 }
 
 /** `findSlot` searches four weeks ahead; eight leaves headroom without hiding a wrong walk. */
