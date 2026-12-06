@@ -59,6 +59,30 @@ describe('shared ui markup', () => {
     expect(staff?.getAttribute('href')).toBe('/ingreso');
   });
 
+  /**
+   * S8: on a phone the header controls must fit. The staff link keeps its full label
+   * for screen readers but paints the lock alone, and the logo is capped.
+   */
+  it('keeps the header inside a phone: capped logo and icon-only staff link', () => {
+    const header = render().querySelector('header') as HTMLElement;
+
+    const logos = Array.from(header.querySelectorAll('a[aria-label$="ir al inicio"] img'));
+    expect(logos).toHaveLength(1);
+    for (const image of logos) {
+      expect(image.className).toContain('max-w-[9rem]');
+      expect(image.className).toContain('object-contain');
+    }
+
+    expect(header.querySelector('app-theme-toggle')).toBeNull();
+
+    const staff = header.querySelector('a[href="/ingreso"]') as HTMLAnchorElement;
+    expect(staff.className).toContain('min-w-11');
+    const label = staff.querySelector('span') as HTMLElement;
+    expect(label.className).toContain('sr-only');
+    expect(label.className).toContain('sm:not-sr-only');
+    expect(text(label)).toBe('Ingreso del personal');
+  });
+
   it('hides the staff link once the visitor is already on /ingreso', async () => {
     // The login page states "Ingreso del personal" in its h1; the header must not repeat it there.
     TestBed.configureTestingModule({ providers: [provideRouter([{ path: 'ingreso', component: Host }]), provideFakeClinicConfig()] });

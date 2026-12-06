@@ -52,7 +52,7 @@ function logoImage(logoUrl: string | null | undefined, fallback: LogoImage): Log
           [attr.width]="light().width"
           [attr.height]="light().height"
           alt=""
-          class="h-10 w-auto shrink-0"
+          class="h-10 w-auto max-w-[9rem] shrink-0 object-contain sm:max-w-[12rem] lg:max-w-none"
         />
         <!-- Hidden on phones: the logo already identifies the site and the controls need the room. -->
         <span

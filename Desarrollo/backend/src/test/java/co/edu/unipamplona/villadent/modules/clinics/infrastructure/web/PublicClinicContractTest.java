@@ -35,7 +35,7 @@ class PublicClinicContractTest {
 
     private static final Set<String> TOP_LEVEL_KEYS = Set.of(
             "slug", "name", "shortName", "address", "phone", "whatsapp", "timeZone",
-            "countryCode", "schedule", "branding", "privacyPolicy");
+            "countryCode", "schedule", "branding", "gallery", "privacyPolicy");
     // S2 widens the branding object on purpose: the tab icon arrives with the favicon
     // upload endpoint and the public site reads it from here.
     private static final Set<String> BRANDING_KEYS = Set.of(

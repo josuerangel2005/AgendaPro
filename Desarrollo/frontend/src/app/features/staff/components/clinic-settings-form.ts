@@ -1,6 +1,17 @@
 import { ChangeDetectionStrategy, Component, effect, input, output, signal } from '@angular/core';
-import { LucideCircleCheck, LucideImage, LucidePlus, LucideX } from '@lucide/angular';
-import { ClinicSettingsDto, UpdateClinicSettingsPayload } from '../../../core/api/api.types';
+import {
+  LucideArrowDown,
+  LucideArrowUp,
+  LucideCircleCheck,
+  LucideImage,
+  LucidePlus,
+  LucideX,
+} from '@lucide/angular';
+import {
+  ClinicGalleryImageDto,
+  ClinicSettingsDto,
+  UpdateClinicSettingsPayload,
+} from '../../../core/api/api.types';
 import { validateDentistPhoto } from '../../../core/domain/dentist-profile';
 import { AlertMessage } from '../../../shared/ui/alert-message';
 import { BigButton } from '../../../shared/ui/big-button';
@@ -66,6 +77,9 @@ export const MAX_SHIFT_NAME_LENGTH = 30;
 export const MAX_LOGO_URL_LENGTH = 500;
 export const MAX_DESCRIPTION_LENGTH = 300;
 export const MAX_PRIVACY_LENGTH = 20000;
+/** S5: photos of the home carousel the auxiliary may publish at once. */
+export const MAX_GALLERY_PHOTOS = 8;
+export const MAX_GALLERY_ALT_LENGTH = 160;
 
 const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 
@@ -358,7 +372,18 @@ function minutesOf(time: string): number {
  */
 @Component({
   selector: 'app-clinic-settings-form',
-  imports: [TextField, TextareaField, BigButton, AlertMessage, LucideCircleCheck, LucideImage, LucidePlus, LucideX],
+  imports: [
+    TextField,
+    TextareaField,
+    BigButton,
+    AlertMessage,
+    LucideArrowDown,
+    LucideArrowUp,
+    LucideCircleCheck,
+    LucideImage,
+    LucidePlus,
+    LucideX,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -779,6 +804,100 @@ function minutesOf(time: string): number {
               </div>
             </div>
 
+            <!-- S5: photos of the home carousel. They have their own endpoints, so each one is
+                 uploaded, described and ordered right away, never by the settings save. -->
+            <div class="flex flex-col gap-3">
+              <div>
+                <h3 class="text-sm font-medium text-foreground">Fotos del carrusel</h3>
+                <p class="mt-0.5 text-sm text-muted-foreground">
+                  Se muestran en la portada de la clínica. Hasta 8 fotos de 5 MB cada una.
+                </p>
+              </div>
+              @if (gallery().length === 0) {
+                <p class="text-sm text-muted-foreground">
+                  Aún no hay fotos. La portada usará el logo de la clínica.
+                </p>
+              }
+              <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                @for (image of gallery(); track image.id; let index = $index) {
+                  <li class="flex flex-col gap-2">
+                    <div class="relative aspect-[4/3] overflow-hidden rounded-md border border-border bg-muted">
+                      <img [src]="image.url" alt="" class="size-full object-cover" />
+                      <button
+                        type="button"
+                        class="absolute right-1.5 top-1.5 z-10 flex size-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground outline-none transition-colors hover:bg-destructive hover:text-destructive-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                        [attr.aria-label]="'Quitar la foto ' + (index + 1)"
+                        [title]="'Quitar la foto ' + (index + 1)"
+                        (click)="requestGalleryRemoval(image.id)"
+                      >
+                        <svg lucideX class="size-4" aria-hidden="true"></svg>
+                      </button>
+                    </div>
+                    <label
+                      class="text-xs font-medium text-muted-foreground"
+                      [for]="'config-galeria-alt-' + image.id"
+                      >Descripción de la foto {{ index + 1 }}</label
+                    >
+                    <input
+                      [id]="'config-galeria-alt-' + image.id"
+                      type="text"
+                      [maxLength]="MAX_GALLERY_ALT_LENGTH"
+                      [value]="image.alt ?? ''"
+                      class="min-h-11 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                      (blur)="saveGalleryAlt(image, $event)"
+                    />
+                    <div class="flex gap-1">
+                      <button
+                        type="button"
+                        class="flex size-11 items-center justify-center rounded-md border border-input bg-card text-muted-foreground outline-none transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-50"
+                        [disabled]="index === 0"
+                        [attr.aria-label]="'Mover la foto ' + (index + 1) + ' antes'"
+                        (click)="requestGalleryMove(image.id, 'up')"
+                      >
+                        <svg lucideArrowUp class="size-4" aria-hidden="true"></svg>
+                      </button>
+                      <button
+                        type="button"
+                        class="flex size-11 items-center justify-center rounded-md border border-input bg-card text-muted-foreground outline-none transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-50"
+                        [disabled]="index === gallery().length - 1"
+                        [attr.aria-label]="'Mover la foto ' + (index + 1) + ' después'"
+                        (click)="requestGalleryMove(image.id, 'down')"
+                      >
+                        <svg lucideArrowDown class="size-4" aria-hidden="true"></svg>
+                      </button>
+                    </div>
+                  </li>
+                }
+                @if (gallery().length < MAX_GALLERY_PHOTOS) {
+                  <li class="flex flex-col gap-2">
+                    <label
+                      class="group relative flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md border border-input bg-muted text-xs font-medium text-muted-foreground transition-colors hover:bg-secondary focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-card"
+                    >
+                      <input
+                        id="config-galeria-archivo"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        aria-label="Subir una foto del carrusel"
+                        [disabled]="galleryUploading()"
+                        class="sr-only"
+                        (change)="onGalleryFile($event)"
+                      />
+                      <svg lucideImage class="size-6" aria-hidden="true"></svg>
+                      Subir foto
+                    </label>
+                  </li>
+                }
+              </ul>
+              @if (galleryUploading()) {
+                <p role="status" aria-live="polite" class="text-xs text-muted-foreground">
+                  Subiendo la foto…
+                </p>
+              }
+              @if (galleryFileError() || galleryError(); as message) {
+                <p role="alert" class="text-sm font-medium text-destructive">{{ message }}</p>
+              }
+            </div>
+
             <app-text-field
               fieldId="config-descripcion-sitio"
               label="Descripción del sitio"
@@ -908,6 +1027,8 @@ export class ClinicSettingsForm {
   protected readonly MAX_LOGO_URL_LENGTH = MAX_LOGO_URL_LENGTH;
   protected readonly MAX_DESCRIPTION_LENGTH = MAX_DESCRIPTION_LENGTH;
   protected readonly MAX_PRIVACY_LENGTH = MAX_PRIVACY_LENGTH;
+  protected readonly MAX_GALLERY_PHOTOS = MAX_GALLERY_PHOTOS;
+  protected readonly MAX_GALLERY_ALT_LENGTH = MAX_GALLERY_ALT_LENGTH;
 
   readonly value = input.required<ClinicSettingsFormValue>();
   readonly errors = input<ClinicSettingsErrors>({});
@@ -922,6 +1043,10 @@ export class ClinicSettingsForm {
   /** Same, for the tab icon. */
   readonly faviconUploading = input(false);
   readonly faviconError = input<string | null>(null);
+  /** S5: photos of the home carousel, already in the order the auxiliary chose. */
+  readonly gallery = input<ClinicGalleryImageDto[]>([]);
+  readonly galleryUploading = input(false);
+  readonly galleryError = input<string | null>(null);
 
   readonly valueChange = output<ClinicSettingsFormValue>();
   readonly submitForm = output<void>();
@@ -930,11 +1055,17 @@ export class ClinicSettingsForm {
   readonly faviconFile = output<File>();
   readonly logoRemove = output<void>();
   readonly faviconRemove = output<void>();
+  /** S5: the screen owns the gallery API, exactly like the logo uploads. */
+  readonly galleryFile = output<File>();
+  readonly galleryRemove = output<number>();
+  readonly galleryMove = output<{ id: number; direction: 'up' | 'down' }>();
+  readonly galleryAltSave = output<{ id: number; alt: string }>();
 
   protected readonly TABS = CLINIC_SETTINGS_TABS;
   /** Client-side error of the chosen file, cleared as soon as another valid one arrives. */
   protected readonly logoFileError = signal<string | null>(null);
   protected readonly faviconFileError = signal<string | null>(null);
+  protected readonly galleryFileError = signal<string | null>(null);
   /** The tab being read; the form's only state, so no edit is ever held per tab. */
   protected readonly activeTab = signal<ClinicSettingsTabId>('identidad');
 
@@ -1059,6 +1190,33 @@ export class ClinicSettingsForm {
     const message = validateFavicon(file);
     this.faviconFileError.set(message);
     if (!message) this.faviconFile.emit(file);
+  }
+
+  /** Reads one carousel photo with the same rules as the logo; the screen uploads it. */
+  protected onGalleryFile(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    input.value = '';
+    if (!file) return;
+    const message = validateDentistPhoto(file);
+    this.galleryFileError.set(message);
+    if (!message) this.galleryFile.emit(file);
+  }
+
+  /** Saves the description only when the auxiliary actually changed it. */
+  protected saveGalleryAlt(image: ClinicGalleryImageDto, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const alt = input.value.trim();
+    if (alt === (image.alt ?? '').trim()) return;
+    this.galleryAltSave.emit({ id: image.id, alt });
+  }
+
+  protected requestGalleryRemoval(id: number): void {
+    this.galleryRemove.emit(id);
+  }
+
+  protected requestGalleryMove(id: number, direction: 'up' | 'down'): void {
+    this.galleryMove.emit({ id, direction });
   }
 
   /** Asks the screen to remove the stored logo; the screen owns the API and the request. */

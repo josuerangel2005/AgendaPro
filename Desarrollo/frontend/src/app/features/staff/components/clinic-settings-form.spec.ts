@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ClinicSettingsDto } from '../../../core/api/api.types';
+import { ClinicGalleryImageDto, ClinicSettingsDto } from '../../../core/api/api.types';
 import { chooseFile, text, typeInto } from '../../../shared/testing/dom';
 import {
   ClinicSettingsErrors,
@@ -36,6 +36,7 @@ const SETTINGS: ClinicSettingsDto = {
     siteDescription: 'Odontología familiar en Villa del Rosario.',
   },
   privacyPolicy: 'Tus datos se usan solo para gestionar la cita.',
+  gallery: [],
   reminderTimes: { dayBefore: '18:00', sameDay: '08:00' },
 };
 
@@ -569,5 +570,105 @@ describe('ClinicSettingsForm', () => {
     expect(text(el.querySelector('#config-logo-archivo-error') as HTMLElement)).toBe(
       'No pudimos subir la imagen. Intenta de nuevo.',
     );
+  });
+});
+
+/** S5: photos of the home carousel, edited from the «Marca» tab. */
+describe('ClinicSettingsForm gallery', () => {
+  const GALLERY: ClinicGalleryImageDto[] = [
+    { id: 4, url: 'https://res.example.test/fachada.png', alt: 'Fachada', position: 0 },
+    { id: 5, url: 'https://res.example.test/sala.png', alt: null, position: 1 },
+  ];
+
+  function renderGallery(images: ClinicGalleryImageDto[] = GALLERY, uploading = false) {
+    const fixture = TestBed.createComponent(ClinicSettingsForm);
+    fixture.componentRef.setInput('value', clinicSettingsToForm(SETTINGS));
+    fixture.componentRef.setInput('gallery', images);
+    fixture.componentRef.setInput('galleryUploading', uploading);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const marca = Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]')).find((tab) =>
+      text(tab).startsWith('Marca'),
+    ) as HTMLElement;
+    marca.click();
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  function input(fixture: ReturnType<typeof renderGallery>, id: string): HTMLInputElement {
+    return (fixture.nativeElement as HTMLElement).querySelector(`#${id}`) as HTMLInputElement;
+  }
+
+  it('shows the photos of the carousel with their descriptions and the upload tile', () => {
+    const fixture = renderGallery();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(text(el)).toContain('Fotos del carrusel');
+    expect(el.querySelectorAll('img[src^="https://res.example.test"]')).toHaveLength(2);
+    expect(input(fixture, 'config-galeria-alt-4').value).toBe('Fachada');
+    expect(input(fixture, 'config-galeria-alt-5').value).toBe('');
+    expect(el.querySelector('#config-galeria-archivo')).not.toBeNull();
+  });
+
+  it('hides the upload tile when the carousel already holds eight photos', () => {
+    const eight = Array.from({ length: 8 }, (_, index) => ({
+      id: index + 1,
+      url: `https://res.example.test/${index}.png`,
+      alt: null,
+      position: index,
+    }));
+    const fixture = renderGallery(eight);
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(el.querySelector('#config-galeria-archivo')).toBeNull();
+    expect(text(el)).toContain('Hasta 8 fotos');
+  });
+
+  it('emits the photo to remove and the move the auxiliary asked for', () => {
+    const fixture = renderGallery();
+    const removed: number[] = [];
+    const moved: { id: number; direction: 'up' | 'down' }[] = [];
+    fixture.componentInstance.galleryRemove.subscribe((id) => removed.push(id));
+    fixture.componentInstance.galleryMove.subscribe((event) => moved.push(event));
+    const el = fixture.nativeElement as HTMLElement;
+
+    (el.querySelector('button[aria-label="Quitar la foto 1"]') as HTMLButtonElement).click();
+    (el.querySelector('button[aria-label="Mover la foto 1 después"]') as HTMLButtonElement).click();
+    (el.querySelector('button[aria-label="Mover la foto 2 antes"]') as HTMLButtonElement).click();
+
+    expect(removed).toEqual([4]);
+    expect(moved).toEqual([
+      { id: 4, direction: 'down' },
+      { id: 5, direction: 'up' },
+    ]);
+  });
+
+  it('emits the description only when it changed', () => {
+    const fixture = renderGallery();
+    const saved: { id: number; alt: string }[] = [];
+    fixture.componentInstance.galleryAltSave.subscribe((event) => saved.push(event));
+
+    const untouched = input(fixture, 'config-galeria-alt-4');
+    untouched.dispatchEvent(new Event('blur'));
+
+    const edited = input(fixture, 'config-galeria-alt-5');
+    edited.value = '  Sala de espera  ';
+    edited.dispatchEvent(new Event('blur'));
+
+    expect(saved).toEqual([{ id: 5, alt: 'Sala de espera' }]);
+  });
+
+  it('emits the chosen file and shows the upload state', () => {
+    const uploading = renderGallery(GALLERY, true);
+    expect(text(uploading.nativeElement)).toContain('Subiendo la foto…');
+    expect(input(uploading, 'config-galeria-archivo').disabled).toBe(true);
+
+    const fixture = renderGallery();
+    const files: File[] = [];
+    fixture.componentInstance.galleryFile.subscribe((file) => files.push(file));
+    const file = new File([new Uint8Array(16)], 'foto.png', { type: 'image/png' });
+    chooseFile(input(fixture, 'config-galeria-archivo'), file);
+
+    expect(files).toEqual([file]);
   });
 });

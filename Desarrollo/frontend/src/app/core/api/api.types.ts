@@ -270,6 +270,14 @@ export interface ReminderTimesDto {
   sameDay: string;
 }
 
+/** One photo of the home carousel (S5); `alt` is the description the auxiliary wrote. */
+export interface ClinicGalleryImageDto {
+  id: number;
+  url: string;
+  alt: string | null;
+  position: number;
+}
+
 /**
  * GET/PUT `/api/v1/clinic/settings` (S8): the public profile of the clinic plus the
  * reminder times. `slug` is read-only, and so are `timeZone`/`countryCode`, which the
@@ -287,13 +295,18 @@ export interface ClinicSettingsDto {
   schedule: ClinicScheduleDayDto[];
   /** Null when the clinic never set its brand. */
   branding: ClinicBrandingDto | null;
+  /** Photos of the home carousel, already in the order the auxiliary chose. */
+  gallery: ClinicGalleryImageDto[];
   privacyPolicy: string | null;
   /** Null when the clinic has no stored reminder times. */
   reminderTimes: ReminderTimesDto | null;
 }
 
-/** PUT `/api/v1/clinic/settings` body: every field the auxiliary may change. */
-export type UpdateClinicSettingsPayload = Omit<ClinicSettingsDto, 'slug'>;
+/**
+ * PUT `/api/v1/clinic/settings` body: every field the auxiliary may change. The carousel
+ * lives outside this payload: its own endpoints upload, describe and order the photos.
+ */
+export type UpdateClinicSettingsPayload = Omit<ClinicSettingsDto, 'slug' | 'gallery'>;
 
 /** One clinic as the platform screens see it (`PlatformClinicResponse`). */
 export interface PlatformClinicDto {

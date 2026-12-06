@@ -26,11 +26,12 @@ function digitsOnly(value: string): string {
           routerLinkActive
           #staffLink="routerLinkActive"
           [class.hidden]="staffLink.isActive"
-          class="flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-transparent bg-secondary px-3 text-sm font-medium text-secondary-foreground outline-none hover:bg-secondary/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:bg-transparent sm:text-muted-foreground sm:hover:bg-secondary sm:hover:text-foreground"
+          class="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-transparent bg-secondary px-3 text-sm font-medium text-secondary-foreground outline-none hover:bg-secondary/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:justify-start sm:bg-transparent sm:text-muted-foreground sm:hover:bg-secondary sm:hover:text-foreground"
         >
-          <!-- One label at every width: the copy is the client's, not a mobile shorthand. -->
-          <svg lucideLockKeyhole class="size-4 shrink-0 sm:hidden" aria-hidden="true"></svg>
-          <span>Ingreso del personal</span>
+          <!-- On a phone the link is the lock alone; from 640 up it adds the full label,
+               which keeps the client's copy and the room the three controls need. -->
+          <svg lucideLockKeyhole class="size-4 shrink-0" aria-hidden="true"></svg>
+          <span class="sr-only sm:not-sr-only">Ingreso del personal</span>
         </a>
       </div>
     </div>

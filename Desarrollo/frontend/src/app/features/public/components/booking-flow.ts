@@ -12,6 +12,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { LucideArrowLeft, LucideArrowRight, LucideCalendarX2, LucideCircleCheck, LucideMessageCircle } from '@lucide/angular';
 import { formatPhone, normalizePhone, PatientData, PatientErrors, reminderInfo, validatePatient, formatDate, formatTime } from '../../../core/domain';
 import { ApiError } from '../../../core/api/api-error';
@@ -24,11 +25,12 @@ import { BigButton } from '../../../shared/ui/big-button';
 import { Stepper } from '../../../shared/ui/stepper';
 import { AlertMessage } from '../../../shared/ui/alert-message';
 import { PatientForm } from '../../../shared/booking/patient-form';
-import { SlotPicker, SlotSelection } from '../../../shared/booking/slot-picker';
+import { SlotSelection } from '../../../shared/booking/slot-picker';
+import { BOOKING_INCOMPLETE_MESSAGE, BookingStepOne } from './booking-step-one';
 
 const STEPS = ['Elige tu horario', 'Tus datos', 'Confirma tu cita'] as const;
 const CONFLICT_MESSAGE = 'Este horario acaba de ser ocupado. Por favor elige otro.';
-const INCOMPLETE_MESSAGE = 'Selecciona el procedimiento, el odontólogo, el día y la hora para continuar.';
+const INCOMPLETE_MESSAGE = BOOKING_INCOMPLETE_MESSAGE;
 const POLL_INTERVAL_MS = 3000;
 const VERIFICATION_STORAGE_KEY = 'villadent.phone-verification';
 const VERIFICATION_TOKEN_TTL_MS = 15 * 60 * 1000;
@@ -59,11 +61,11 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
   imports: [
     RouterLink,
     Stepper,
-    SlotPicker,
     PatientForm,
     AppointmentSummary,
     BigButton,
     AlertMessage,
+    BookingStepOne,
     LucideArrowLeft,
     LucideArrowRight,
     LucideCalendarX2,
@@ -145,34 +147,16 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
 
           @switch (current) {
             @case (1) {
-              <app-slot-picker
+              <app-booking-step-one
                 [value]="selection()"
                 [dentists]="store.dentists()"
                 [procedures]="store.procedures()"
                 [now]="now"
+                [message]="notice()"
+                [incompleteMessage]="incompleteMessage"
                 (valueChange)="onSelectionChange($event)"
+                (continueStep)="goToStep2()"
               />
-              @if (!selectionComplete()) {
-                @if (message === incompleteMessage) {
-                  <p id="booking-continue-hint" appAlertMessage>{{ message }}</p>
-                } @else {
-                  <p id="booking-continue-hint" class="text-sm text-muted-foreground">
-                    Para continuar, elige procedimiento, odontólogo, día y hora.
-                  </p>
-                }
-              }
-              <button
-                type="button"
-                appBigButton
-                size="xl"
-                [full]="true"
-                class="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-                [attr.aria-disabled]="!selectionComplete() || null"
-                [attr.aria-describedby]="selectionComplete() ? null : 'booking-continue-hint'"
-                (click)="goToStep2()"
-              >
-                Continuar <svg lucideArrowRight aria-hidden="true"></svg>
-              </button>
             }
             @case (2) {
               <form class="card flex flex-col gap-6" novalidate (submit)="$event.preventDefault(); goToStep3()">
@@ -313,6 +297,7 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
 export class BookingFlow implements OnInit, OnDestroy {
   protected readonly store = inject(AppStore);
   private readonly api = inject(ClinicApi);
+  private readonly route = inject(ActivatedRoute);
   private readonly scroller = inject(ViewportScroller);
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly injector = inject(Injector);
@@ -379,6 +364,37 @@ export class BookingFlow implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     void this.store.ensureCatalogs();
+    void this.applyPrefill();
+  }
+
+  /**
+   * S3: the home page hands the chosen slot over as `/agendar?paso=2`. The selection is
+   * re-checked against the API before opening step 2, because the slot may have been taken
+   * while the visitor read the page; when it is gone, the flow starts at step 1 with the
+   * same sentence a lost slot prints at confirmation.
+   */
+  private async applyPrefill(): Promise<void> {
+    const query = this.route.snapshot.queryParamMap;
+    if (query.get('paso') !== '2') return;
+    const dentistId = query.get('odontologo') ?? '';
+    const procedureId = query.get('procedimiento') ?? '';
+    const date = query.get('fecha') ?? '';
+    const time = query.get('hora') ?? '';
+    if (!dentistId || !procedureId || !date || !time) return;
+    await this.store.ensureCatalogs();
+    if (!this.store.dentistById(dentistId) || !this.store.procedureById(procedureId)) return;
+    try {
+      const slots = await this.store.availability(dentistId, procedureId, date);
+      if (!slots.includes(time)) {
+        this.notice.set(CONFLICT_MESSAGE);
+        return;
+      }
+    } catch {
+      // The API could not confirm the slot: step 1 lets the visitor pick again.
+      return;
+    }
+    this.selection.set({ dentistId, procedureId, date, time });
+    this.view.set(2);
   }
 
   ngOnDestroy(): void {

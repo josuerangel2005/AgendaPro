@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { ApiError } from '../../../core/api/api-error';
 import { ClinicApi } from '../../../core/api/clinic-api';
 import { createFakeStore, DENTISTS, FakeStore, PROCEDURES, provideFakeStore } from '../../../shared/testing/fake-store';
@@ -741,5 +741,82 @@ describe('BookingFlow', () => {
     fixture.detectChanges();
     expect(text(el)).toContain('Tu verificación venció. Genera un código nuevo.');
     expect(getByText<HTMLButtonElement>(el, 'button', 'Generar un código nuevo')).toBeTruthy();
+  });
+});
+
+/**
+ * S3: the home page hands a slot over as `/agendar?paso=2&...`. The flow trusts it only
+ * after the API confirms the slot is still free.
+ */
+describe('BookingFlow prefill from the home page (S3)', () => {
+  function createWith(params: Record<string, string>): ComponentFixture<BookingFlow> {
+    const fixtureStore = createFakeStore({ now: NOW });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideFakeStore(fixtureStore),
+        provideFakeClinicConfig(),
+        {
+          provide: ClinicApi,
+          useValue: {
+            startPhoneVerification: vi.fn(),
+            exchangeVerificationToken: vi.fn(),
+          },
+        },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap(params) } },
+        },
+      ],
+    });
+    const created = TestBed.createComponent(BookingFlow);
+    created.detectChanges();
+    return created;
+  }
+
+  async function refresh(fixture: ComponentFixture<BookingFlow>): Promise<void> {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await settle();
+    fixture.detectChanges();
+  }
+
+  it('opens step 2 with the slot the visitor chose on the home page', async () => {
+    const fixture = createWith({
+      paso: '2',
+      odontologo: 'd1',
+      procedimiento: 'p1',
+      fecha: '2026-10-15',
+      hora: '10:00',
+    });
+    await refresh(fixture);
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(text(el)).toContain('Tus datos');
+    expect(text(el)).toContain('Limpieza');
+    expect(text(el)).toContain('Dra. Laura Villamizar');
+    expect(text(el)).toContain('10:00 AM');
+  });
+
+  it('starts at step 1 when the slot was taken meanwhile', async () => {
+    const fixture = createWith({
+      paso: '2',
+      odontologo: 'd1',
+      procedimiento: 'p1',
+      fecha: '2026-10-15',
+      hora: '08:00',
+    });
+    await refresh(fixture);
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(text(el)).toContain('Elige tu horario');
+    expect(text(el)).toContain('Este horario acaba de ser ocupado. Por favor elige otro.');
+  });
+
+  it('ignores an incomplete hand-off and stays at step 1', async () => {
+    const fixture = createWith({ paso: '2', odontologo: 'd1' });
+    await refresh(fixture);
+
+    expect(text(fixture.nativeElement)).toContain('Elige tu horario');
   });
 });

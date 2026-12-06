@@ -49,7 +49,7 @@ class ClinicEmailBrandResolverTest {
                 if (branding == null) {
                     throw new IllegalStateException("no clinic");
                 }
-                return new PublicClinicProfile(clinic(), null, branding, null);
+                return new PublicClinicProfile(clinic(), null, branding, java.util.List.of(), null);
             }
 
             @Override

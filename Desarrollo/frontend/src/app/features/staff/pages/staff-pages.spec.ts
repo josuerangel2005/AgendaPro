@@ -40,6 +40,7 @@ const CLINIC_SETTINGS: ClinicSettingsDto = {
   countryCode: 'CO',
   schedule: [1, 2, 3, 4, 5, 6, 7].map((dayOfWeek) => ({ dayOfWeek, shifts: [] })),
   branding: { logoUrl: null, primaryColor: null, accentColor: null, siteDescription: null },
+  gallery: [],
   privacyPolicy: null,
   reminderTimes: { dayBefore: '18:00', sameDay: '08:00' },
 };
