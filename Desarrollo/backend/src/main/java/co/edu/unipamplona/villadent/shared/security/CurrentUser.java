@@ -1,5 +1,7 @@
 package co.edu.unipamplona.villadent.shared.security;
 
+import java.util.List;
+import java.util.Set;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -24,13 +26,31 @@ public class CurrentUser {
         return jwt().getClaimAsString("role");
     }
 
+    public Set<String> roles() {
+        List<String> roles = jwt().getClaimAsStringList("roles");
+        if (roles != null && !roles.isEmpty()) {
+            return Set.copyOf(roles);
+        }
+        String legacyRole = jwt().getClaimAsString("role");
+        return legacyRole == null ? Set.of() : Set.of(legacyRole);
+    }
+
+    public Set<String> permissions() {
+        List<String> permissions = jwt().getClaimAsStringList("permissions");
+        return permissions == null ? Set.of() : Set.copyOf(permissions);
+    }
+
+    public boolean hasPermission(String permission) {
+        return permissions().contains(permission);
+    }
+
     public Long clinicId() {
         Object claim = jwt().getClaim("clinicId");
         return claim instanceof Number number ? number.longValue() : null;
     }
 
     public boolean isDentist() {
-        return "ODONTOLOGO".equals(role());
+        return roles().contains("ODONTOLOGO");
     }
 
     private Jwt jwt() {

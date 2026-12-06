@@ -45,7 +45,6 @@ describe('card-on-canvas surface contract', () => {
   it('paints the page canvas from the muted/background pair', () => {
     const canvas = squash(utility('canvas'));
     expect(canvas).toContain('bg-muted');
-    expect(canvas).toContain('dark:bg-background');
   });
 
   it('gives every content group a card that declares its elevation once', () => {
@@ -59,14 +58,13 @@ describe('card-on-canvas surface contract', () => {
 
   it('keeps the input boundary at full strength under the field fill', () => {
     const field = squash(utility('field'));
-    for (const required of ['rounded-md', 'border', 'border-input', 'bg-muted', 'dark:bg-secondary', 'h-10']) {
+    for (const required of ['rounded-md', 'border', 'border-input', 'bg-muted', 'h-10']) {
       expect(field).toContain(required);
     }
     // L4: the fill is added to the 3:1 boundary, never substituted for it.
     const source = readFileSync(join(ROOT, 'src/app/shared/ui/field.ts'), 'utf8');
     expect(source).toContain('border-input');
     expect(source).toContain('bg-muted');
-    expect(source).toContain('dark:bg-secondary');
   });
 
   it('draws the quiet button as a fill, never as an outline', () => {

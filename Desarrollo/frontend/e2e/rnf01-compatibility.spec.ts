@@ -10,6 +10,7 @@ import {
 import { expect, test } from './support/fixtures';
 import { CLINIC_A_ORIGIN } from './support/hosts';
 import {
+  loginAsAdmin,
   loginAsAuxiliar,
   loginAsOdontologa,
   selectSlotInPicker,
@@ -141,7 +142,7 @@ test('CP-RNF01-02: cada vista pública y de gestión no desborda', async ({ page
 });
 
 test('CP-RNF01-02: cada vista del panel no desborda', async ({ page }) => {
-  await loginAsAuxiliar(page);
+  await loginAsAdmin(page);
   for (const view of [
     ['/panel/agenda', 'Agenda del día'],
     ['/panel/reportes', 'Reportes'],

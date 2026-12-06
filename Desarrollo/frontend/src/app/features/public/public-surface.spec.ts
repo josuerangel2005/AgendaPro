@@ -65,8 +65,8 @@ describe('public surface copy and tint contract', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('keeps every dark success tint at or below the S2 ceiling of 20', () => {
-    const offenders = FILES.filter((file) => /dark:bg-success\/(?!20\b)/.test(file.source)).map(
+  it('keeps the removed dark theme out of the surface', () => {
+    const offenders = FILES.filter((file) => /dark:[a-z]/.test(code(file.source))).map(
       (file) => file.path,
     );
     expect(offenders).toEqual([]);

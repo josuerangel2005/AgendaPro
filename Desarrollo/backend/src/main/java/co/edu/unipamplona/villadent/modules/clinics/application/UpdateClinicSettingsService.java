@@ -120,7 +120,7 @@ public class UpdateClinicSettingsService implements UpdateClinicSettingsUseCase 
     private ClinicBranding buildBranding(long clinicId, BrandingCommand branding) {
         String favicon = storedFavicon(clinicId);
         if (branding == null) {
-            return new ClinicBranding(null, null, null, null, null, favicon);
+            return new ClinicBranding(null, null, null, null, favicon);
         }
         String color = optionalText(
                 branding.primaryColor(), "El color primario no puede superar 7 caracteres.", 7);
@@ -134,7 +134,6 @@ public class UpdateClinicSettingsService implements UpdateClinicSettingsUseCase 
         }
         return new ClinicBranding(
                 logoUrl(branding.logoUrl(), "El logo no puede superar 500 caracteres."),
-                logoUrl(branding.logoDarkUrl(), "El logo oscuro no puede superar 500 caracteres."),
                 color,
                 accent,
                 optionalText(branding.siteDescription(),

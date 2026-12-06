@@ -4,5 +4,6 @@ package co.edu.unipamplona.villadent.modules.users.domain.model;
 public enum Role {
     AUXILIAR,
     ODONTOLOGO,
+    ADMIN,
     PLATAFORMA
 }

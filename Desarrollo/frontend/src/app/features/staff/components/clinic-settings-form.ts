@@ -41,7 +41,6 @@ export interface ClinicSettingsFormValue {
   reminderDayBefore: string;
   reminderSameDay: string;
   logoUrl: string;
-  logoDarkUrl: string;
   faviconUrl: string;
   primaryColor: string;
   accentColor: string;
@@ -62,7 +61,6 @@ export interface ClinicSettingsErrors {
   schedule?: Record<number, string>;
   reminderTimes?: string;
   logoUrl?: string;
-  logoDarkUrl?: string;
   primaryColor?: string;
   accentColor?: string;
   siteDescription?: string;
@@ -117,7 +115,6 @@ export const TAB_OF_FIELD: Readonly<Record<keyof ClinicSettingsErrors, ClinicSet
   schedule: 'horarios',
   reminderTimes: 'recordatorios',
   logoUrl: 'marca',
-  logoDarkUrl: 'marca',
   primaryColor: 'marca',
   accentColor: 'marca',
   siteDescription: 'marca',
@@ -162,7 +159,6 @@ export function emptyClinicSettingsForm(): ClinicSettingsFormValue {
     reminderDayBefore: '',
     reminderSameDay: '',
     logoUrl: '',
-    logoDarkUrl: '',
     faviconUrl: '',
     primaryColor: '',
     accentColor: '',
@@ -194,7 +190,6 @@ export function clinicSettingsToForm(settings: ClinicSettingsDto): ClinicSetting
     reminderDayBefore: settings.reminderTimes?.dayBefore ?? '',
     reminderSameDay: settings.reminderTimes?.sameDay ?? '',
     logoUrl: settings.branding?.logoUrl ?? '',
-    logoDarkUrl: settings.branding?.logoDarkUrl ?? '',
     faviconUrl: settings.branding?.faviconUrl ?? '',
     primaryColor: settings.branding?.primaryColor ?? '',
     accentColor: settings.branding?.accentColor ?? '',
@@ -225,7 +220,6 @@ export function formToClinicSettingsPayload(
     })),
     branding: {
       logoUrl: blankToNull(form.logoUrl),
-      logoDarkUrl: blankToNull(form.logoDarkUrl),
       primaryColor: blankToNull(form.primaryColor),
       accentColor: blankToNull(form.accentColor),
       siteDescription: blankToNull(form.siteDescription),
@@ -278,9 +272,6 @@ export function validateClinicSettings(form: ClinicSettingsFormValue): ClinicSet
 
   if (form.logoUrl.trim() && !isSiteLogo(form.logoUrl.trim())) {
     errors.logoUrl = LOGO_MESSAGE;
-  }
-  if (form.logoDarkUrl.trim() && !isSiteLogo(form.logoDarkUrl.trim())) {
-    errors.logoDarkUrl = LOGO_MESSAGE;
   }
 
   const color = form.primaryColor.trim();
@@ -749,69 +740,6 @@ function minutesOf(time: string): number {
                 }
               </div>
 
-              <!-- The dark-theme logo is its own image and its own column. -->
-              <div class="flex flex-col gap-2">
-                <span class="text-sm font-medium text-foreground">Logo para el tema oscuro</span>
-                <div class="relative">
-                  <label
-                    class="group relative block aspect-[4/3] cursor-pointer overflow-hidden rounded-md border border-input bg-muted transition-colors hover:bg-secondary focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-card"
-                  >
-                    <input
-                      id="config-logo-oscuro-archivo"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      aria-label="Subir el logo del tema oscuro"
-                      [disabled]="logoDarkUploading()"
-                      [attr.aria-invalid]="logoDarkFileError() || logoDarkError() ? 'true' : null"
-                      [attr.aria-describedby]="
-                        logoDarkUploading() ? 'config-logo-oscuro-archivo-estado' : 'config-logo-oscuro-archivo-ayuda'
-                      "
-                      class="sr-only"
-                      (change)="onLogoDarkFile($event)"
-                    />
-                    @if (logoDarkPreview(); as preview) {
-                      <img
-                        id="config-logo-oscuro-vista-previa"
-                        [src]="preview"
-                        alt="Logo actual para el tema oscuro"
-                        class="absolute inset-0 size-full object-contain p-3"
-                      />
-                    } @else {
-                      <span class="flex size-full flex-col items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground">
-                        <svg lucideImage class="size-6" aria-hidden="true"></svg>
-                        Subir imagen
-                      </span>
-                    }
-                  </label>
-                  @if (logoDarkPreview()) {
-                    <button
-                      type="button"
-                      class="absolute right-1.5 top-1.5 z-10 flex size-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground outline-none transition-colors hover:bg-destructive hover:text-destructive-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:opacity-50"
-                      aria-label="Quitar el logo oscuro"
-                      title="Quitar el logo oscuro"
-                      [disabled]="logoDarkUploading()"
-                      (click)="requestLogoDarkRemoval()"
-                    >
-                      <svg lucideX class="size-4" aria-hidden="true"></svg>
-                    </button>
-                  }
-                </div>
-                @if (logoDarkUploading()) {
-                  <p id="config-logo-oscuro-archivo-estado" role="status" aria-live="polite" class="text-xs text-muted-foreground">
-                    Subiendo el logo oscuro…
-                  </p>
-                } @else {
-                  <p id="config-logo-oscuro-archivo-ayuda" class="text-xs text-muted-foreground">
-                    JPG, PNG o WebP de hasta 5 MB. Si no subes una, se usa el logo del tema claro.
-                  </p>
-                }
-                @if (logoDarkFileError() || logoDarkError(); as message) {
-                  <p id="config-logo-oscuro-archivo-error" role="alert" class="text-sm font-medium text-destructive">
-                    {{ message }}
-                  </p>
-                }
-              </div>
-
               <!-- The tab icon is uploaded as an image too; it is set by its own endpoint. -->
               <div class="flex flex-col gap-2">
                 <span class="text-sm font-medium text-foreground">Favicon (icono de la pestaña)</span>
@@ -1001,7 +929,7 @@ function minutesOf(time: string): number {
                 <input
                   id="config-color-primario-selector"
                   type="color"
-                  class="mt-6 h-11 w-14 shrink-0 cursor-pointer rounded-md border border-input bg-muted p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:h-10 dark:bg-secondary"
+                  class="mt-6 h-11 w-14 shrink-0 cursor-pointer rounded-md border border-input bg-muted p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:h-10"
                   [value]="swatchColor()"
                   aria-label="Elegir color primario"
                   (input)="pickColor($event)"
@@ -1021,7 +949,7 @@ function minutesOf(time: string): number {
                 <input
                   id="config-color-acento-selector"
                   type="color"
-                  class="mt-6 h-11 w-14 shrink-0 cursor-pointer rounded-md border border-input bg-muted p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:h-10 dark:bg-secondary"
+                  class="mt-6 h-11 w-14 shrink-0 cursor-pointer rounded-md border border-input bg-muted p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:h-10"
                   [value]="accentSwatchColor()"
                   aria-label="Elegir color de acento"
                   (input)="pickAccentColor($event)"
@@ -1112,9 +1040,6 @@ export class ClinicSettingsForm {
   readonly logoUploading = input(false);
   /** Message of a rejected upload, owned by the screen that made the request. */
   readonly logoError = input<string | null>(null);
-  /** Same, for the dark-theme logo. */
-  readonly logoDarkUploading = input(false);
-  readonly logoDarkError = input<string | null>(null);
   /** Same, for the tab icon. */
   readonly faviconUploading = input(false);
   readonly faviconError = input<string | null>(null);
@@ -1127,10 +1052,8 @@ export class ClinicSettingsForm {
   readonly submitForm = output<void>();
   /** The file the auxiliary chose; the screen uploads it, because only it holds the API. */
   readonly logoFile = output<File>();
-  readonly logoDarkFile = output<File>();
   readonly faviconFile = output<File>();
   readonly logoRemove = output<void>();
-  readonly logoDarkRemove = output<void>();
   readonly faviconRemove = output<void>();
   /** S5: the screen owns the gallery API, exactly like the logo uploads. */
   readonly galleryFile = output<File>();
@@ -1141,7 +1064,6 @@ export class ClinicSettingsForm {
   protected readonly TABS = CLINIC_SETTINGS_TABS;
   /** Client-side error of the chosen file, cleared as soon as another valid one arrives. */
   protected readonly logoFileError = signal<string | null>(null);
-  protected readonly logoDarkFileError = signal<string | null>(null);
   protected readonly faviconFileError = signal<string | null>(null);
   protected readonly galleryFileError = signal<string | null>(null);
   /** The tab being read; the form's only state, so no edit is ever held per tab. */
@@ -1238,12 +1160,6 @@ export class ClinicSettingsForm {
     return logoUrl && isSiteLogo(logoUrl) ? logoUrl : null;
   }
 
-  /** The dark-theme logo the clinic has right now, for the preview. */
-  protected logoDarkPreview(): string | null {
-    const logoDarkUrl = this.value().logoDarkUrl.trim();
-    return logoDarkUrl && isSiteLogo(logoDarkUrl) ? logoDarkUrl : null;
-  }
-
   /** The tab icon the clinic has right now, for the preview. */
   protected faviconPreview(): string | null {
     const faviconUrl = this.value().faviconUrl.trim();
@@ -1263,17 +1179,6 @@ export class ClinicSettingsForm {
     const message = validateDentistPhoto(file);
     this.logoFileError.set(message);
     if (!message) this.logoFile.emit(file);
-  }
-
-  /** Reads the chosen dark-theme logo, with the same rules as the light one. */
-  protected onLogoDarkFile(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0] ?? null;
-    input.value = '';
-    if (!file) return;
-    const message = validateDentistPhoto(file);
-    this.logoDarkFileError.set(message);
-    if (!message) this.logoDarkFile.emit(file);
   }
 
   /** Reads the chosen tab icon, with the favicon rules the backend enforces. */
@@ -1319,10 +1224,6 @@ export class ClinicSettingsForm {
     this.logoRemove.emit();
   }
 
-  protected requestLogoDarkRemoval(): void {
-    this.logoDarkRemove.emit();
-  }
-
   protected requestFaviconRemoval(): void {
     this.faviconRemove.emit();
   }
@@ -1347,7 +1248,6 @@ export class ClinicSettingsForm {
       | 'reminderDayBefore'
       | 'reminderSameDay'
       | 'logoUrl'
-      | 'logoDarkUrl'
       | 'primaryColor'
       | 'accentColor'
       | 'siteDescription'

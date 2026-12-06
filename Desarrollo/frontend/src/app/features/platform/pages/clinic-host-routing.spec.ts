@@ -27,6 +27,8 @@ const PLATFORM_SESSION: Session = {
   email: 'plataforma@agendapro.co',
   name: 'Administración de la plataforma',
   role: 'Plataforma',
+  roles: ['Plataforma'],
+  permissions: [],
   userId: '1',
   token: 'test-token-platform',
 };
@@ -43,7 +45,6 @@ const VILLADENT_CONFIG: ClinicConfig = {
   schedule: [{ dayOfWeek: 1, shifts: [{ name: 'Mañana', start: '08:00', end: '12:00' }] }],
   branding: {
     logoUrl: null,
-    logoDarkUrl: null,
     primaryColor: '#0f766e',
     accentColor: '#0f766e',
     siteDescription: 'Odontología familiar.',

@@ -7,15 +7,8 @@ import {
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import {
-  LucideLogOut,
-  LucideMoon,
-  LucideSettings,
-  LucideSun,
-  LucideUserRound,
-} from '@lucide/angular';
+import { LucideLogOut, LucideSettings, LucideUserRound } from '@lucide/angular';
 import { AppStore } from '../../../core/services/app-store.service';
-import { Theme, currentTheme, toggleTheme } from '../../../shared/browser/theme';
 import { sectionsFor } from '../staff-sections';
 
 /**
@@ -35,13 +28,13 @@ const MENU_ITEM_DANGER = `${MENU_ITEM_BASE} text-destructive hover:bg-destructiv
 
 /**
  * Account menu of the staff header: the avatar opens the actions that belong to the
- * person instead of to a section (profile, clinic settings for the auxiliary, theme and
- * logout). Name and role are announced through the tooltip and reachable on hover, so
- * the header keeps one control where it used to stack four.
+ * person instead of to a section (profile, clinic settings for the auxiliary and logout).
+ * Name and role are announced through the tooltip and reachable on hover, so the header
+ * keeps one control where it used to stack four.
  */
 @Component({
   selector: 'app-staff-user-menu',
-  imports: [RouterLink, LucideLogOut, LucideMoon, LucideSettings, LucideSun, LucideUserRound],
+  imports: [RouterLink, LucideLogOut, LucideSettings, LucideUserRound],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'group relative flex items-center',
@@ -102,14 +95,6 @@ const MENU_ITEM_DANGER = `${MENU_ITEM_BASE} text-destructive hover:bg-destructiv
                 {{ section.label }}
               </a>
             }
-            <button type="button" role="menuitem" [class]="menuItem" (click)="changeTheme()">
-              @if (isDark()) {
-                <svg lucideSun class="size-4 shrink-0" aria-hidden="true"></svg>
-              } @else {
-                <svg lucideMoon class="size-4 shrink-0" aria-hidden="true"></svg>
-              }
-              {{ themeLabel() }}
-            </button>
             <div role="separator" class="my-1 border-t border-border"></div>
             <button type="button" role="menuitem" [class]="dangerItem" (click)="logout()">
               <svg lucideLogOut class="size-4 shrink-0" aria-hidden="true"></svg>
@@ -131,9 +116,8 @@ export class StaffUserMenu {
   protected readonly session = this.store.session;
   protected readonly photo = this.store.staffPhoto;
   protected readonly open = signal(false);
-  private readonly theme = signal<Theme>(currentTheme());
 
-  protected readonly menuSections = computed(() => sectionsFor(this.session()?.role, 'menu'));
+  protected readonly menuSections = computed(() => sectionsFor(this.session()?.permissions ?? [], 'menu'));
   /**
    * The initials are painted inside the button, so WCAG 2.5.3 wants them inside its
    * accessible name as well (`label-content-name-mismatch`); the role keeps the
@@ -145,12 +129,6 @@ export class StaffUserMenu {
     const initials = this.initials();
     return `${initials ? `${initials}, ` : ''}cuenta de ${session.name}, ${session.role}`;
   });
-  protected readonly isDark = computed(() => this.theme() === 'dark');
-  /** The action, not the state: the menu row names what the click does. */
-  protected readonly themeLabel = computed(() =>
-    this.isDark() ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro',
-  );
-
   /** Initials of the first two names, without the `Dr./Dra.` title, while no photo answers. */
   protected readonly initials = computed(() =>
     (this.session()?.name ?? '')
@@ -169,7 +147,6 @@ export class StaffUserMenu {
   protected toggle(): void {
     const opening = !this.open();
     this.open.set(opening);
-    this.theme.set(currentTheme());
     // The menu button pattern: opening moves the focus into the panel.
     if (opening) this.focusFirst();
   }
@@ -177,16 +154,10 @@ export class StaffUserMenu {
   protected openWithFocus(event: Event): void {
     event.preventDefault();
     this.open.set(true);
-    this.theme.set(currentTheme());
     this.focusFirst();
   }
 
   protected close(): void {
-    this.open.set(false);
-  }
-
-  protected changeTheme(): void {
-    this.theme.set(toggleTheme());
     this.open.set(false);
   }
 

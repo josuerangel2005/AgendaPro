@@ -16,7 +16,7 @@ import { ClinicConfigService } from '../../../core/clinic/clinic-config.service'
 import { Assistant, Dentist } from '../../../core/models';
 import { AppStore } from '../../../core/services/app-store.service';
 import { SlotSelection } from '../../../shared/booking/slot-picker';
-import { NEUTRAL_LOGO, NEUTRAL_LOGO_DARK } from '../../../shared/ui/logo';
+import { NEUTRAL_LOGO } from '../../../shared/ui/logo';
 import { PublicFooter, PublicHeader } from '../../../shared/ui/public-header';
 import { AssistantDetailDialog } from '../components/assistant-detail-dialog';
 import { ClinicGallery } from '../components/clinic-gallery';
@@ -100,8 +100,7 @@ type TeamMember =
           <div
             class="relative flex aspect-[3/2] min-h-[12.6rem] max-h-[min(63vh,30.6rem)] w-full items-center justify-center bg-muted sm:aspect-[16/9] lg:aspect-[13/5]"
           >
-            <img [src]="logoLight()" alt="" class="h-14 w-auto dark:hidden sm:h-16" />
-            <img [src]="logoDark()" alt="" class="hidden h-14 w-auto dark:block sm:h-16" />
+            <img [src]="logoLight()" alt="" class="h-14 w-auto sm:h-16" />
           </div>
         }
       </section>
@@ -272,12 +271,6 @@ export class LandingPage implements OnInit, OnDestroy {
   /** The clinic mark, used only by the fallback band of a clinic with no photos. */
   protected readonly logoLight = computed(
     () => this.clinicConfig.clinic()?.branding.logoUrl || NEUTRAL_LOGO.src,
-  );
-  protected readonly logoDark = computed(
-    () =>
-      this.clinicConfig.clinic()?.branding.logoDarkUrl ||
-      this.clinicConfig.clinic()?.branding.logoUrl ||
-      NEUTRAL_LOGO_DARK.src,
   );
 
   /** S21: the real people, in one shape so the repeated row can render them. */

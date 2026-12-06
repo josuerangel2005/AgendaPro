@@ -479,21 +479,6 @@ export class ClinicApi {
   }
 
   /**
-   * Replaces the dark-theme logo as `multipart/form-data` (part `logoDark`) and answers with
-   * the URL it stored. It has its own column, so it travels on its own request. Needs an
-   * AUXILIAR token.
-   */
-  async uploadClinicLogoDark(file: File): Promise<{ logoDarkUrl: string }> {
-    const body = new FormData();
-    body.append('logoDark', file);
-    return this.request(
-      this.http.put<{ logoDarkUrl: string }>('/api/v1/clinic/settings/logo-dark', body, {
-        headers: this.auth(),
-      }),
-    );
-  }
-
-  /**
    * Replaces the tab icon as `multipart/form-data` (part `favicon`) and answers with the URL
    * it stored. It has its own column, so it never travels inside the settings payload.
    * Needs an AUXILIAR token.
@@ -512,13 +497,6 @@ export class ClinicApi {
   async removeClinicLogo(): Promise<void> {
     return this.request(
       this.http.delete<void>('/api/v1/clinic/settings/logo', { headers: this.auth() }),
-    );
-  }
-
-  /** Removes the dark-theme logo, so the dark theme inherits the light one. */
-  async removeClinicLogoDark(): Promise<void> {
-    return this.request(
-      this.http.delete<void>('/api/v1/clinic/settings/logo-dark', { headers: this.auth() }),
     );
   }
 

@@ -78,7 +78,7 @@ public class MustChangePasswordFilter extends OncePerRequestFilter {
         if (!(token.getToken().getClaim("userId") instanceof Number userId)) {
             return null;
         }
-        if (Role.PLATAFORMA.name().equals(token.getToken().getClaimAsString("role"))) {
+        if (isPlatform(token)) {
             return users.findByClinicAndId(null, userId.longValue()).orElse(null);
         }
         // The signed tenant is needed here: authorization precedes request tenant resolution.
@@ -86,6 +86,14 @@ public class MustChangePasswordFilter extends OncePerRequestFilter {
             return users.findByIdInClinic(clinicId.longValue(), userId.longValue()).orElse(null);
         }
         return null;
+    }
+
+    private boolean isPlatform(JwtAuthenticationToken token) {
+        if (Role.PLATAFORMA.name().equals(token.getToken().getClaimAsString("role"))) {
+            return true;
+        }
+        java.util.List<String> roles = token.getToken().getClaimAsStringList("roles");
+        return roles != null && roles.contains(Role.PLATAFORMA.name());
     }
 
     private boolean matchesVersion(Object claim, int currentVersion) {

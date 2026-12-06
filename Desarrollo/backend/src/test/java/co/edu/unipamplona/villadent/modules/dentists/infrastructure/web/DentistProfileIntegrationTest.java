@@ -1,5 +1,7 @@
 package co.edu.unipamplona.villadent.modules.dentists.infrastructure.web;
 
+import co.edu.unipamplona.villadent.support.TestAuthorities;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.nullValue;
@@ -71,10 +73,14 @@ class DentistProfileIntegrationTest {
     @BeforeEach
     void seed() {
         userId = db.queryForObject("""
-                INSERT INTO usuarios (nombre, correo, password_hash, id_rol, id_clinica)
-                SELECT 'Profile test', ?, 'unused', id_rol, 1 FROM roles WHERE nombre_rol='ODONTOLOGO'
+                INSERT INTO usuarios (nombre, correo, password_hash, id_clinica)
+                VALUES ('Profile test', ?, 'unused', 1)
                 RETURNING id_usuario
                 """, Long.class, UUID.randomUUID() + "@example.test");
+        db.update("""
+                INSERT INTO usuario_roles (id_usuario, id_rol)
+                SELECT ?, id_rol FROM roles WHERE nombre_rol = 'ODONTOLOGO'
+                """, userId);
         dentistId = db.queryForObject("""
                 INSERT INTO odontologos (nombre, id_usuario, id_clinica) VALUES ('Original Name', ?, 1)
                 RETURNING id_odontologo
@@ -83,7 +89,7 @@ class DentistProfileIntegrationTest {
 
     RequestPostProcessor as(String role) {
         return jwt().jwt(token -> token.claim("userId", userId).claim("role", role).claim("clinicId", 1L))
-                .authorities(new SimpleGrantedAuthority("ROLE_" + role));
+                .authorities(TestAuthorities.of(role));
     }
 
     @Test

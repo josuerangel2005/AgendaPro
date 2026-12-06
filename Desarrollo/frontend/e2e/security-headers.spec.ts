@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './support/fixtures';
 import { findSlot, uniqueName, uniquePhone } from './support/api';
-import { loginAsAuxiliar, loginAsOdontologa, selectSlotInPicker } from './support/ui';
+import { loginAsAdmin, loginAsAuxiliar, loginAsOdontologa, selectSlotInPicker } from './support/ui';
 
 const PROD_URL = process.env.E2E_PROD_URL;
 
@@ -186,7 +186,7 @@ test('renders «Mi perfil» for the demo dentist', async ({ page }) => {
 test('renders the reports page and its Unovis chart', async ({ page }) => {
   const csp = await watchCsp(page);
 
-  await loginAsAuxiliar(page);
+  await loginAsAdmin(page);
   await page.goto('/panel/reportes');
   await expect(page.getByRole('heading', { name: 'Reportes', exact: true })).toBeVisible();
 

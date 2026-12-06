@@ -10,7 +10,7 @@ import {
   uniquePhone,
 } from './support/api';
 import { expect, test } from './support/fixtures';
-import { loginAsAuxiliar, selectSlotInPicker } from './support/ui';
+import { loginAsAdmin, loginAsAuxiliar, selectSlotInPicker } from './support/ui';
 
 /**
  * CP-RNF02-02 — accessibility of the public flow and the staff sign-in.
@@ -331,4 +331,15 @@ test('CP-RNF02-02: las pantallas de Procedimientos y Personal pasan axe', async 
     await expect(page.getByRole('status').filter({ hasText: 'Cargando' })).toHaveCount(0);
     await expectNoSeriousViolations(page, path);
   }
+});
+
+test('CP-RNF02-02: el alta de personal con cargo y atención pasa axe', async ({ page }) => {
+  await loginAsAdmin(page);
+  await page.goto('/panel/personal');
+  await page.getByRole('button', { name: 'Agregar' }).click();
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Administrador' })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Auxiliar administrativa' })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Odontólogo' })).toBeVisible();
+  await expectNoSeriousViolations(page, 'alta de personal');
 });

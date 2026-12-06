@@ -3,16 +3,15 @@ import { Router, RouterOutlet } from '@angular/router';
 import { LucideLogOut } from '@lucide/angular';
 import { AppStore } from '../../../core/services/app-store.service';
 import { Logo } from '../../../shared/ui/logo';
-import { ThemeToggle } from '../../../shared/ui/theme-toggle';
 
 /**
- * Platform panel layout: the product mark and scope, the theme switch, the signed-in
- * administrator and logout. The screens themselves only provide the working canvas,
- * so every platform page shares one header.
+ * Platform panel layout: the product mark and scope, the signed-in administrator and
+ * logout. The screens themselves only provide the working canvas, so every platform
+ * page shares one header.
  */
 @Component({
   selector: 'app-platform-shell',
-  imports: [RouterOutlet, Logo, ThemeToggle, LucideLogOut],
+  imports: [RouterOutlet, Logo, LucideLogOut],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex min-h-dvh flex-col' },
   template: `
@@ -31,7 +30,6 @@ import { ThemeToggle } from '../../../shared/ui/theme-toggle';
             <span class="hidden text-sm font-medium text-foreground sm:block">Plataforma</span>
           </div>
           <div class="flex shrink-0 items-center gap-2 sm:gap-3">
-            <app-theme-toggle />
             <div class="hidden flex-col items-end leading-tight sm:flex">
               <span class="text-sm font-semibold">{{ user.name }}</span>
               <span class="text-xs font-medium text-muted-foreground">{{ user.role }}</span>

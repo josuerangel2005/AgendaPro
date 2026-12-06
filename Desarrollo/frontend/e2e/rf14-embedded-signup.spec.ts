@@ -82,6 +82,8 @@ test('CP-RF14-32: shows the cancel copy after cancelling in the Meta window', as
         email: 'plataforma@agendapro.co',
         name: 'Administrador de plataforma',
         role: 'Plataforma',
+        roles: ['Plataforma'],
+        permissions: [],
         userId: '1',
         token: 'e2e-platform-token',
       }),

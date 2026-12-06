@@ -7,7 +7,6 @@ import { AssistantProfileDto, DentistProfileDto } from '../../../core/api/api.ty
 import { Session } from '../../../core/models';
 import { AppStore } from '../../../core/services/app-store.service';
 import { CLOCK, SESSION_STORAGE } from '../../../core/services/tokens';
-import { applyTheme } from '../../../shared/browser/theme';
 import { settle, text } from '../../../shared/testing/dom';
 import { ASSISTANT_SESSION, DENTIST_SESSION, memoryStorage } from '../../../shared/testing/session';
 import { StaffUserMenu } from './staff-user-menu';
@@ -80,8 +79,6 @@ describe('StaffUserMenu', () => {
     return Array.from(el.querySelectorAll('[role="menuitem"]')).map((item) => text(item as HTMLElement));
   }
 
-  afterEach(() => applyTheme('light'));
-
   it('paints the profile photo inside the circle', async () => {
     const { fixture, el } = mount(ASSISTANT_SESSION);
     http.expectOne('/api/v1/assistants/me/profile').flush(assistantProfile('https://cdn.test/ana.jpg'));
@@ -124,7 +121,7 @@ describe('StaffUserMenu', () => {
     expect(label).toContain('Auxiliar administrativa');
   });
 
-  it('opens the four actions of the auxiliary from the avatar and moves the focus inside', async () => {
+  it('opens the three actions of the auxiliary from the avatar and moves the focus inside', async () => {
     const { fixture, el } = mount(ASSISTANT_SESSION);
     openMenu(el, fixture);
     await settle();
@@ -132,7 +129,6 @@ describe('StaffUserMenu', () => {
     expect(items(el)).toEqual([
       'Mi perfil',
       'Configuración de la clínica',
-      'Cambiar a tema oscuro',
       'Cerrar sesión',
     ]);
     expect(trigger(el).getAttribute('aria-expanded')).toBe('true');
@@ -140,11 +136,11 @@ describe('StaffUserMenu', () => {
     expect(document.activeElement).toBe(el.querySelector('[role="menuitem"]'));
   });
 
-  it('offers the dentist her profile, the theme and the logout, never the clinic settings', () => {
+  it('offers the dentist her profile and the logout, never the clinic settings', () => {
     const { fixture, el } = mount(DENTIST_SESSION);
     openMenu(el, fixture);
 
-    expect(items(el)).toEqual(['Mi perfil', 'Cambiar a tema oscuro', 'Cerrar sesión']);
+    expect(items(el)).toEqual(['Mi perfil', 'Cerrar sesión']);
   });
 
   it('closes the menu with Escape and returns the focus to the avatar', () => {
@@ -181,17 +177,6 @@ describe('StaffUserMenu', () => {
 
     menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
     expect(document.activeElement).toBe(first);
-  });
-
-  it('toggles the theme and closes the menu', () => {
-    const { fixture, el } = mount(ASSISTANT_SESSION);
-    openMenu(el, fixture);
-
-    (Array.from(el.querySelectorAll<HTMLElement>('[role="menuitem"]'))[2] as HTMLElement).click();
-    fixture.detectChanges();
-
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(items(el)).toEqual([]);
   });
 
   it('opens «Mi perfil» and closes the menu', async () => {

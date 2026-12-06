@@ -29,7 +29,6 @@ public interface UpdateClinicSettingsUseCase {
 
     record BrandingCommand(
             String logoUrl,
-            String logoDarkUrl,
             String primaryColor,
             String accentColor,
             String siteDescription) {

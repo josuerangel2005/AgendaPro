@@ -4,6 +4,7 @@ import co.edu.unipamplona.villadent.modules.users.domain.model.Role;
 import co.edu.unipamplona.villadent.modules.users.domain.model.User;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface UserRepository {
 
@@ -45,6 +46,12 @@ public interface UserRepository {
     List<User> findAll();
 
     boolean existsActiveByRole(Role role);
+
+    /** Whether the clinic has another active administrator besides this account. */
+    boolean existsOtherActiveAdmin(Long userId);
+
+    /** Replaces the roles of one account and revokes its current sessions. */
+    User changeRoles(Long userId, Set<Role> roles);
 
     User save(User user);
 }

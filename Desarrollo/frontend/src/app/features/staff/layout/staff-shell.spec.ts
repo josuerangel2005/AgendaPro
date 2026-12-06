@@ -228,10 +228,9 @@ describe('StaffShell', () => {
     // `min-w-0` or `shrink-0` brings the overflow back.
     expect(brand.className).toContain('min-w-0');
     expect(actions.className).toContain('shrink-0');
-    // The logo keeps its size; the product name is what truncates. Both theme variants
-    // carry `shrink-0` themselves now that neither sits on a plate.
+    // The logo keeps its size; the product name is what truncates.
     const logos = Array.from(brand.querySelectorAll('img[src^="brand/agendapro-logo"]'));
-    expect(logos.map((logo) => logo.className.includes('shrink-0'))).toEqual([true, true]);
+    expect(logos.map((logo) => logo.className.includes('shrink-0'))).toEqual([true]);
     const wordmark = Array.from(brand.querySelectorAll('span.truncate')).map((span) => text(span));
     expect(wordmark).toEqual(['AgendaPro']);
   });

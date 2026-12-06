@@ -31,6 +31,11 @@ const SINGLE_LANE_MAX_REM = 30;
 export const SINGLETON_FRAME_CONTENT_WIDTH = `${TIME_AXIS_REM + SINGLE_LANE_MAX_REM}rem`;
 /** The cap of the frame, borders included, so the box never outgrows its column. */
 export const SINGLETON_FRAME_MAX_WIDTH = `calc(${SINGLETON_FRAME_CONTENT_WIDTH} + 2px)`;
+/** The compact axis shows a full range, so it needs more room than the hour axis. */
+const COMPACT_TIME_AXIS_REM = 8;
+export const COMPACT_SINGLETON_FRAME_MAX_WIDTH = `calc(${COMPACT_TIME_AXIS_REM + SINGLE_LANE_MAX_REM}rem + 2px)`;
+/** Keeps the clock and its AM/PM suffix together when the range wraps. */
+const NBSP = '\u00A0';
 
 /**
  * The block keeps its proportional height, but spends 6px on each side on an invisible
@@ -97,6 +102,8 @@ interface AgendaRow {
   minute: number;
   /** Hour of the row, as the axis words it. */
   label: string;
+  /** Earliest start and latest end of the row, as the left column words it. */
+  rangeLabel: string;
   cells: ReadonlyArray<{ dentist: Dentist; blocks: readonly Block[] }>;
 }
 
@@ -184,7 +191,7 @@ interface AgendaRow {
         @if (compact()) {
           <!-- The compact table: one row per hour with something in it, plus the break.
                Empty cells stay so the columns keep their alignment. -->
-          <div class="grid" [style.grid-template-columns]="gridColumns()" data-testid="agenda-compacta">
+          <div class="grid" [style.grid-template-columns]="compactGridColumns()" data-testid="agenda-compacta">
             <div class="border-b border-border bg-card" aria-hidden="true"></div>
             @for (d of visibleDentists(); track d.id) {
               <div
@@ -206,9 +213,13 @@ interface AgendaRow {
             @for (row of compactRows(); track row.minute) {
                 <div
                   data-testid="hora"
-                  class="flex items-start justify-end border-t border-border py-2 pr-2 text-xs font-medium tabular-nums whitespace-nowrap text-muted-foreground"
+                  class="flex items-center justify-end border-t border-border py-2 pr-2"
                 >
-                  {{ row.label }}
+                  <span
+                    class="block whitespace-pre-line text-right text-xs font-medium tabular-nums leading-tight text-muted-foreground first-line:font-semibold first-line:text-foreground"
+                  >
+                    {{ row.rangeLabel }}
+                  </span>
                 </div>
                 @for (cell of row.cells; track cell.dentist.id) {
                   <div
@@ -230,7 +241,7 @@ interface AgendaRow {
                             >{{ b.statusLabel }}</span
                           >
                         </span>
-                        <span class="block truncate text-xs tabular-nums">{{ b.procedureName }} · {{ b.range }}</span>
+                        <span class="block truncate text-xs tabular-nums">{{ b.procedureName }}</span>
                       </button>
                     }
                   </div>
@@ -447,17 +458,23 @@ export class DayAgenda {
    * column that holds it. A `content-box` cap added the borders on top of the cap and
    * pushed the page 2px wider than the viewport on a 360px screen.
    */
-  protected readonly singletonFrameMaxWidth = computed(() =>
-    this.appointments().length > 0 && this.visibleDentists().length === 1
-      ? SINGLETON_FRAME_MAX_WIDTH
-      : null,
-  );
+  protected readonly singletonFrameMaxWidth = computed(() => {
+    if (this.appointments().length === 0 || this.visibleDentists().length !== 1) return null;
+    return this.compact() ? COMPACT_SINGLETON_FRAME_MAX_WIDTH : SINGLETON_FRAME_MAX_WIDTH;
+  });
 
   protected readonly gridColumns = computed(() => {
     const count = this.visibleDentists().length;
     return count <= 1
       ? `${TIME_AXIS_REM}rem minmax(0, ${SINGLE_LANE_MAX_REM}rem)`
       : `${TIME_AXIS_REM}rem repeat(${count}, minmax(0, 1fr))`;
+  });
+
+  protected readonly compactGridColumns = computed(() => {
+    const count = this.visibleDentists().length;
+    return count <= 1
+      ? `${COMPACT_TIME_AXIS_REM}rem minmax(0, ${SINGLE_LANE_MAX_REM}rem)`
+      : `${COMPACT_TIME_AXIS_REM}rem repeat(${count}, minmax(0, 1fr))`;
   });
 
 
@@ -476,8 +493,9 @@ export class DayAgenda {
    * hour. Every dentist gets a cell in every row, empty when nothing happens there, so the
    * columns never lose their alignment.
    *
-   * <p>An appointment belongs to the hour it starts in, also when it ends later: the row
-   * states the start, and the card carries its own range.
+   * <p>An appointment belongs to the hour it starts in, also when it ends later. The row
+   * states the range it covers (earliest start to latest end) in the left rail, and the
+   * compact card keeps the patient and the procedure; the full time stays in its aria label.
    */
   protected readonly compactRows = computed<readonly AgendaRow[]>(() => {
     const byHour = new Map<number, Map<string, Block[]>>();
@@ -489,16 +507,26 @@ export class DayAgenda {
         byHour.set(hour, cells);
       }
     }
-    return [...byHour.keys()].sort((a, b) => a - b).map((minute) => ({
-      minute,
-      label: formatTimeFromMinutes(minute),
-      cells: this.visibleDentists().map((dentist) => ({
+    return [...byHour.keys()].sort((a, b) => a - b).map((minute) => {
+      const cells = this.visibleDentists().map((dentist) => ({
         dentist,
         blocks: [...(byHour.get(minute)?.get(dentist.id) ?? [])].sort(
           (a, b) => toMinutes(a.appointment.time) - toMinutes(b.appointment.time),
         ),
-      })),
-    }));
+      }));
+      const blocks = cells.flatMap((cell) => cell.blocks);
+      const start = Math.min(...blocks.map((block) => toMinutes(block.appointment.time)));
+      const end = Math.max(...blocks.map((block) => endOf(block.appointment)));
+      const startLabel = formatTimeFromMinutes(start).replace(' ', NBSP);
+      const endLabel = formatTimeFromMinutes(end).replace(' ', NBSP);
+      return {
+        minute,
+        label: formatTimeFromMinutes(minute),
+        rangeLabel: `${startLabel}
+- ${endLabel}`,
+        cells,
+      };
+    });
   });
 }
 

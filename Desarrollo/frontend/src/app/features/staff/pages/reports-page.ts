@@ -7,6 +7,7 @@ import { AppStore } from '../../../core/services/app-store.service';
 import { BigButton } from '../../../shared/ui/big-button';
 import { cn } from '../../../shared/ui/class-names';
 import { SelectField, SelectOption, TextField } from '../../../shared/ui/field';
+import { Pagination } from '../../../shared/ui/pagination';
 import { ReportCard } from '../components/report-card';
 import { ReportChart } from '../components/report-chart';
 
@@ -19,10 +20,12 @@ const SHORTCUTS: readonly { value: ReportShortcut; label: string }[] = [
   { value: '30', label: 'Últimos 30 días' },
 ];
 
+const HISTORY_PAGE_SIZE = 10;
+
 /** Attendance reports for the administrative assistant (prototype `ReportesView`, container). */
 @Component({
   selector: 'app-reports-page',
-  imports: [BigButton, TextField, SelectField, ReportCard, ReportChart, LucideDownload, LucideFileChartColumn],
+  imports: [BigButton, TextField, SelectField, ReportCard, ReportChart, Pagination, LucideDownload, LucideFileChartColumn],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-6' },
   styles: `
@@ -189,7 +192,7 @@ const SHORTCUTS: readonly { value: ReportShortcut; label: string }[] = [
               </tr>
             </thead>
             <tbody>
-              @for (entry of history(); track entry.id) {
+              @for (entry of pagedHistory(); track entry.id) {
                 <tr class="border-b last:border-0">
                   <td class="px-2 py-3">{{ period(entry) }}</td>
                   <td class="px-2 py-3">{{ entry.dentistName ?? 'Todos' }}</td>
@@ -213,6 +216,15 @@ const SHORTCUTS: readonly { value: ReportShortcut; label: string }[] = [
             </tbody>
           </table>
         </div>
+        @if (historyPageCount() > 1) {
+          <app-pagination
+            [page]="historyPage()"
+            [pageCount]="historyPageCount()"
+            [total]="history().length"
+            [pageSize]="historyPageSize"
+            (pageChange)="changeHistoryPage($event)"
+          />
+        }
       }
     </section>
   `,
@@ -240,6 +252,15 @@ export class ReportsPage {
   protected readonly exported = signal<'csv' | 'pdf' | null>(null);
 
   protected readonly history = signal<ReportHistoryDto[]>([]);
+  protected readonly historyPage = signal(1);
+  protected readonly historyPageSize = HISTORY_PAGE_SIZE;
+  protected readonly historyPageCount = computed(() =>
+    Math.max(1, Math.ceil(this.history().length / HISTORY_PAGE_SIZE)),
+  );
+  protected readonly pagedHistory = computed(() => {
+    const start = (this.historyPage() - 1) * HISTORY_PAGE_SIZE;
+    return this.history().slice(start, start + HISTORY_PAGE_SIZE);
+  });
   protected readonly historyLoading = signal(false);
   protected readonly historyError = signal(false);
   protected readonly downloadError = signal(false);
@@ -350,6 +371,7 @@ export class ReportsPage {
   }
 
   protected loadHistory(): void {
+    this.historyPage.set(1);
     const seq = ++this.historySeq;
     this.historyLoading.set(true);
     this.historyError.set(false);
@@ -369,6 +391,10 @@ export class ReportsPage {
         this.historyError.set(true);
         this.historyLoading.set(false);
       });
+  }
+
+  protected changeHistoryPage(page: number): void {
+    this.historyPage.set(Math.min(Math.max(1, page), this.historyPageCount()));
   }
 
   protected async downloadHistory(entry: ReportHistoryDto): Promise<void> {

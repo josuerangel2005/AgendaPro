@@ -30,11 +30,9 @@ describe('WhatsappBubble', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('uses semantic success tokens with a dark variant', () => {
+  it('uses semantic success tokens', () => {
     const bubble = render().querySelector('figure') as HTMLElement;
     expect(bubble.className).toContain('bg-success/10');
-    expect(bubble.className).toContain('dark:bg-success/20');
-    expect(bubble.className).not.toContain('dark:bg-success/25');
     expect(bubble.className).not.toContain('oklch');
   });
 

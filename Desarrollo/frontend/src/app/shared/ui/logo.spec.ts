@@ -7,13 +7,12 @@ import { provideFakeClinicConfig, VILLADENT } from '../testing/clinic-config.fix
 import { text } from '../testing/dom';
 import { Logo } from './logo';
 
-/** The Villadent clinic with both logos uploaded, as a clinic with a full brand looks. */
+/** The Villadent clinic with its logo uploaded, as a clinic with a full brand looks. */
 const BRANDED: ClinicConfig = {
   ...VILLADENT,
   branding: {
     ...VILLADENT.branding,
     logoUrl: 'https://res.cloudinary.com/agendapro/villadent.png',
-    logoDarkUrl: 'https://res.cloudinary.com/agendapro/villadent-oscuro.png',
   },
 };
 
@@ -61,11 +60,10 @@ describe('Logo', () => {
 
   it('keeps the product brand on a host that resolves a clinic', () => {
     const el = render(BRANDED, false, true);
-    const [light, dark] = Array.from(el.querySelectorAll('a img'));
+    const img = el.querySelector('a img') as HTMLImageElement;
     const link = el.querySelector('a') as HTMLAnchorElement;
 
-    expect(light.getAttribute('src')).toBe('brand/agendapro-logo.svg');
-    expect(dark.getAttribute('src')).toBe('brand/agendapro-logo-dark.svg');
+    expect(img.getAttribute('src')).toBe('brand/agendapro-logo.svg');
     expect(link.getAttribute('aria-label')).toBe('AgendaPro, ir al inicio');
   });
 
@@ -80,10 +78,10 @@ describe('Logo', () => {
   it('shows the packaged logo as a decorative image named by the link', () => {
     const images = Array.from(render().querySelectorAll('a img'));
     // The link's aria-label already names it; an alt text would be read twice.
-    expect(images.map((img) => img.getAttribute('alt'))).toEqual(['', '']);
+    expect(images.map((img) => img.getAttribute('alt'))).toEqual(['']);
     // The packaged mark is ours, so its box is known: 40x40.
-    expect(images.map((img) => img.getAttribute('width'))).toEqual(['40', '40']);
-    expect(images.map((img) => img.getAttribute('height'))).toEqual(['40', '40']);
+    expect(images.map((img) => img.getAttribute('width'))).toEqual(['40']);
+    expect(images.map((img) => img.getAttribute('height'))).toEqual(['40']);
     expect(images[0].getAttribute('src')).toBe('brand/agendapro-logo.svg');
   });
 
@@ -94,30 +92,12 @@ describe('Logo', () => {
     expect(img.className).toContain('size-10');
   });
 
-  it('swaps to the logo drawn for the dark ground instead of plating the light one', () => {
-    const [light, dark] = Array.from(render().querySelectorAll('a img'));
-    expect(light.className).toContain('dark:hidden');
-    expect(dark.getAttribute('src')).toBe('brand/agendapro-logo-dark.svg');
-    expect(dark.className).toContain('hidden');
-    expect(dark.className).toContain('dark:block');
-    // One logo per theme: no white plate behind either of them.
-    expect(light.parentElement?.className).not.toContain('dark:bg-white');
-  });
-
-  it('renders the logos the clinic uploaded instead of the packaged ones', () => {
-    const [light, dark] = Array.from(render(BRANDED).querySelectorAll('a img'));
-    expect(light.getAttribute('src')).toBe('https://res.cloudinary.com/agendapro/villadent.png');
-    expect(dark.getAttribute('src')).toBe(
-      'https://res.cloudinary.com/agendapro/villadent-oscuro.png',
-    );
+  it('renders the logo the clinic uploaded instead of the packaged one', () => {
+    const img = render(BRANDED).querySelector('a img') as HTMLImageElement;
+    expect(img.getAttribute('src')).toBe('https://res.cloudinary.com/agendapro/villadent.png');
     // A Cloudinary upload has no known box, so the image keeps its own.
-    expect(light.getAttribute('width')).toBeNull();
-    expect(dark.getAttribute('height')).toBeNull();
-  });
-
-  it('inherits the light logo in the dark theme when no dark logo was uploaded', () => {
-    const [, dark] = Array.from(render(VILLADENT).querySelectorAll('a img'));
-    expect(dark.getAttribute('src')).toBe('https://res.cloudinary.com/agendapro/villadent.png');
+    expect(img.getAttribute('width')).toBeNull();
+    expect(img.getAttribute('height')).toBeNull();
   });
 
   it('keeps no clinic asset in the component as the app default', () => {

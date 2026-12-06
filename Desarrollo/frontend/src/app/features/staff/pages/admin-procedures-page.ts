@@ -43,12 +43,16 @@ export function sanitizeMinutesInput(value: string): string {
         <button
           type="button"
           appBigButton
-          variant="outline"
+          variant="ghost"
           size="md"
           [disabled]="loading()"
           (click)="reload()"
         >
           Actualizar
+        </button>
+        <button type="button" appBigButton size="md" (click)="openCreate()">
+          <svg lucidePlus class="size-5" aria-hidden="true"></svg>
+          Agregar procedimiento
         </button>
       </div>
     </div>
@@ -65,7 +69,7 @@ export function sanitizeMinutesInput(value: string): string {
 
     <section class="card flex flex-col gap-4" aria-labelledby="procedimientos-lista">
       <div>
-        <h2 id="procedimientos-lista" class="text-base font-semibold text-foreground">
+        <h2 id="procedimientos-lista" class="text-xl font-semibold text-foreground">
           Procedimientos registrados
         </h2>
         <p class="mt-0.5 text-sm text-muted-foreground">
@@ -89,16 +93,21 @@ export function sanitizeMinutesInput(value: string): string {
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h3 class="text-base font-semibold text-foreground">{{ procedure.name }}</h3>
-                  <p class="text-sm text-muted-foreground">
-                    {{ procedure.durationMinutes }} min ·
-                    {{ procedure.active ? 'Activo' : 'Inactivo' }}
+                  <p class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                    <span>{{ procedure.durationMinutes }} min</span>
+                    <span
+                      class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold"
+                      [class]="procedure.active ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground'"
+                    >
+                      {{ procedure.active ? 'Activo' : 'Inactivo' }}
+                    </span>
                   </p>
                 </div>
                 <div class="flex flex-wrap gap-2">
                   <button
                     type="button"
                     appBigButton
-                    variant="outline"
+                    variant="secondary"
                     size="md"
                     (click)="startEditing(procedure)"
                   >
@@ -108,10 +117,10 @@ export function sanitizeMinutesInput(value: string): string {
                     <button
                       type="button"
                       appBigButton
-                      variant="danger"
+                      variant="ghost"
                       size="md"
                       [disabled]="saving()"
-                      (click)="setActive(procedure, false)"
+                      (click)="askSetActive(procedure, false)"
                     >
                       Desactivar
                     </button>
@@ -119,10 +128,10 @@ export function sanitizeMinutesInput(value: string): string {
                     <button
                       type="button"
                       appBigButton
-                      variant="success"
+                      variant="ghost"
                       size="md"
                       [disabled]="saving()"
-                      (click)="setActive(procedure, true)"
+                      (click)="askSetActive(procedure, true)"
                     >
                       Activar
                     </button>
@@ -131,6 +140,41 @@ export function sanitizeMinutesInput(value: string): string {
               </div>
 
               <p class="text-sm text-muted-foreground">{{ dentistNames(procedure) }}</p>
+
+              @if (pendingToggle()?.id === procedure.id) {
+                <div
+                  class="flex flex-col gap-3 rounded-md border border-border bg-muted px-4 py-3"
+                  role="alertdialog"
+                  aria-labelledby="confirmar-desactivar-{{ procedure.id }}"
+                  (keydown.escape)="cancelToggle()"
+                  tabindex="-1"
+                >
+                  <p id="confirmar-desactivar-{{ procedure.id }}" class="text-sm">
+                    ¿Desactivar {{ procedure.name }}? Podrás activarlo de nuevo cuando quieras.
+                  </p>
+                  <div class="flex flex-wrap justify-end gap-2">
+                    <button
+                      type="button"
+                      appBigButton
+                      variant="ghost"
+                      size="md"
+                      (click)="cancelToggle()"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      appBigButton
+                      variant="danger"
+                      size="md"
+                      [disabled]="saving()"
+                      (click)="confirmToggle()"
+                    >
+                      Desactivar
+                    </button>
+                  </div>
+                </div>
+              }
 
               @if (editingId() === procedure.id) {
                 <div class="flex flex-col gap-3 border-t border-border pt-3">
@@ -170,12 +214,6 @@ export function sanitizeMinutesInput(value: string): string {
         </ul>
       }
 
-      <div class="flex justify-end">
-        <button type="button" appBigButton size="md" (click)="openCreate()">
-          <svg lucidePlus class="size-5" aria-hidden="true"></svg>
-          Agregar procedimiento
-        </button>
-      </div>
     </section>
 
     <app-modal
@@ -267,6 +305,7 @@ export class AdminProceduresPage implements OnInit {
   protected readonly editError = signal<string | null>(null);
 
   protected readonly notice = signal<string | null>(null);
+  protected readonly pendingToggle = signal<AdminProcedureDto | null>(null);
 
   ngOnInit(): void {
     void this.store.ensureCatalogs();
@@ -400,6 +439,26 @@ export class AdminProceduresPage implements OnInit {
       this.cancelEditing();
       this.notice.set('Odontólogos actualizados.');
     });
+  }
+
+  protected askSetActive(procedure: AdminProcedureDto, active: boolean): void {
+    if (active) {
+      this.setActive(procedure, true);
+      return;
+    }
+    this.notice.set(null);
+    this.pendingToggle.set(procedure);
+  }
+
+  protected cancelToggle(): void {
+    this.pendingToggle.set(null);
+  }
+
+  protected confirmToggle(): void {
+    const procedure = this.pendingToggle();
+    if (!procedure) return;
+    this.pendingToggle.set(null);
+    this.setActive(procedure, false);
   }
 
   protected setActive(procedure: AdminProcedureDto, active: boolean): void {

@@ -22,6 +22,7 @@ import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.ListUsers
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.RegisterUserUseCase;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.SetUserActiveUseCase;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.UpdateUserIdentityUseCase;
+import co.edu.unipamplona.villadent.modules.users.domain.ports.drivens.UserRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -45,11 +46,17 @@ public class StaffConfig {
     public UpdateStaffUseCase updateStaffUseCase(
             FindUserUseCase findUser,
             UpdateUserIdentityUseCase updateUser,
+            UserRepository users,
             FindDentistByUserIdUseCase findDentist,
+            RegisterDentistUseCase registerDentist,
             UpdateDentistIdentityUseCase updateDentist,
+            SetDentistActiveUseCase setDentistActive,
+            FindAssistantByUserIdUseCase findAssistant,
             RegisterAssistantUseCase registerAssistant,
-            UpdateAssistantIdentityUseCase updateAssistant) {
-        return new UpdateStaffService(findUser, updateUser, findDentist, updateDentist, registerAssistant, updateAssistant);
+            UpdateAssistantIdentityUseCase updateAssistant,
+            SetAssistantActiveUseCase setAssistantActive) {
+        return new UpdateStaffService(findUser, updateUser, users, findDentist, registerDentist, updateDentist,
+                setDentistActive, findAssistant, registerAssistant, updateAssistant, setAssistantActive);
     }
 
     @Bean

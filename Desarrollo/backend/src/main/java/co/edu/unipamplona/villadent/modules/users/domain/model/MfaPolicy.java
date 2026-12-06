@@ -21,7 +21,8 @@ import java.util.Set;
 public final class MfaPolicy {
 
     /** Roles the second factor is mandatory for once the switch is on. */
-    private static final Set<Role> MANDATORY_ROLES = EnumSet.of(Role.AUXILIAR, Role.PLATAFORMA);
+    private static final Set<Role> MANDATORY_ROLES =
+            EnumSet.of(Role.AUXILIAR, Role.ADMIN, Role.PLATAFORMA);
 
     private final boolean enforced;
 
@@ -37,8 +38,12 @@ public final class MfaPolicy {
         return role != null && MANDATORY_ROLES.contains(role);
     }
 
+    public boolean isMandatoryFor(Set<Role> roles) {
+        return roles != null && roles.stream().anyMatch(this::isMandatoryFor);
+    }
+
     /** Whether the login of this account stops at the challenge step. */
     public boolean requiresChallenge(User user) {
-        return user.isMfaActive() || (enforced && isMandatoryFor(user.role()));
+        return user.isMfaActive() || (enforced && isMandatoryFor(user.roles()));
     }
 }

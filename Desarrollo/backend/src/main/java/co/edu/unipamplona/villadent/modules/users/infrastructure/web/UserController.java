@@ -3,6 +3,9 @@ package co.edu.unipamplona.villadent.modules.users.infrastructure.web;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.ListUsersUseCase;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.RegisterUserUseCase;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.SetUserActiveUseCase;
+import co.edu.unipamplona.villadent.modules.users.domain.model.Role;
+import co.edu.unipamplona.villadent.shared.error.ForbiddenException;
+import co.edu.unipamplona.villadent.shared.security.CurrentUser;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -23,21 +26,27 @@ public class UserController {
     private final ListUsersUseCase listUsersUseCase;
     private final SetUserActiveUseCase setUserActiveUseCase;
     private final UserWebMapper mapper;
+    private final CurrentUser currentUser;
 
     public UserController(
             RegisterUserUseCase registerUserUseCase,
             ListUsersUseCase listUsersUseCase,
             SetUserActiveUseCase setUserActiveUseCase,
-            UserWebMapper mapper) {
+            UserWebMapper mapper,
+            CurrentUser currentUser) {
         this.registerUserUseCase = registerUserUseCase;
         this.listUsersUseCase = listUsersUseCase;
         this.setUserActiveUseCase = setUserActiveUseCase;
         this.mapper = mapper;
+        this.currentUser = currentUser;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse create(@Valid @RequestBody RegisterUserRequest request) {
+        if (request.roles().contains(Role.ADMIN) && !currentUser.roles().contains(Role.ADMIN.name())) {
+            throw new ForbiddenException("Solo un administrador puede asignar el rol de administrador.");
+        }
         return mapper.toUserResponse(registerUserUseCase.register(mapper.toCommand(request)));
     }
 
