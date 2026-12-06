@@ -84,3 +84,26 @@ export function scheduleLines(clinic: ClinicConfig | null): readonly string[] {
 
   return groups.map((group) => `${daysText(dayRange(group.start, group.end))}: ${group.text}`);
 }
+
+/** One row of the weekly schedule: the day, and its windows or `Cerrado`. */
+export interface DaySchedule {
+  dayOfWeek: number;
+  label: string;
+  windows: string;
+}
+
+/**
+ * The whole week, Monday first, with `Cerrado` for the days without windows. Read from
+ * the loaded schedule (S2); the panel shows it as the clinic's opening hours, never as
+ * free slots, which remain the API's call (S3).
+ */
+export function weekSchedule(clinic: ClinicConfig | null): readonly DaySchedule[] {
+  return DAY_NAMES.map((name, index) => {
+    const shifts = clinic?.schedule.find((entry) => entry.dayOfWeek === index + 1)?.shifts ?? [];
+    return {
+      dayOfWeek: index + 1,
+      label: name.charAt(0).toUpperCase() + name.slice(1),
+      windows: shifts.length > 0 ? windowsText(shifts) : 'Cerrado',
+    };
+  });
+}
