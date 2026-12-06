@@ -337,9 +337,9 @@ test('CP-RNF02-02: el alta de personal con cargo y atención pasa axe', async ({
   await loginAsAdmin(page);
   await page.goto('/panel/personal');
   await page.getByRole('button', { name: 'Agregar' }).click();
-  await expect(page.getByRole('group', { name: 'Roles' })).toBeVisible();
-  await expect(page.getByRole('checkbox', { name: 'Administrador' })).toBeVisible();
-  await expect(page.getByRole('checkbox', { name: 'Auxiliar administrativa' })).toBeVisible();
-  await expect(page.getByRole('checkbox', { name: 'Odontólogo' })).toBeVisible();
+  await expect(page.getByRole('listbox')).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Administrador' })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Auxiliar administrativa' })).toBeVisible();
+  await expect(page.getByRole('option', { name: 'Odontólogo' })).toBeVisible();
   await expectNoSeriousViolations(page, 'alta de personal');
 });

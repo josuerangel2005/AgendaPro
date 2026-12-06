@@ -9,3 +9,4 @@ export * from './public-header';
 export * from './status-badge';
 export * from './stepper';
 export * from './whatsapp-bubble';
+export * from './multi-select-list';

@@ -73,3 +73,7 @@ When unsure, skip it and say so in one line; the team can add it later.
    ```
    The script uses today's date and the last version + 0.1 by default (`--date`, `--version` override them). Use `--version 2.0` style jumps only when a deliverable is ready for final review, as the table's rules say.
 4. Commit the `.docx` alone: `docs: record version X.Y in the change-control table`.
+
+## UI escalable
+
+Para seleccionar varios valores de un catálogo que puede crecer (roles, permisos, servicios, etiquetas, etc.) usa una lista o listbox con búsqueda y selección múltiple. No uses un grupo fijo de checkboxes: con muchos valores la pantalla se vuelve inmanejable. La lista debe soportar teclado, ARIA, estados seleccionado/deshabilitado y scroll.

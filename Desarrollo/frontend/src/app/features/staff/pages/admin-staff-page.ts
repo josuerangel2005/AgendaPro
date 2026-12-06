@@ -5,6 +5,7 @@ import { AppStore } from '../../../core/services/app-store.service';
 import { BigButton } from '../../../shared/ui/big-button';
 import { cn } from '../../../shared/ui/class-names';
 import { SelectOption, TextField } from '../../../shared/ui/field';
+import { MultiSelectList } from '../../../shared/ui/multi-select-list';
 import { Modal } from '../../../shared/ui/modal';
 import {
   CreateStaffPayload,
@@ -23,7 +24,7 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
 /** Admin panel: add, edit, deactivate and reactivate the clinic staff. */
 @Component({
   selector: 'app-admin-staff-page',
-  imports: [BigButton, TextField, Modal, LucidePlus],
+  imports: [BigButton, TextField, MultiSelectList, Modal, LucidePlus],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-6' },
   template: `
@@ -237,23 +238,15 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
             />
           }
           @if (editingId() === null || canAssignAdmin()) {
-            <fieldset class="flex flex-col gap-2">
-              <legend class="text-sm font-medium">Roles</legend>
-              <p class="text-xs text-muted-foreground">
-                Puedes combinar varios roles. La cuenta debe tener al menos uno.
-              </p>
-              @for (option of roleOptions(); track option.value) {
-                <label class="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    class="size-4 rounded border-border"
-                    [checked]="hasRole($any(option.value))"
-                    (change)="setRoleChecked($any(option.value), $any($event.target).checked)"
-                  />
-                  {{ option.label }}
-                </label>
-              }
-            </fieldset>
+            <app-multi-select-list
+              data-testid="staff-roles"
+              fieldId="staff-roles"
+              label="Roles"
+              hint="Puedes combinar varios roles. La cuenta debe tener al menos uno."
+              [options]="roleOptions()"
+              [value]="selectedRoles()"
+              (valueChange)="setRoles($event)"
+            />
           } @else {
             <p class="text-sm text-muted-foreground">Roles: {{ rolesLabel() }}</p>
           }
@@ -329,23 +322,9 @@ export class AdminStaffPage {
     }
   }
 
-  hasRole(role: StaffAdminRole): boolean {
-    return this.selectedRoles().includes(role);
-  }
-
-  setRoleChecked(role: StaffAdminRole, checked: boolean): void {
-    if (checked) {
-      if (role === 'ADMIN' && !this.canAssignAdmin()) return;
-      this.selectedRoles.set([...new Set([...this.selectedRoles(), role])]);
-    } else {
-      const next = this.selectedRoles().filter(current => current !== role);
-      if (next.length === 0) {
-        this.formError.set('Debes asignar al menos un rol.');
-        return;
-      }
-      this.selectedRoles.set(next);
-      if (role === 'ODONTOLOGO') this.specialty.set('');
-    }
+  setRoles(values: string[]): void {
+    this.selectedRoles.set(values as StaffAdminRole[]);
+    if (!this.isDentist()) this.specialty.set('');
     this.formError.set(null);
   }
 

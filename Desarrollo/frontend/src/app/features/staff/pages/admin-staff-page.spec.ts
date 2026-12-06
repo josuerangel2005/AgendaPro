@@ -79,7 +79,7 @@ describe('AdminStaffPage', () => {
 
     expect(element.querySelector('[data-testid="staff-specialty"]')).toBeNull();
 
-    fixture.componentInstance.setRoleChecked('ODONTOLOGO', true);
+    fixture.componentInstance.setRoles(['ODONTOLOGO']);
     fixture.detectChanges();
 
     expect(element.querySelector('[data-testid="staff-specialty"]')).not.toBeNull();
@@ -218,9 +218,7 @@ describe('AdminStaffPage', () => {
     fixture.componentInstance.name.set('Dueña');
     fixture.componentInstance.email.set('duena@villadent.test');
     fixture.componentInstance.password.set('clave-segura');
-    fixture.componentInstance.setRoleChecked('ADMIN', true);
-    fixture.componentInstance.setRoleChecked('ODONTOLOGO', true);
-    fixture.componentInstance.setRoleChecked('AUXILIAR', false);
+    fixture.componentInstance.setRoles(['ADMIN', 'ODONTOLOGO']);
     fixture.componentInstance.specialty.set('Ortodoncia');
     fixture.detectChanges();
 
@@ -242,8 +240,7 @@ describe('AdminStaffPage', () => {
     const fixture = TestBed.createComponent(AdminStaffPage);
     await fixture.componentInstance.load();
     fixture.componentInstance.startEdit(member);
-    fixture.componentInstance.setRoleChecked('ADMIN', true);
-    fixture.componentInstance.setRoleChecked('AUXILIAR', false);
+    fixture.componentInstance.setRoles(['ADMIN']);
     fixture.detectChanges();
 
     await fixture.componentInstance.submit();
