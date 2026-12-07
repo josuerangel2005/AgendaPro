@@ -65,7 +65,7 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
 
     <app-dot-field />
 
-    <header class="sticky top-0 z-10 border-b border-border bg-background">
+    <header class="sticky top-0 z-10 border-b border-border bg-background/85">
       <div
         class="mx-auto flex min-h-16 w-full max-w-[1200px] flex-wrap items-center justify-between gap-x-3 px-5 sm:px-6 lg:flex-nowrap"
       >
@@ -74,18 +74,18 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
           class="inline-flex items-center gap-2.5 text-lg font-semibold whitespace-nowrap"
         >
           <img
-            src="brand/agendapro-logo.svg"
+            src="brand/agendapro-mark.svg"
             alt=""
-            width="18"
-            height="26"
-            class="h-[26px] w-auto shrink-0 dark:hidden"
+            width="32"
+            height="32"
+            class="size-8 shrink-0 dark:hidden"
           />
           <img
-            src="brand/agendapro-logo-dark.svg"
+            src="brand/agendapro-mark-dark.svg"
             alt=""
-            width="18"
-            height="26"
-            class="hidden h-[26px] w-auto shrink-0 dark:block"
+            width="32"
+            height="32"
+            class="hidden size-8 shrink-0 dark:block"
           />
           <span>Agenda<span class="text-brand">Pro</span></span>
         </a>

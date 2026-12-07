@@ -34,6 +34,13 @@ chulito del logo. Las clínicas conservan el suyo.
 | `--brand-to` | `#9b50dc` | Fin del degradado; el texto blanco mide al menos 4.59:1 en todo el degradado |
 | `--brand` | `#5b45d0` claro · `#a99bf7` oscuro | Texto e íconos de acento: 6.55:1 y 7.44:1 sobre el fondo |
 
+La landing usa su propia superficie (`.brand-surface` en `styles.css`): arranca en oscuro si
+el visitante no eligió tema, con fondo casi negro (`#0b0b0c`) y una luz gris carbón al centro
+(`#333336`), fija a la ventana; tarjetas y bordes en grises neutros. En claro es la misma idea
+en blanco. El logo nuevo (la A con el chulito) está en `public/brand/agendapro-mark.svg` y
+`agendapro-mark-dark.svg`; el chulito va de `#2f3fe0` a `#a548f2`. El resto de la app conserva
+la marca neutra anterior.
+
 ## Tipografía
 
 | Token | Valor | Uso |

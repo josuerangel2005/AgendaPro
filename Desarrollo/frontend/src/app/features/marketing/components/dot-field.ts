@@ -27,56 +27,42 @@ type ShapeDrawer = (c: CanvasRenderingContext2D, inks: ShapeInks) => void;
 /** The figures a slot can ask for with `data-dot-figure`. */
 export type DotFigure = 'logo' | 'calendar' | 'check' | 'panel' | 'growth' | 'plans' | 'chat';
 
+/** The tapering tail of the logo's check, the same outline as in the SVG mark. */
+const CHECK_TAIL =
+  'M50.99 66.16 L52.41 63.95 L53.89 61.75 L55.42 59.53 L56.99 57.28 L58.59 55.02 L60.23 52.73 L61.91 50.42 L63.62 48.09 L65.36 45.73 L67.14 43.36 L68.96 40.95 L70.80 38.52 L72.68 36.07 L74.60 33.60 L76.54 31.10 L78.52 28.57 L80.54 26.03 L82.58 23.45 L84.66 20.86 L86.77 18.24 L88.92 15.59 L91.10 12.92 L93.31 10.23 L95.55 7.51 L94.45 6.49 L91.89 8.91 L89.36 11.31 L86.86 13.69 L84.39 16.04 L81.95 18.37 L79.54 20.67 L77.16 22.95 L74.81 25.20 L72.49 27.43 L70.19 29.64 L67.93 31.82 L65.70 33.98 L63.49 36.11 L61.32 38.21 L59.17 40.30 L57.05 42.35 L54.96 44.39 L52.89 46.39 L50.86 48.37 L48.85 50.33 L46.86 52.26 L44.90 54.16 L42.95 56.02 L41.01 57.84 Z';
+
+/** The check's own blue and violet, as in the mark: livelier than the buttons' pair. */
+const CHECK_FROM = '#2f3fe0';
+const CHECK_TO = '#a548f2';
+/** Steps of the check's gradient a grain can take. */
+const HUES = 8;
+
 const FIGURES: Record<DotFigure, ShapeDrawer> = {
-  // The AgendaPro mark: a thick rounded A in ink, its ridge brighter, and the check across
-  // it in the brand gradient, thick and blue at the bottom, thin and violet at the tip.
+  // The AgendaPro mark, as drawn in public/brand/agendapro-mark.svg: a thick rounded A, its
+  // ridge brighter, and the check in front of it, thick at the bottom and tapering to the tip.
   logo: (c, { ink, core, brand }) => {
-    const a = new Path2D();
-    a.moveTo(84, 93);
-    a.lineTo(60, 25);
-    a.quadraticCurveTo(50, 2, 40, 25);
-    a.lineTo(17, 80);
-    a.quadraticCurveTo(12, 95, 27, 94);
-    a.quadraticCurveTo(35, 93, 41, 84);
+    const a = new Path2D('M15 84 L40 26 Q50 7 60 26 L85 84');
     c.strokeStyle = ink;
-    c.lineWidth = 18;
+    c.lineWidth = 19;
     c.stroke(a);
     c.strokeStyle = core;
-    c.lineWidth = 7;
+    c.lineWidth = 8;
     c.stroke(a);
-    const check = new Path2D();
-    check.moveTo(22, 57);
-    check.lineTo(37, 72);
-    check.quadraticCurveTo(60, 38, 95, 7);
+    const base = new Path2D('M23 57 L39 73 L52 57');
+    const tail = new Path2D(CHECK_TAIL);
     // Cut a gap in the A around the check, as the logo's check stands in front of it.
     c.globalCompositeOperation = 'destination-out';
-    c.lineWidth = 24;
-    c.stroke(check);
+    c.lineWidth = 23;
+    c.stroke(base);
+    c.lineWidth = 8;
+    c.stroke(tail);
+    c.fill(tail);
     c.globalCompositeOperation = 'source-over';
     c.strokeStyle = brand;
     c.fillStyle = brand;
-    c.lineWidth = 15;
-    c.beginPath();
-    c.moveTo(22, 57);
-    c.lineTo(37, 72);
-    c.lineTo(50, 55);
-    c.stroke();
-    // The tail tapers: ever thinner strokes along the curve to the tip.
-    const tail: [number, number][] = [
-      [50, 55],
-      [60, 43],
-      [70, 32],
-      [80, 22],
-      [88, 14],
-      [95, 7],
-    ];
-    for (let k = 0; k < tail.length - 1; k++) {
-      c.lineWidth = 14 - k * 2.2;
-      c.beginPath();
-      c.moveTo(tail[k][0], tail[k][1]);
-      c.lineTo(tail[k + 1][0], tail[k + 1][1]);
-      c.stroke();
-    }
+    c.lineWidth = 14;
+    c.stroke(base);
+    c.fill(tail);
   },
   // A calendar sheet with its days.
   calendar: (c, { ink, brand }) => {
@@ -177,7 +163,7 @@ const RASTER = 220;
 /** Radius, in CSS px, around the pointer where the dots open up. */
 const POINTER_RADIUS = 70;
 /** Share of the dots that form the halo around a figure instead of drawing it. */
-const LOOSE = 0.12;
+const LOOSE = 0.2;
 /** Depth layers the dots are drawn in, far to near: radius and opacity grow with each. */
 const LAYERS = [0.5, 0.68, 0.84, 1];
 
@@ -268,11 +254,10 @@ export class DotField {
     let reach = new Float32Array(0);
     let lane = new Float32Array(0);
     let grain = new Float32Array(0);
+    let lit = new Float32Array(0);
     let seeded = false;
     let slots: HTMLElement[] = [];
     let ink = '#171717';
-    let brandFrom = '#3646bd';
-    let brandTo = '#9b50dc';
     let frame = 0;
     let raf = 0;
     let pointerX = -1e4;
@@ -281,11 +266,30 @@ export class DotField {
     let leanX = 0;
     let leanY = 0;
 
+    // Grains are little spheres, drawn once as sprites and stamped: a bright and a dim ink
+    // (the ridge and the sides of a stroke) and the steps of the check's gradient.
+    let inkBright: HTMLCanvasElement | null = null;
+    let inkDim: HTMLCanvasElement | null = null;
+    let hues: HTMLCanvasElement[] = [];
+    let paintedInk = '';
     const readColors = () => {
       const style = getComputedStyle(canvas);
       ink = style.color || ink;
-      brandFrom = style.getPropertyValue('--brand-from').trim() || brandFrom;
-      brandTo = style.getPropertyValue('--brand-to').trim() || brandTo;
+      if (ink === paintedInk) return;
+      paintedInk = ink;
+      const light = isLight(ink);
+      inkBright = light
+        ? sphere('#ffffff', '#e4e4e8', '#7a7a82')
+        : sphere('#6b6b74', '#2a2a30', '#0c0c0e');
+      inkDim = light
+        ? sphere('#d6d6dc', '#9a9aa3', '#45454c')
+        : sphere('#9a9aa3', '#55555d', '#2a2a30');
+      if (!hues.length) {
+        for (let h = 0; h < HUES; h++) {
+          const base = mix(CHECK_FROM, CHECK_TO, h / (HUES - 1));
+          hues.push(sphere(mix(base, '#ffffff', 0.45), base, mix(base, '#000000', 0.45)));
+        }
+      }
     };
 
     const findSlots = () => {
@@ -301,7 +305,7 @@ export class DotField {
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const next = width < 640 ? 1600 : 3600;
+      const next = width < 640 ? 2000 : 5200;
       if (next !== count) {
         count = next;
         px = new Float32Array(count);
@@ -317,6 +321,7 @@ export class DotField {
         reach = new Float32Array(count);
         lane = new Float32Array(count);
         grain = new Float32Array(count);
+        lit = new Float32Array(count);
         let seed = 7;
         const random = () => {
           seed = (seed * 16807) % 2147483647;
@@ -326,7 +331,8 @@ export class DotField {
           depth[i] = random() * 2 - 1;
           loose[i] = random() < LOOSE ? 1 : 0;
           orbit[i] = random() * Math.PI * 2;
-          reach[i] = 0.42 + random() * 0.22;
+          // Most halo dots stay close to the outline; a few spray further out.
+          reach[i] = random() ** 2;
           lane[i] = random() * 2 - 1;
           // Grains of mixed size; a few large ones, like pebbles.
           const roll = random();
@@ -381,21 +387,23 @@ export class DotField {
       if (loose[i]) {
         // A halo dot hangs just outside the figure, on the line from its centre through a
         // point of the figure, and drifts slowly in and out.
-        const swell = reach[i] * 0.3 + (still ? 0 : Math.sin(time * 0.5 + orbit[i]) * 0.04);
-        const push = 1.06 + swell;
-        lx = fx * size * push + Math.cos(orbit[i]) * size * 0.03;
-        ly = fy * size * push + Math.sin(orbit[i]) * size * 0.03;
-        lz = depth[i] * size * 0.3;
+        const swell = reach[i] * 0.34 + (still ? 0 : Math.sin(time * 0.5 + orbit[i]) * 0.02);
+        const push = 1.03 + swell;
+        lx = fx * size * push + Math.cos(orbit[i]) * size * 0.02;
+        ly = fy * size * push + Math.sin(orbit[i]) * size * 0.02;
+        lz = depth[i] * size * 0.2;
         out[2] = sample.brand[s];
+        out[5] = 1;
       } else {
         lx = fx * size;
         ly = fy * size;
         // The figure is a slab, not a sheet: each dot sits at its own depth inside it. The
         // ridge of a stroke stands forward and its sides fall back, so the stroke looks
         // round; the brand stands in front of the ink, as the check does in the logo.
-        const relief = sample.brand[s] ? 0.1 : sample.core[s] ? 0.05 : -0.04;
-        lz = (depth[i] * 0.1 + relief) * size;
+        const relief = sample.brand[s] ? 0.1 : sample.core[s] ? 0.04 : -0.03;
+        lz = (depth[i] * 0.05 + relief) * size;
         out[2] = sample.brand[s];
+        out[5] = sample.core[s];
       }
       const x1 = lx * cosY + lz * sinY;
       const z1 = lz * cosY - lx * sinY;
@@ -433,8 +441,8 @@ export class DotField {
       return { from, to, t: edge * edge * (3 - 2 * edge) };
     };
 
-    const a = new Float32Array(5);
-    const b = new Float32Array(5);
+    const a = new Float32Array(6);
+    const b = new Float32Array(6);
 
     /**
      * Draws the dots far to near, one fill per layer and tone, so near dots cover far ones.
@@ -442,26 +450,28 @@ export class DotField {
      * flight fade a little, so they never compete with the text in front of them.
      */
     const draw = (left: number, top: number, size: number, flight: number) => {
-      // Larger figures get larger grains, within limits.
-      const grainSize = Math.min(1.35, Math.max(0.85, size / 320));
       g.clearRect(0, 0, width, height);
-      const gradient = g.createLinearGradient(left, top + size, left + size, top);
-      gradient.addColorStop(0, brandFrom);
-      gradient.addColorStop(1, brandTo);
+      if (!inkBright || !inkDim || !hues.length) return;
+      // Larger figures get larger grains, within limits.
+      const grainSize = Math.min(1.6, Math.max(0.8, size / 300));
       const fade = 1 - 0.4 * flight;
+      const span = size || 1;
       for (let level = 0; level < LAYERS.length; level++) {
         g.globalAlpha = LAYERS[level] * fade;
-        for (let brand = 0; brand < 2; brand++) {
-          g.fillStyle = brand ? gradient : ink;
-          g.beginPath();
-          for (let i = 0; i < count; i++) {
-            if (layer[i] !== level || (tone[i] >= 0.5 ? 1 : 0) !== brand) continue;
-            const r =
-              (loose[i] ? 0.7 : brand ? 1.45 : 1.2) * grain[i] * grainSize * scale[i] * scale[i];
-            g.moveTo(px[i] + r, py[i]);
-            g.arc(px[i], py[i], r, 0, Math.PI * 2);
+        for (let i = 0; i < count; i++) {
+          if (layer[i] !== level) continue;
+          const brand = tone[i] >= 0.5;
+          const r =
+            (loose[i] ? 0.7 : brand ? 1.6 : 1.3) * grain[i] * grainSize * scale[i] * scale[i];
+          let sprite: HTMLCanvasElement;
+          if (brand) {
+            // The check runs blue at its base to violet at its tip, left to right.
+            const u = ((px[i] - left) / span - 0.24) / 0.68;
+            sprite = hues[Math.max(0, Math.min(HUES - 1, Math.round(u * (HUES - 1))))];
+          } else {
+            sprite = lit[i] >= 0.5 ? inkBright : inkDim;
           }
-          g.fill();
+          g.drawImage(sprite, px[i] - r, py[i] - r, r * 2, r * 2);
         }
       }
       g.globalAlpha = 1;
@@ -480,8 +490,8 @@ export class DotField {
       const hasPointer = pointerX > -1e3;
       leanX += ((hasPointer ? (pointerX / width) * 2 - 1 : 0) - leanX) * 0.04;
       leanY += ((hasPointer ? (pointerY / height) * 2 - 1 : 0) - leanY) * 0.04;
-      const yaw = still ? 0.18 : Math.sin(time * 0.45) * 0.32 + leanX * 0.3;
-      const pitch = still ? -0.08 : Math.sin(time * 0.31) * 0.12 - leanY * 0.18;
+      const yaw = still ? 0.1 : Math.sin(time * 0.45) * 0.16 + leanX * 0.2;
+      const pitch = still ? -0.05 : Math.sin(time * 0.31) * 0.06 - leanY * 0.1;
       cosY = Math.cos(yaw);
       sinY = Math.sin(yaw);
       cosX = Math.cos(pitch);
@@ -508,6 +518,7 @@ export class DotField {
         const tx = a[0] + (b[0] - a[0]) * t + nx * side + drift;
         const ty = a[1] + (b[1] - a[1]) * t + ny * side + drift;
         tone[i] = a[2] + (b[2] - a[2]) * t;
+        lit[i] = a[5] + (b[5] - a[5]) * t;
         scale[i] = a[3] + (b[3] - a[3]) * t + 0.35 * flight * lane[i];
         const z = a[4] + (b[4] - a[4]) * t + flight * lane[i];
         layer[i] = Math.max(
@@ -633,4 +644,59 @@ function emptySample(): Sample {
     brand: new Uint8Array([0]),
     core: new Uint8Array([0]),
   };
+}
+
+/** Size, in px, of a grain's sprite before it is scaled down. */
+const SPRITE = 24;
+
+/** A small lit sphere: a highlight up-left, the colour, and a shade at the rim. */
+function sphere(highlight: string, colour: string, shade: string): HTMLCanvasElement {
+  const sprite = document.createElement('canvas');
+  sprite.width = SPRITE;
+  sprite.height = SPRITE;
+  const c = sprite.getContext('2d');
+  if (!c) return sprite;
+  const r = SPRITE / 2;
+  const light = c.createRadialGradient(r * 0.7, r * 0.65, r * 0.1, r, r, r);
+  light.addColorStop(0, highlight);
+  light.addColorStop(0.5, colour);
+  light.addColorStop(1, shade);
+  c.fillStyle = light;
+  c.beginPath();
+  c.arc(r, r, r - 0.5, 0, Math.PI * 2);
+  c.fill();
+  return sprite;
+}
+
+/** Parses `#rrggbb` or `rgb(r, g, b)` into its three channels. */
+function channels(colour: string): [number, number, number] {
+  const hex = /^#([0-9a-f]{6})$/i.exec(colour.trim());
+  if (hex) {
+    const n = parseInt(hex[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  const parts = colour.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0];
+  return [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0];
+}
+
+/** Whether a colour is light, by its perceived brightness. */
+function isLight(colour: string): boolean {
+  const [r, g, b] = channels(colour);
+  return r * 0.299 + g * 0.587 + b * 0.114 > 140;
+}
+
+/** Mixes two colours, `t` of the way from `from` to `to`, as `#rrggbb`. */
+function mix(from: string, to: string, t: number): string {
+  const a = channels(from);
+  const b = channels(to);
+  return (
+    '#' +
+    a
+      .map((v, k) =>
+        Math.round(v + (b[k] - v) * t)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
 }

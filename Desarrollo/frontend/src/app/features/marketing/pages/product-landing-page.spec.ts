@@ -220,15 +220,15 @@ describe('product landing page', () => {
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
   });
 
-  it('shows the product mark next to the name in the header', () => {
+  it('shows the new product mark, the A with the check, next to the name in the header', () => {
     const el = render();
     const header = el.querySelector('header');
 
-    expect(header?.querySelector('img[src="brand/agendapro-logo.svg"]')?.getAttribute('alt')).toBe(
+    expect(header?.querySelector('img[src="brand/agendapro-mark.svg"]')?.getAttribute('alt')).toBe(
       '',
     );
     expect(
-      header?.querySelector('img[src="brand/agendapro-logo-dark.svg"]')?.getAttribute('alt'),
+      header?.querySelector('img[src="brand/agendapro-mark-dark.svg"]')?.getAttribute('alt'),
     ).toBe('');
     const badge = Array.from(header?.querySelectorAll('span') ?? []).find(
       (span) => span.textContent?.trim() === 'AP',
