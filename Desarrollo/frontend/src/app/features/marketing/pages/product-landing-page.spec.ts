@@ -224,12 +224,11 @@ describe('product landing page', () => {
     const el = render();
     const header = el.querySelector('header');
 
-    expect(header?.querySelector('img[src="brand/agendapro-mark.svg"]')?.getAttribute('alt')).toBe(
-      '',
-    );
-    expect(
-      header?.querySelector('img[src="brand/agendapro-mark-dark.svg"]')?.getAttribute('alt'),
-    ).toBe('');
+    // One tile for both themes: the mark exactly as the brand drew it, on its own ground.
+    const marks = header?.querySelectorAll('img') ?? [];
+    expect(marks).toHaveLength(1);
+    expect(marks[0].getAttribute('src')).toBe('brand/agendapro-mark.png');
+    expect(marks[0].getAttribute('alt')).toBe('');
     const badge = Array.from(header?.querySelectorAll('span') ?? []).find(
       (span) => span.textContent?.trim() === 'AP',
     );

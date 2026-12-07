@@ -74,18 +74,11 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
           class="inline-flex items-center gap-2.5 text-lg font-semibold whitespace-nowrap"
         >
           <img
-            src="brand/agendapro-mark.svg"
+            src="brand/agendapro-mark.png"
             alt=""
-            width="32"
-            height="32"
-            class="size-8 shrink-0 dark:hidden"
-          />
-          <img
-            src="brand/agendapro-mark-dark.svg"
-            alt=""
-            width="32"
-            height="32"
-            class="hidden size-8 shrink-0 dark:block"
+            width="36"
+            height="36"
+            class="size-9 shrink-0 rounded-lg"
           />
           <span>Agenda<span class="text-brand">Pro</span></span>
         </a>

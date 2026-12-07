@@ -163,7 +163,7 @@ const RASTER = 220;
 /** Radius, in CSS px, around the pointer where the dots open up. */
 const POINTER_RADIUS = 70;
 /** Share of the dots that form the halo around a figure instead of drawing it. */
-const LOOSE = 0.2;
+const LOOSE = 0.1;
 /** Depth layers the dots are drawn in, far to near: radius and opacity grow with each. */
 const LAYERS = [0.5, 0.68, 0.84, 1];
 
@@ -175,7 +175,17 @@ interface Sample {
   readonly points: Float32Array;
   readonly brand: Uint8Array;
   readonly core: Uint8Array;
+  /** Per point, its own colour as a 15-bit key (5 bits a channel), when the figure has one. */
+  readonly colour?: Uint16Array;
 }
+
+/**
+ * The brand's own artwork of the mark (the A folded like a ribbon, the check from blue to
+ * violet, their shading and the shadow between them). The logo figure is sampled from it, so
+ * its dots take the shape and the colours of the mark exactly; the drawn logo above only
+ * stands in while the image loads.
+ */
+const MARK_IMAGE = 'brand/agendapro-mark.png';
 
 /**
  * Dots that form figures behind the product landing. Each element marked `data-dot-slot`
@@ -234,6 +244,13 @@ export class DotField {
       }
       return sample;
     };
+    const mark = new Image();
+    mark.decoding = 'async';
+    mark.onload = () => {
+      const sample = sampleImage(mark);
+      if (sample) samples.set('logo', sample);
+    };
+    mark.src = MARK_IMAGE;
 
     let width = 0;
     let height = 0;
@@ -255,6 +272,7 @@ export class DotField {
     let lane = new Float32Array(0);
     let grain = new Float32Array(0);
     let lit = new Float32Array(0);
+    let hue = new Int32Array(0);
     let seeded = false;
     let slots: HTMLElement[] = [];
     let ink = '#171717';
@@ -272,11 +290,33 @@ export class DotField {
     let inkDim: HTMLCanvasElement | null = null;
     let hues: HTMLCanvasElement[] = [];
     let paintedInk = '';
+    // Sprites of the mark's own colours, made on demand. On a light ground its white and
+    // greys turn to the matching dark greys, so the A still shows; the check keeps its hues.
+    const painted = new Map<number, HTMLCanvasElement>();
+    const spriteOf = (key: number): HTMLCanvasElement => {
+      let sprite = painted.get(key);
+      if (!sprite) {
+        let r = ((key >> 10) & 31) * 8 + 4;
+        let gr = ((key >> 5) & 31) * 8 + 4;
+        let b = (key & 31) * 8 + 4;
+        if (!isLight(ink) && Math.max(r, gr, b) - Math.min(r, gr, b) < 48) {
+          const shift = 255 - (r + gr + b) / 3 - (r + gr + b) / 3;
+          r = clamp255(r + shift * 0.85);
+          gr = clamp255(gr + shift * 0.85);
+          b = clamp255(b + shift * 0.85);
+        }
+        const colour = hex(r, gr, b);
+        sprite = sphere(mix(colour, '#ffffff', 0.2), colour, mix(colour, '#000000', 0.2));
+        painted.set(key, sprite);
+      }
+      return sprite;
+    };
     const readColors = () => {
       const style = getComputedStyle(canvas);
       ink = style.color || ink;
       if (ink === paintedInk) return;
       paintedInk = ink;
+      painted.clear();
       const light = isLight(ink);
       inkBright = light
         ? sphere('#ffffff', '#e4e4e8', '#7a7a82')
@@ -305,7 +345,7 @@ export class DotField {
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const next = width < 640 ? 2000 : 5200;
+      const next = width < 640 ? 2600 : 7000;
       if (next !== count) {
         count = next;
         px = new Float32Array(count);
@@ -322,6 +362,7 @@ export class DotField {
         lane = new Float32Array(count);
         grain = new Float32Array(count);
         lit = new Float32Array(count);
+        hue = new Int32Array(count);
         let seed = 7;
         const random = () => {
           seed = (seed * 16807) % 2147483647;
@@ -336,7 +377,7 @@ export class DotField {
           lane[i] = random() * 2 - 1;
           // Grains of mixed size; a few large ones, like pebbles.
           const roll = random();
-          grain[i] = roll > 0.96 ? 1.9 + random() * 0.8 : 0.65 + roll * 0.7;
+          grain[i] = roll > 0.98 ? 1.5 + random() * 0.5 : 0.7 + roll * 0.5;
         }
         seeded = false;
       }
@@ -387,13 +428,14 @@ export class DotField {
       if (loose[i]) {
         // A halo dot hangs just outside the figure, on the line from its centre through a
         // point of the figure, and drifts slowly in and out.
-        const swell = reach[i] * 0.34 + (still ? 0 : Math.sin(time * 0.5 + orbit[i]) * 0.02);
-        const push = 1.03 + swell;
+        const swell = reach[i] * 0.22 + (still ? 0 : Math.sin(time * 0.5 + orbit[i]) * 0.02);
+        const push = 1.02 + swell;
         lx = fx * size * push + Math.cos(orbit[i]) * size * 0.02;
         ly = fy * size * push + Math.sin(orbit[i]) * size * 0.02;
         lz = depth[i] * size * 0.2;
         out[2] = sample.brand[s];
         out[5] = 1;
+        out[6] = sample.colour ? sample.colour[s] : -1;
       } else {
         lx = fx * size;
         ly = fy * size;
@@ -404,6 +446,7 @@ export class DotField {
         lz = (depth[i] * 0.05 + relief) * size;
         out[2] = sample.brand[s];
         out[5] = sample.core[s];
+        out[6] = sample.colour ? sample.colour[s] : -1;
       }
       const x1 = lx * cosY + lz * sinY;
       const z1 = lz * cosY - lx * sinY;
@@ -441,8 +484,8 @@ export class DotField {
       return { from, to, t: edge * edge * (3 - 2 * edge) };
     };
 
-    const a = new Float32Array(6);
-    const b = new Float32Array(6);
+    const a = new Float32Array(7);
+    const b = new Float32Array(7);
 
     /**
      * Draws the dots far to near, one fill per layer and tone, so near dots cover far ones.
@@ -462,9 +505,11 @@ export class DotField {
           if (layer[i] !== level) continue;
           const brand = tone[i] >= 0.5;
           const r =
-            (loose[i] ? 0.7 : brand ? 1.6 : 1.3) * grain[i] * grainSize * scale[i] * scale[i];
+            (loose[i] ? 0.6 : brand ? 1.5 : 1.35) * grain[i] * grainSize * scale[i] * scale[i];
           let sprite: HTMLCanvasElement;
-          if (brand) {
+          if (hue[i] >= 0) {
+            sprite = spriteOf(hue[i]);
+          } else if (brand) {
             // The check runs blue at its base to violet at its tip, left to right.
             const u = ((px[i] - left) / span - 0.24) / 0.68;
             sprite = hues[Math.max(0, Math.min(HUES - 1, Math.round(u * (HUES - 1))))];
@@ -490,8 +535,8 @@ export class DotField {
       const hasPointer = pointerX > -1e3;
       leanX += ((hasPointer ? (pointerX / width) * 2 - 1 : 0) - leanX) * 0.04;
       leanY += ((hasPointer ? (pointerY / height) * 2 - 1 : 0) - leanY) * 0.04;
-      const yaw = still ? 0.1 : Math.sin(time * 0.45) * 0.16 + leanX * 0.2;
-      const pitch = still ? -0.05 : Math.sin(time * 0.31) * 0.06 - leanY * 0.1;
+      const yaw = still ? 0.1 : Math.sin(time * 0.45) * 0.1 + leanX * 0.14;
+      const pitch = still ? -0.05 : Math.sin(time * 0.31) * 0.04 - leanY * 0.08;
       cosY = Math.cos(yaw);
       sinY = Math.sin(yaw);
       cosX = Math.cos(pitch);
@@ -519,6 +564,7 @@ export class DotField {
         const ty = a[1] + (b[1] - a[1]) * t + ny * side + drift;
         tone[i] = a[2] + (b[2] - a[2]) * t;
         lit[i] = a[5] + (b[5] - a[5]) * t;
+        hue[i] = t < 0.5 ? a[6] : b[6];
         scale[i] = a[3] + (b[3] - a[3]) * t + 0.35 * flight * lane[i];
         const z = a[4] + (b[4] - a[4]) * t + flight * lane[i];
         layer[i] = Math.max(
@@ -699,4 +745,75 @@ function mix(from: string, to: string, t: number): string {
       )
       .join('')
   );
+}
+
+/** Clamps a channel to 0–255. */
+function clamp255(value: number): number {
+  return Math.max(0, Math.min(255, Math.round(value)));
+}
+
+/** Three channels as `#rrggbb`. */
+function hex(r: number, g: number, b: number): string {
+  return '#' + [r, g, b].map((v) => clamp255(v).toString(16).padStart(2, '0')).join('');
+}
+
+/** Raster size the brand's artwork is sampled at. */
+const MARK_RASTER = 200;
+
+/**
+ * Samples the brand's artwork: every pixel of the mark becomes a point with its own colour;
+ * the ground, the shadows and the gaps (dark and grey) are left out. Bright faces are marked
+ * as the ridge and the coloured check as brand, which sets their depth.
+ */
+function sampleImage(image: HTMLImageElement): Sample | null {
+  const raster = document.createElement('canvas');
+  raster.width = MARK_RASTER;
+  raster.height = MARK_RASTER;
+  const c = raster.getContext('2d', { willReadFrequently: true });
+  if (!c) return null;
+  c.drawImage(image, 0, 0, MARK_RASTER, MARK_RASTER);
+  let data: Uint8ClampedArray;
+  try {
+    data = c.getImageData(0, 0, MARK_RASTER, MARK_RASTER).data;
+  } catch {
+    return null;
+  }
+  const points: number[] = [];
+  const brand: number[] = [];
+  const core: number[] = [];
+  const colour: number[] = [];
+  for (let y = 0; y < MARK_RASTER; y++) {
+    for (let x = 0; x < MARK_RASTER; x++) {
+      const at = (y * MARK_RASTER + x) * 4;
+      const r = data[at];
+      const g = data[at + 1];
+      const b = data[at + 2];
+      const light = r * 0.299 + g * 0.587 + b * 0.114;
+      const saturation = Math.max(r, g, b) - Math.min(r, g, b);
+      const isBrand = saturation > 60;
+      if (!isBrand && light < 120) continue;
+      points.push(x / MARK_RASTER, y / MARK_RASTER);
+      brand.push(isBrand ? 1 : 0);
+      core.push(!isBrand && light > 225 ? 1 : 0);
+      colour.push(((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3));
+    }
+  }
+  if (!points.length) return null;
+  let seed = 42;
+  const n = brand.length;
+  for (let i = n - 1; i > 0; i--) {
+    seed = (seed * 16807) % 2147483647;
+    const j = seed % (i + 1);
+    [points[i * 2], points[j * 2]] = [points[j * 2], points[i * 2]];
+    [points[i * 2 + 1], points[j * 2 + 1]] = [points[j * 2 + 1], points[i * 2 + 1]];
+    [brand[i], brand[j]] = [brand[j], brand[i]];
+    [core[i], core[j]] = [core[j], core[i]];
+    [colour[i], colour[j]] = [colour[j], colour[i]];
+  }
+  return {
+    points: Float32Array.from(points),
+    brand: Uint8Array.from(brand),
+    core: Uint8Array.from(core),
+    colour: Uint16Array.from(colour),
+  };
 }
