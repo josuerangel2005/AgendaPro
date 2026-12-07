@@ -1,5 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { LucidePlus } from '@lucide/angular';
+import {
+  LucideChevronDown,
+  LucideLock,
+  LucideLockOpen,
+  LucidePencil,
+  LucidePlus,
+  LucideRefreshCw,
+  LucideSearch,
+  LucideSlidersHorizontal,
+} from '@lucide/angular';
 import { ApiError } from '../../../core/api/api-error';
 import { AppStore } from '../../../core/services/app-store.service';
 import { BigButton } from '../../../shared/ui/big-button';
@@ -22,26 +31,68 @@ const ROLE_OPTIONS: readonly SelectOption[] = [
   { value: 'ODONTOLOGO', label: 'Odontólogo' },
 ];
 
+/** Same roles as `ROLE_OPTIONS`, in the order the filter of the mockup lists them. */
+const ROLE_FILTER_OPTIONS: readonly SelectOption[] = [
+  { value: '', label: 'Todos' },
+  { value: 'ADMIN', label: 'Administrador' },
+  { value: 'ODONTOLOGO', label: 'Odontólogo' },
+  { value: 'AUXILIAR', label: 'Auxiliar administrativa' },
+];
+
+/**
+ * Tints for the initials plate. They only use the semantic tokens the palette already
+ * defines (`--success`, `--warning`, `--destructive` and the ink tints), picked from
+ * the account id so the same person always keeps the same tone.
+ */
+const AVATAR_TONES: readonly string[] = [
+  'bg-primary/10 text-primary',
+  'bg-success/15 text-success',
+  'bg-warning/15 text-warning-foreground',
+  'bg-destructive/10 text-destructive',
+  'bg-foreground/10 text-foreground',
+];
+
 const STAFF_PAGE_SIZE = 10;
 
 /** Admin panel: add, edit, deactivate and reactivate the clinic staff. */
 @Component({
   selector: 'app-admin-staff-page',
-  imports: [BigButton, TextField, MultiSelectList, Modal, Pagination, LucidePlus],
+  imports: [
+    BigButton,
+    TextField,
+    MultiSelectList,
+    Modal,
+    Pagination,
+    LucideChevronDown,
+    LucideLock,
+    LucideLockOpen,
+    LucidePencil,
+    LucidePlus,
+    LucideRefreshCw,
+    LucideSearch,
+    LucideSlidersHorizontal,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-6' },
   template: `
-    <div class="page-header flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="page-header flex flex-row items-start justify-between gap-4 lg:items-center">
       <div>
         <h1 class="page-title">Personal</h1>
         <p class="page-subtitle text-pretty">
-          Agrega, edita y desactiva las cuentas del personal. Desactivar conserva el historial.
+          Agrega, edita y desactiva las cuentas de tu equipo.
+          <span class="hidden sm:inline">Desactivar un usuario conserva su historial.</span>
         </p>
       </div>
-      <div class="flex flex-wrap gap-2">
-        <button type="button" appBigButton size="md" (click)="openCreate()">
-          <svg lucidePlus class="size-5" aria-hidden="true"></svg>
-          Agregar personal
+      <div class="flex shrink-0 flex-wrap gap-2">
+        <button
+          type="button"
+          appBigButton
+          size="md"
+          aria-label="Agregar personal"
+          (click)="openCreate()"
+        >
+          <svg lucidePlus aria-hidden="true"></svg>
+          Agregar<span class="sr-only sm:not-sr-only"> personal</span>
         </button>
       </div>
     </div>
@@ -58,8 +109,80 @@ const STAFF_PAGE_SIZE = 10;
       </p>
     }
 
-    <section class="card flex min-w-0 flex-col gap-4" aria-labelledby="staff-list-title">
-        <h2 id="staff-list-title" class="text-xl font-semibold">Equipo</h2>
+    <!-- Phone: the list is a stack of cards on the canvas, so the card recipe (the same
+         border, radius, fill and padding as the shared card utility) only starts at xl,
+         where the table takes over. -->
+    <section
+      class="flex min-w-0 flex-col gap-4 lg:rounded-xl lg:border lg:border-border lg:bg-card lg:p-6"
+      aria-labelledby="staff-list-title"
+    >
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <!-- Phone: search and filter ride above the heading, as one bar. -->
+          <h2 id="staff-list-title" class="card-title order-2 lg:order-1">Equipo</h2>
+
+          <div class="order-1 flex flex-col gap-2 lg:order-2 lg:flex-row lg:items-center">
+            <!-- Search and filter are client-side: the panel already holds the whole team. -->
+            <div class="flex items-center gap-2">
+              <div class="relative w-full lg:w-64">
+                <svg
+                  lucideSearch
+                  class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                ></svg>
+                <input
+                  type="search"
+                  data-testid="staff-search"
+                  class="field pr-3 pl-9"
+                  placeholder="Buscar por nombre, correo…"
+                  aria-label="Buscar por nombre o correo"
+                  [value]="query()"
+                  (input)="setQuery($event)"
+                />
+              </div>
+              <button
+                type="button"
+                data-testid="staff-filter-toggle"
+                class="inline-flex size-10 shrink-0 items-center justify-center rounded-md border border-input bg-muted text-foreground outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card lg:hidden"
+                aria-controls="staff-filters"
+                [attr.aria-expanded]="filtersOpen()"
+                aria-label="Filtrar por rol"
+                (click)="toggleFilters()"
+              >
+                <svg lucideSlidersHorizontal class="size-5" aria-hidden="true"></svg>
+              </button>
+            </div>
+
+            <!-- The label sits inside the control, as in the reference: the field reads
+                 «Filtrar por rol:» and then the role it is narrowed to. -->
+            <div id="staff-filters" [class]="filtersClass()">
+              <div class="relative w-full lg:w-72">
+                <span
+                  class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm whitespace-nowrap text-foreground"
+                  aria-hidden="true"
+                >
+                  Filtrar por rol:
+                </span>
+                <select
+                  id="staff-role-filter"
+                  data-testid="staff-role-filter"
+                  class="field appearance-none pr-9 pl-[7.5rem] text-muted-foreground"
+                  aria-label="Filtrar por rol"
+                  [value]="roleFilter()"
+                  (change)="setRoleFilter($event)"
+                >
+                  @for (option of roleFilterOptions; track option.value) {
+                    <option [value]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+                <svg
+                  lucideChevronDown
+                  class="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                ></svg>
+              </div>
+            </div>
+          </div>
+        </div>
 
         @if (loading()) {
           <p role="status" class="text-sm text-muted-foreground">Cargando el personal…</p>
@@ -75,152 +198,142 @@ const STAFF_PAGE_SIZE = 10;
           >
             Aún no hay cuentas registradas.
           </p>
+        } @else if (filteredMembers().length === 0) {
+          <p
+            role="status"
+            class="rounded-md border border-border px-4 py-5 text-center text-sm text-muted-foreground"
+          >
+            No hay cuentas que coincidan con la búsqueda.
+          </p>
         } @else {
-          <div class="relative overflow-x-auto">
-            <table class="w-full border-collapse text-left text-sm">
-              <caption class="sr-only">Personal de la clínica</caption>
-              <thead>
-                <tr class="border-b text-muted-foreground">
-                  <th scope="col" class="px-2 py-2 font-semibold">Nombre</th>
-                  <th scope="col" class="px-2 py-2 font-semibold">Correo</th>
-                  <th scope="col" class="px-2 py-2 font-semibold">Rol</th>
-                  <th scope="col" class="px-2 py-2 font-semibold">Especialidad</th>
-                  <th scope="col" class="px-2 py-2 font-semibold">Estado</th>
-                  <th scope="col" class="px-2 py-2"><span class="sr-only">Acciones</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (member of pagedMembers(); track member.id) {
-                  <tr class="border-b align-top last:border-0">
-                    <td class="px-2 py-3 font-medium">{{ member.name }}</td>
-                    <td class="px-2 py-3">
-                      <!-- S22: one line, ellipsis and the full address on hover, so a long
-                           mail never stretches the row. -->
-                      <span
-                        class="block max-w-[18rem] truncate whitespace-nowrap"
-                        [title]="member.email"
-                        >{{ member.email }}</span
-                      >
-                    </td>
-                    <td class="px-2 py-3">{{ rolesLabel(member) }}</td>
-                    <td class="px-2 py-3">{{ member.specialty ?? '—' }}</td>
-                    <td class="px-2 py-3">
-                      <div class="flex flex-col items-start gap-1">
-                        <span
-                          [class]="
-                            cn(
-                              'inline-flex rounded-full px-2 py-0.5 text-xs font-semibold',
-                              member.active
-                                ? 'bg-success/15 text-success'
-                                : 'bg-muted text-muted-foreground'
-                            )
-                          "
-                        >
-                          {{ member.active ? 'Activo' : 'Inactivo' }}
-                        </span>
-                        @if (!member.emailVerified) {
-                          <!-- S23: one line, so the orange plate hugs the text instead of
-                               filling a wrapped two-line pill. -->
-                          <span
-                            class="inline-flex self-start whitespace-nowrap rounded-full bg-warning/15 px-2 py-0.5 text-xs font-semibold text-warning"
-                          >
-                            Pendiente de verificación
-                          </span>
-                        }
-                      </div>
-                    </td>
-                    <td class="px-2 py-3">
-                      <div class="flex flex-col items-stretch gap-2 sm:items-end">
-                        <div class="flex flex-wrap justify-end gap-2">
-                          <button
-                            type="button"
-                            appBigButton
-                            variant="secondary"
-                            size="md"
-                            (click)="startEdit(member)"
-                            [attr.aria-label]="'Editar a ' + member.name"
-                          >
-                            Editar
-                          </button>
-                          @if (canDeactivate()) {
-                            <button
-                              type="button"
-                              appBigButton
-                              variant="ghost"
-                              size="md"
-                              (click)="askToggle(member)"
-                              [attr.aria-label]="(member.active ? 'Desactivar a ' : 'Reactivar a ') + member.name"
-                            >
-                              {{ member.active ? 'Desactivar' : 'Reactivar' }}
-                            </button>
-                          }
-                        </div>
-                        @if (!member.emailVerified) {
-                          <button
-                            type="button"
-                            appBigButton
-                            variant="secondary"
-                            size="md"
-                            (click)="resendVerification(member)"
-                            [disabled]="resending() === member.id"
-                            [attr.aria-label]="'Reenviar verificación a ' + member.name"
-                          >
-                            {{ resending() === member.id ? 'Reenviando…' : 'Reenviar verificación' }}
-                          </button>
-                        }
-                      </div>
-                    </td>
-                  </tr>
-                  @if (pending(); as confirmation) {
-                    @if (confirmation.member.id === member.id) {
-                      <tr>
-                        <td colspan="6" class="px-2 pb-3">
-                          <div
-                            class="flex flex-col gap-3 rounded-md border border-border bg-muted px-4 py-4"
-                            role="alertdialog"
-                            aria-labelledby="confirm-title-{{ member.id }}"
-                            (keydown.escape)="cancelToggle()"
-                            tabindex="-1"
-                          >
-                            <p id="confirm-title-{{ member.id }}" class="text-sm font-semibold">
-                              ¿{{ confirmation.active ? 'Reactivar' : 'Desactivar' }} a {{ confirmation.member.name }}?
-                            </p>
-                            <p class="text-xs text-muted-foreground">
-                              {{
-                                confirmation.active
-                                  ? 'La cuenta podrá volver a ingresar y el odontólogo aparecerá en la agenda pública.'
-                                  : 'La cuenta no podrá ingresar y el odontólogo dejará de aparecer en la agenda pública.'
-                              }}
-                            </p>
-                            <div class="flex flex-wrap gap-2">
-                              <button
-                                type="button"
-                                appBigButton
-                                [variant]="confirmation.active ? 'success' : 'danger'"
-                                size="md"
-                                (click)="confirmToggle()"
-                                [disabled]="saving()"
-                              >
-                                Sí, {{ confirmation.active ? 'reactivar' : 'desactivar' }}
-                              </button>
-                              <button type="button" appBigButton variant="secondary" size="md" (click)="cancelToggle()">
-                                Cancelar
-                              </button>
-                            </div>
-                          </div>
-                        </td>
-                      </tr>
-                    }
+          <!-- One card per account, as the procedures list: the panel is a grey surface
+               and each member is a white row card that separates the two blocks. -->
+          <div data-testid="staff-cards" class="flex flex-col gap-3">
+            @for (member of pagedMembers(); track member.id) {
+              <article
+                class="flex flex-wrap items-center gap-x-3 gap-y-3 rounded-xl border border-border bg-background p-4"
+              >
+                <div class="flex min-w-0 flex-1 items-center gap-3">
+                  <span
+                    [class]="
+                      cn(
+                        'inline-flex size-12 shrink-0 items-center justify-center rounded-full text-sm font-semibold lg:size-10 lg:text-xs',
+                        avatarTone(member)
+                      )
+                    "
+                    aria-hidden="true"
+                  >
+                    {{ initials(member.name) }}
+                  </span>
+                  <div class="min-w-0">
+                    <p class="truncate font-medium text-foreground">{{ member.name }}</p>
+                    <p class="truncate text-sm text-muted-foreground" [title]="member.email">
+                      {{ member.email }}
+                    </p>
+                  </div>
+                </div>
+
+                <div class="order-2 ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5 lg:order-4">
+                  <span
+                    [class]="
+                      cn(
+                        'inline-flex shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold',
+                        member.active ? 'bg-success/15 text-success' : 'bg-foreground/10 text-muted-foreground'
+                      )
+                    "
+                  >
+                    {{ member.active ? 'Activo' : 'Inactivo' }}
+                  </span>
+                </div>
+
+                <div class="order-3 flex basis-full flex-wrap items-center gap-2 lg:basis-auto">
+                  @for (role of memberRoles(member); track role) {
+                    <span class="inline-flex rounded-full bg-foreground/10 px-3 py-1 text-sm text-foreground">
+                      {{ roleLabel(role) }}
+                    </span>
                   }
-                }
-              </tbody>
-            </table>
+                  @if (member.specialty) {
+                    <span class="inline-flex rounded-full bg-foreground/10 px-3 py-1 text-sm text-foreground">
+                      {{ member.specialty }}
+                    </span>
+                  }
+                  <!-- Phones: the pending plate drops under the pills instead of crowding
+                       the name next to the state. -->
+                  @if (!member.emailVerified) {
+                    <span class="basis-full sm:basis-auto">
+                      <span
+                        class="inline-flex whitespace-nowrap rounded-full bg-warning/15 px-2.5 py-1 text-xs font-semibold text-warning"
+                      >
+                        Pendiente de verificación
+                      </span>
+                    </span>
+                  }
+                </div>
+
+                <div
+                  class="order-4 flex basis-full flex-wrap items-center gap-2 border-t border-border pt-2 lg:order-5 lg:basis-auto lg:flex-nowrap lg:border-0 lg:pt-0"
+                >
+                  <button
+                    type="button"
+                    appBigButton
+                    variant="link"
+                    size="md"
+                    class="flex-1 lg:flex-none"
+                    (click)="startEdit(member)"
+                    [attr.aria-label]="'Editar a ' + member.name"
+                  >
+                    <svg lucidePencil aria-hidden="true"></svg>
+                    Editar
+                  </button>
+                  @if (canDeactivate()) {
+                    @let blocked = member.active ? deactivationBlockedReason(member) : null;
+                    <button
+                      type="button"
+                      appBigButton
+                      [variant]="member.active ? (blocked ? 'ghost' : 'dangerLink') : 'successLink'"
+                      size="md"
+                      class="flex-1 lg:flex-none"
+                      [disabled]="blocked !== null"
+                      [attr.title]="blocked"
+                      (click)="askToggle(member)"
+                      [attr.aria-label]="
+                        (member.active ? 'Desactivar a ' : 'Reactivar a ') +
+                        member.name +
+                        (blocked ? '. ' + blocked : '')
+                      "
+                    >
+                      @if (member.active) {
+                        <svg lucideLock aria-hidden="true"></svg>
+                      } @else {
+                        <svg lucideLockOpen aria-hidden="true"></svg>
+                      }
+                      {{ member.active ? 'Desactivar' : 'Reactivar' }}
+                    </button>
+                  }
+                  @if (!member.emailVerified) {
+                    <button
+                      type="button"
+                      appBigButton
+                      variant="secondary"
+                      size="md"
+                      class="basis-full lg:ml-auto lg:basis-auto"
+                      (click)="resendVerification(member)"
+                      [disabled]="resending() === member.id"
+                      [attr.aria-label]="'Reenviar verificación a ' + member.name"
+                    >
+                      <svg lucideRefreshCw aria-hidden="true"></svg>
+                      {{ resending() === member.id ? 'Reenviando…' : 'Reenviar verificación' }}
+                    </button>
+                  }
+                </div>
+              </article>
+            }
           </div>
           @if (pageCount() > 1) {
             <app-pagination
               [page]="page()"
               [pageCount]="pageCount()"
-              [total]="members().length"
+              [total]="filteredMembers().length"
               [pageSize]="pageSize"
               (pageChange)="changePage($event)"
             />
@@ -311,6 +424,41 @@ const STAFF_PAGE_SIZE = 10;
           </div>
         </div>
       </app-modal>
+
+      <app-modal
+        [open]="pending() !== null"
+        (closed)="cancelToggle()"
+        [title]="pendingTitle()"
+        mobilePlacement="center"
+        size="sm"
+      >
+        @if (pending(); as confirmation) {
+          <div class="flex flex-col gap-4">
+            <p class="text-sm leading-relaxed text-muted-foreground text-pretty">
+              {{
+                confirmation.active
+                  ? 'La cuenta podrá volver a ingresar y el odontólogo aparecerá en la agenda pública.'
+                  : 'La cuenta no podrá ingresar y el odontólogo dejará de aparecer en la agenda pública.'
+              }}
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                appBigButton
+                [variant]="confirmation.active ? 'success' : 'danger'"
+                size="md"
+                (click)="confirmToggle()"
+                [disabled]="saving()"
+              >
+                {{ saving() ? 'Guardando…' : confirmation.active ? 'Sí, reactivar' : 'Sí, desactivar' }}
+              </button>
+              <button type="button" appBigButton variant="secondary" size="md" (click)="cancelToggle()">
+                Cancelar
+              </button>
+            </div>
+          </div>
+        }
+      </app-modal>
   `,
 })
 export class AdminStaffPage {
@@ -320,12 +468,39 @@ export class AdminStaffPage {
   readonly members = signal<StaffMember[]>([]);
   protected readonly page = signal(1);
   protected readonly pageSize = STAFF_PAGE_SIZE;
+  /** Free text of the search box: a name or an e-mail fragment. */
+  protected readonly query = signal('');
+  /** Role the list is narrowed to; `''` shows every role. */
+  protected readonly roleFilter = signal<'' | StaffAdminRole>('');
+  protected readonly roleFilterOptions = ROLE_FILTER_OPTIONS;
+  /** Phone only: the filter button unfolds the role selector. */
+  protected readonly filtersOpen = signal(false);
+  /**
+   * The role selector is folded under the filter button on a phone and always visible
+   * from xl up, where the toolbar is a single row inside the card.
+   */
+  protected readonly filtersClass = computed(() =>
+    this.filtersOpen()
+      ? 'flex items-center gap-2'
+      : 'hidden items-center gap-2 lg:flex',
+  );
+  protected readonly filteredMembers = computed(() => {
+    const search = this.query().trim().toLowerCase();
+    const role = this.roleFilter();
+    return this.members().filter((member) => {
+      if (role !== '' && !this.memberRoles(member).includes(role)) return false;
+      if (search === '') return true;
+      return (
+        member.name.toLowerCase().includes(search) || member.email.toLowerCase().includes(search)
+      );
+    });
+  });
   protected readonly pageCount = computed(() =>
-    Math.max(1, Math.ceil(this.members().length / STAFF_PAGE_SIZE)),
+    Math.max(1, Math.ceil(this.filteredMembers().length / STAFF_PAGE_SIZE)),
   );
   protected readonly pagedMembers = computed(() => {
     const start = (this.page() - 1) * STAFF_PAGE_SIZE;
-    return this.members().slice(start, start + STAFF_PAGE_SIZE);
+    return this.filteredMembers().slice(start, start + STAFF_PAGE_SIZE);
   });
   readonly loading = signal(true);
   readonly listError = signal<string | null>(null);
@@ -359,6 +534,38 @@ export class AdminStaffPage {
   readonly canDeactivate = computed(() =>
     this.store.session()?.permissions.includes('personal:desactivar') ?? false,
   );
+  /** Active administrators of the list: the last one cannot be deactivated. */
+  private readonly activeAdminCount = computed(
+    () =>
+      this.members().filter(
+        (member) => member.active && this.memberRoles(member).includes('ADMIN'),
+      ).length,
+  );
+  /**
+   * Why the account cannot be deactivated right now, or `null` when it can. The API
+   * refuses the signed-in account and the last active administrator, so the button
+   * shows disabled instead of letting the request fail.
+   */
+  deactivationBlockedReason(member: StaffMember): string | null {
+    if (this.isOwnAccount(member)) return 'No puedes desactivar tu propia cuenta.';
+    if (this.memberRoles(member).includes('ADMIN') && this.activeAdminCount() <= 1) {
+      return 'No puedes desactivar al último administrador de la clínica.';
+    }
+    return null;
+  }
+
+  private isOwnAccount(member: StaffMember): boolean {
+    const userId = this.store.session()?.userId;
+    return userId !== undefined && String(member.id) === userId;
+  }
+
+  /** Question the confirmation modal asks about the member waiting for it. */
+  readonly pendingTitle = computed(() => {
+    const pending = this.pending();
+    return pending
+      ? `¿${pending.active ? 'Reactivar' : 'Desactivar'} a ${pending.member.name}?`
+      : '';
+  });
 
   constructor() {
     void this.load();
@@ -380,6 +587,22 @@ export class AdminStaffPage {
   changePage(page: number): void {
     this.pending.set(null);
     this.page.set(Math.min(Math.max(1, page), this.pageCount()));
+  }
+
+  /** Narrowing the list always goes back to its first page. */
+  setQuery(event: Event): void {
+    this.query.set((event.target as HTMLInputElement).value);
+    this.page.set(1);
+  }
+
+  setRoleFilter(event: Event): void {
+    this.roleFilter.set((event.target as HTMLSelectElement).value as '' | StaffAdminRole);
+    this.page.set(1);
+    this.filtersOpen.set(false);
+  }
+
+  toggleFilters(): void {
+    this.filtersOpen.set(!this.filtersOpen());
   }
 
   private clampPage(): void {
@@ -418,19 +641,34 @@ export class AdminStaffPage {
     this.formError.set(null);
   }
 
+  /** Every role the account holds; the single-role field is the fallback of older data. */
+  memberRoles(member: StaffMember): StaffAdminRole[] {
+    return member.roles?.length ? member.roles : [member.role];
+  }
+
   rolesLabel(member?: StaffMember): string {
-    const roles = member
-      ? (member.roles?.length ? member.roles : [member.role])
-      : this.selectedRoles();
+    const roles = member ? this.memberRoles(member) : this.selectedRoles();
     return roles.map(role => this.roleLabel(role)).join(' · ');
+  }
+
+  /** Two letters for the initials plate: first letter of the first two words. */
+  initials(name: string): string {
+    const words = name.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) return '?';
+    const second = words.length > 1 ? words[1].charAt(0) : (words[0].charAt(1) ?? '');
+    return `${words[0].charAt(0)}${second}`.toUpperCase();
+  }
+
+  /** The same account always gets the same tint, so the plate is a stable cue. */
+  avatarTone(member: StaffMember): string {
+    return AVATAR_TONES[Math.abs(member.id) % AVATAR_TONES.length];
   }
 
   startEdit(member: StaffMember): void {
     this.editingId.set(member.id);
     this.name.set(member.name);
     this.email.set(member.email);
-    const memberRoles = member.roles?.length ? member.roles : [member.role];
-    this.selectedRoles.set([...memberRoles]);
+    this.selectedRoles.set([...this.memberRoles(member)]);
     this.specialty.set(member.specialty ?? '');
     this.password.set('');
     this.formError.set(null);
@@ -575,7 +813,7 @@ export class AdminStaffPage {
     const confirmation = this.pending();
     if (!confirmation) return;
     this.saving.set(true);
-    this.formError.set(null);
+    this.actionError.set(null);
     this.notice.set(null);
     try {
       await this.api.setActive(confirmation.member.id, confirmation.active);
@@ -585,7 +823,7 @@ export class AdminStaffPage {
       this.pending.set(null);
       await this.load();
     } catch (error) {
-      this.formError.set(this.messageOf(error));
+      this.actionError.set(this.messageOf(error));
       this.pending.set(null);
     } finally {
       this.saving.set(false);

@@ -74,6 +74,8 @@ export class Modal {
   readonly title = input.required<string>();
   readonly description = input<string>();
   readonly layout = input<'center' | 'side'>('center');
+  /** How a center modal sits on a phone: as a bottom sheet (default) or centered. */
+  readonly mobilePlacement = input<'sheet' | 'center'>('sheet');
   readonly size = input<'sm' | 'md' | 'lg'>('md');
   /** Overrides the side panel's `max-w-xl`, for panels that need a narrower/fixed width. */
   readonly widthClass = input<string>();
@@ -98,7 +100,10 @@ export class Modal {
   protected readonly wrapperClass = computed(() =>
     cn(
       'flex h-full w-full',
-      this.layout() === 'center' && 'items-end justify-center sm:items-center sm:p-6',
+      this.layout() === 'center' &&
+        (this.mobilePlacement() === 'center'
+          ? 'items-center justify-center p-4 sm:p-6'
+          : 'items-end justify-center sm:items-center sm:p-6'),
       this.layout() === 'side' && 'justify-end',
     ),
   );
@@ -108,7 +113,11 @@ export class Modal {
       // One elevation: the panel's border. No shadow, no blur (S5).
       'flex w-full flex-col bg-card',
       this.layout() === 'center' &&
-        cn('max-h-[92dvh] rounded-t-xl border border-border sm:rounded-xl', WIDTHS[this.size()]),
+        cn(
+          'max-h-[92dvh] border border-border',
+          this.mobilePlacement() === 'center' ? 'rounded-xl' : 'rounded-t-xl sm:rounded-xl',
+          WIDTHS[this.size()],
+        ),
       this.layout() === 'side' && cn('h-full border-l border-border', this.widthClass() || 'max-w-xl'),
     ),
   );

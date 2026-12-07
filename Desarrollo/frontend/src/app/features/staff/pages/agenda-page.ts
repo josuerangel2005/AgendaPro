@@ -16,7 +16,7 @@ import { NewAppointmentPanel } from '../components/new-appointment-panel';
   selector: 'app-agenda-page',
   imports: [BigButton, SelectField, DateNav, DayAgenda, AppointmentDetail, NewAppointmentPanel, LucidePlus],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-6' },
+  host: { class: 'agenda-theme flex flex-col gap-6' },
   template: `
     <div class="page-header flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div>
@@ -92,7 +92,7 @@ export class AgendaPage {
   protected readonly legend = STATUS_ORDER.map((status) => ({
     status,
     label: STATUS_STYLES[status].label,
-    swatch: cn('size-3 shrink-0 rounded-sm', STATUS_STYLES[status].series),
+    swatch: cn('size-2.5 shrink-0 rounded-full', STATUS_STYLES[status].dot),
   }));
 
   protected readonly date = signal(this.today);

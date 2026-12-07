@@ -155,14 +155,15 @@ test('CP-RNF02-02: una cita se agenda solo con el teclado y el foco es visible',
   await page.goto('/agendar');
   await expect(page.getByRole('heading', { name: 'Elige tu horario' })).toBeVisible();
 
-  // Procedimiento.
+  // Procedimiento: the dropdown is reached with Tab and changed with the arrow keys.
   await tabUntil(
     page,
-    (control) => control.groupLabel === 'Procedimiento' && control.role === 'radio',
-    'grupo Procedimiento',
+    (control) => control.id === 'sp-proc-select',
+    'selector de procedimiento',
   );
-  await page.keyboard.press('Space');
-  await expectFocusVisible(page, 'procedimiento seleccionado');
+  await expectFocusVisible(page, 'procedimiento');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#sp-proc-select')).not.toHaveValue('');
 
   // Odontólogo: la lista solo aparece después de elegir el procedimiento.
   await tabUntil(
@@ -338,8 +339,11 @@ test('CP-RNF02-02: el alta de personal con cargo y atención pasa axe', async ({
   await page.goto('/panel/personal');
   await page.getByRole('button', { name: 'Agregar' }).click();
   await expect(page.getByRole('listbox')).toBeVisible();
-  await expect(page.getByRole('option', { name: 'Administrador' })).toBeVisible();
-  await expect(page.getByRole('option', { name: 'Auxiliar administrativa' })).toBeVisible();
-  await expect(page.getByRole('option', { name: 'Odontólogo' })).toBeVisible();
+  // The role filter also exposes `option`s now that it sits inline from lg, so the
+  // assertions stay scoped to the form's own list.
+  const roles = page.getByTestId('staff-roles');
+  await expect(roles.getByRole('option', { name: 'Administrador' })).toBeVisible();
+  await expect(roles.getByRole('option', { name: 'Auxiliar administrativa' })).toBeVisible();
+  await expect(roles.getByRole('option', { name: 'Odontólogo' })).toBeVisible();
   await expectNoSeriousViolations(page, 'alta de personal');
 });

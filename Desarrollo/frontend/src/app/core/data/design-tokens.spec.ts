@@ -130,6 +130,16 @@ interface Pair {
 const TEXT = 4.5;
 const NON_TEXT = 3;
 
+/** Slugs of the agenda status palette in `styles.css`, in canonical order. */
+const AGENDA_STATUS_SLUGS = [
+  'pendiente',
+  'confirmada',
+  'reprogramada',
+  'atendida',
+  'no-asistio',
+  'cancelada',
+] as const;
+
 function solid(name: string) {
   return (tokens: Record<string, string>) => rgb(tokens, name);
 }
@@ -171,6 +181,29 @@ const LIGHT_PAIRS: readonly Pair[] = [
   { label: 'chart Reprogramada on card', fg: solid('chart-reprogramada'), bg: solid('card'), min: NON_TEXT },
   { label: 'chart Cancelada on card', fg: solid('chart-cancelada'), bg: solid('card'), min: NON_TEXT },
   { label: 'chart No asistió on card', fg: solid('chart-no-asistio'), bg: solid('card'), min: NON_TEXT },
+  /*
+   * Agenda reference palette (`.agenda-theme`): the teal of the section's own action,
+   * the dot and the 4px card edge of each status (graphics that identify a state, 1.4.11)
+   * and the ink of each pill on its own 15% tint.
+   */
+  { label: 'agenda primary label on its fill', fg: solid('agenda-primary-foreground'), bg: solid('agenda-primary'), min: TEXT },
+  { label: 'agenda primary on background', fg: solid('agenda-primary'), bg: solid('background'), min: TEXT },
+  { label: 'agenda accent ink on its tint', fg: solid('agenda-accent-foreground'), bg: solid('agenda-accent'), min: TEXT },
+  { label: 'agenda ring on background', fg: solid('agenda-ring'), bg: solid('background'), min: NON_TEXT },
+  ...AGENDA_STATUS_SLUGS.flatMap((slug) => [
+    {
+      label: `agenda ${slug} dot on card`,
+      fg: solid(`agenda-${slug}`),
+      bg: solid('card'),
+      min: NON_TEXT,
+    },
+    {
+      label: `agenda ${slug} pill ink on its tint`,
+      fg: solid(`agenda-${slug}-ink`),
+      bg: overTint(`agenda-${slug}`, 0.15, 'background'),
+      min: TEXT,
+    },
+  ]),
 ];
 
 function themeTokens(): string[] {
@@ -218,12 +251,12 @@ describe('design token contract (WCAG 2.x measured)', () => {
       expect(STATUS_ORDER).toEqual(['Pendiente', 'Confirmada', 'Reprogramada', 'Atendida', 'No asistió', 'Cancelada']);
       expect(STATUS_ORDER.map((status) => STATUS_STYLES[status].label)).toEqual(STATUS_ORDER);
       expect(STATUS_ORDER.map((status) => STATUS_STYLES[status].block)).toEqual([
-        'bg-warning/15 border-warning text-foreground',
-        'bg-primary/10 border-primary/40 text-foreground',
-        'bg-accent border-accent-foreground/50 text-foreground',
-        'bg-success/10 border-success text-foreground',
-        'bg-muted border-muted-foreground/60 text-muted-foreground',
-        'bg-destructive/5 border-destructive/60 text-muted-foreground line-through',
+        'border-l-4 border-l-agenda-pendiente text-foreground',
+        'border-l-4 border-l-agenda-confirmada text-foreground',
+        'border-l-4 border-l-agenda-reprogramada text-foreground',
+        'border-l-4 border-l-agenda-atendida text-foreground',
+        'border-l-4 border-l-agenda-no-asistio text-muted-foreground',
+        'border-l-4 border-l-agenda-cancelada text-muted-foreground line-through',
       ]);
       // Pending statuses ride taste's neutral ramp and the outcomes keep its semantic
       // hues, so the bars stay distinguishable on the monochrome card. Each colour is

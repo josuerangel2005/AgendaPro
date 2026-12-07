@@ -1,9 +1,10 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AdminProcedureDto } from '../../../core/api/clinic-api';
+import { AppStore } from '../../../core/services/app-store.service';
 import { ASSISTANT_SESSION } from '../../../shared/testing/session';
-import { createFakeStore, provideFakeStore } from '../../../shared/testing/fake-store';
-import { settle, text } from '../../../shared/testing/dom';
+import { DENTISTS, createFakeStore, provideFakeStore } from '../../../shared/testing/fake-store';
+import { settle, text, typeInto } from '../../../shared/testing/dom';
 import { ProceduresAdminApi } from '../data/procedures-admin-api';
 import { AdminProceduresPage } from './admin-procedures-page';
 
@@ -246,5 +247,110 @@ describe('AdminProceduresPage', () => {
       );
       expect(harness.calls.create).toHaveLength(0);
     }
+  });
+
+  it('narrows the list with the search box and explains when nothing matches', async () => {
+    harness.procedures.set([
+      { id: 1, name: 'Limpieza', durationMinutes: 30, active: true, dentistIds: [1] },
+      { id: 2, name: 'Calza (resina)', durationMinutes: 45, active: true, dentistIds: [1] },
+    ]);
+    fixture = TestBed.createComponent(AdminProceduresPage);
+    fixture.detectChanges();
+    await settle();
+    const root = fixture.nativeElement as HTMLElement;
+
+    const search = root.querySelector<HTMLInputElement>('[data-testid="procedure-search"]');
+    if (!search) throw new Error('Search input not found');
+
+    typeInto(search, 'calza');
+    await settle();
+    fixture.detectChanges();
+
+    expect(text(root)).toContain('Calza (resina)');
+    expect(text(root)).not.toContain('Limpieza');
+
+    typeInto(search, 'ortodoncia');
+    await settle();
+    fixture.detectChanges();
+
+    expect(text(root)).toContain('No hay procedimientos que coincidan con la búsqueda.');
+  });
+
+  it('filters by the dentist who performs the procedure and shows his initials', async () => {
+    const store = createFakeStore({ session: ASSISTANT_SESSION });
+    store.dentistsState.set([
+      { ...DENTISTS[0], id: '1' },
+      { ...DENTISTS[1], id: '2' },
+    ]);
+    TestBed.overrideProvider(AppStore, { useValue: store });
+    harness.procedures.set([
+      { id: 1, name: 'Limpieza', durationMinutes: 30, active: true, dentistIds: [1] },
+      { id: 2, name: 'Calza (resina)', durationMinutes: 45, active: true, dentistIds: [2] },
+    ]);
+    fixture = TestBed.createComponent(AdminProceduresPage);
+    fixture.detectChanges();
+    await settle();
+    const root = fixture.nativeElement as HTMLElement;
+
+    const filter = root.querySelector<HTMLSelectElement>(
+      '[data-testid="procedure-dentist-filter"]',
+    );
+    if (!filter) throw new Error('Dentist filter not found');
+    expect(Array.from(filter.options).map((option) => text(option))).toEqual([
+      'Odontólogos',
+      'Dra. Laura Villamizar',
+      'Dr. Andrés Peña',
+    ]);
+
+    const plate = Array.from(root.querySelectorAll<HTMLElement>('li li span[aria-hidden="true"]'))
+      .map((span) => text(span));
+    expect(plate).toEqual(['LV', 'AP']);
+
+    filter.value = '2';
+    filter.dispatchEvent(new Event('change'));
+    await settle();
+    fixture.detectChanges();
+
+    expect(text(root)).toContain('Calza (resina)');
+    expect(text(root)).not.toContain('Limpieza');
+  });
+
+  it('asks before deactivating a procedure and lets the admin cancel', async () => {
+    harness.procedures.set([
+      { id: 7, name: 'Limpieza', durationMinutes: 30, active: true, dentistIds: [1] },
+    ]);
+    fixture = TestBed.createComponent(AdminProceduresPage);
+    fixture.detectChanges();
+    await settle();
+    const root = fixture.nativeElement as HTMLElement;
+
+    const deactivate = Array.from(root.querySelectorAll('button')).find(
+      button => text(button) === 'Desactivar',
+    ) as HTMLButtonElement;
+    deactivate.click();
+    fixture.detectChanges();
+
+    const dialog = root.querySelector('dialog[open]') as HTMLDialogElement;
+    expect(dialog).not.toBeNull();
+    expect(text(dialog)).toContain('¿Desactivar Limpieza?');
+
+    const cancel = Array.from(dialog.querySelectorAll('button')).find(
+      button => text(button) === 'Cancelar',
+    ) as HTMLButtonElement;
+    cancel.click();
+    await settle();
+    fixture.detectChanges();
+    expect(root.querySelector('dialog[open]')).toBeNull();
+    expect(harness.calls.setActive).toEqual([]);
+
+    deactivate.click();
+    fixture.detectChanges();
+    const confirm = Array.from(root.querySelectorAll('dialog[open] button')).find(
+      button => text(button) === 'Sí, desactivar',
+    ) as HTMLButtonElement;
+    confirm.click();
+    await settle();
+    fixture.detectChanges();
+    expect(harness.calls.setActive).toEqual([{ id: 7, active: false }]);
   });
 });

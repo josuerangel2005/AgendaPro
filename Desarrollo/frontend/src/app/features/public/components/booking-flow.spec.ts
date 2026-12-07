@@ -69,7 +69,10 @@ describe('BookingFlow', () => {
   }
 
   async function pickSlot(): Promise<void> {
-    await click('[aria-label="Procedimiento"] button', 'Limpieza');
+    const procedure = el.querySelector<HTMLSelectElement>('#sp-proc-select') as HTMLSelectElement;
+    procedure.value = store.procedures()[0].id;
+    procedure.dispatchEvent(new Event('change'));
+    await refresh();
     await click('[aria-label="Odontólogo"] button', 'Dra. Laura Villamizar');
     await click('[aria-label="Día"] button', '15');
     await click('[aria-label="Horarios de la mañana"] button', '10:00 AM');
