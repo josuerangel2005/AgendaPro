@@ -27,7 +27,7 @@ function clinicClosedOn(...closedDays: number[]): ClinicConfig {
 }
 
 /** A 15-minute procedure, the shortest slot: its block is the smallest touch target. */
-const SHORT_PROCEDURE: Procedure = { id: 'test-short', name: 'Revisión', durationMinutes: 15 };
+const SHORT_PROCEDURE: Procedure = { id: 'test-short', name: 'Revisión', durationMinutes: 15, priceCop: 20000 };
 
 function withShortProcedure<T>(run: () => T): T {
   (PROCEDURES as unknown as Procedure[]).push(SHORT_PROCEDURE);

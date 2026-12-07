@@ -97,6 +97,36 @@ describe('AdminStaffPage', () => {
     expect(element.querySelector('[data-testid="staff-specialty"]')).not.toBeNull();
   });
 
+  it('CP-RF13-08: saves an odontólogo without a specialty', async () => {
+    api.members = [VERIFIED];
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.componentInstance.openCreate();
+    fixture.componentInstance.name.set('Dra. Sin Especialidad');
+    fixture.componentInstance.email.set('sin.especialidad@villadent.test');
+    fixture.componentInstance.password.set('clave-segura');
+    fixture.componentInstance.setRoles(['ODONTOLOGO']);
+    fixture.componentInstance.specialty.set('');
+    fixture.detectChanges();
+
+    await fixture.componentInstance.submit();
+
+    expect(api.createPayload).toMatchObject({ roles: ['ODONTOLOGO'], specialty: '' });
+  });
+
+  it('CP-RF13-15: clears the specialty of an existing odontólogo', async () => {
+    api.members = [VERIFIED];
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.componentInstance.startEdit(VERIFIED);
+    fixture.componentInstance.specialty.set('');
+    fixture.detectChanges();
+
+    await fixture.componentInstance.submit();
+
+    expect(api.updatePayload).toMatchObject({ specialty: '' });
+  });
+
   it('S22: keeps the email on one line and cuts the rest with an ellipsis', async () => {
     api.members = [VERIFIED];
     const fixture = TestBed.createComponent(AdminStaffPage);
@@ -112,7 +142,7 @@ describe('AdminStaffPage', () => {
     expect(email.getAttribute('title')).toBe(VERIFIED.email);
   });
 
-  it('S23: puts Editar and Desactivar side by side and the resend below them', async () => {
+  it('S23: puts Editar and Eliminar side by side and the resend below them', async () => {
     api.members = [PENDING];
     const fixture = TestBed.createComponent(AdminStaffPage);
     await fixture.componentInstance.load();
@@ -122,7 +152,7 @@ describe('AdminStaffPage', () => {
     const actions = el.querySelector('article > div:last-child') as HTMLElement;
     expect(Array.from(actions.querySelectorAll('button')).map((button) => text(button))).toEqual([
       'Editar',
-      'Desactivar',
+      'Eliminar',
       'Reenviar verificación',
     ]);
 
@@ -148,7 +178,7 @@ describe('AdminStaffPage', () => {
     expect(text(cards)).toContain('Odontólogo');
     expect(Array.from(cards.querySelectorAll('button')).map((button) => text(button))).toEqual([
       'Editar',
-      'Desactivar',
+      'Eliminar',
     ]);
   });
 
@@ -469,7 +499,7 @@ describe('AdminStaffPage', () => {
     // The footer carries the two actions, as text buttons.
     expect(Array.from(cards.querySelectorAll('button')).map((button) => text(button))).toEqual([
       'Editar',
-      'Desactivar',
+      'Eliminar',
     ]);
   });
 
@@ -517,7 +547,7 @@ describe('AdminStaffPage', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     const deactivate = Array.from(element.querySelectorAll('button')).find(
-      button => text(button) === 'Desactivar',
+      button => text(button) === 'Eliminar',
     ) as HTMLButtonElement;
     deactivate.click();
     await settle();
@@ -549,7 +579,7 @@ describe('AdminStaffPage', () => {
 
     const buttons = Array.from(element.querySelectorAll('button')).map((button) => text(button));
     expect(buttons).toContain('Editar');
-    expect(buttons).not.toContain('Desactivar');
+    expect(buttons).not.toContain('Eliminar');
   });
 
   it('grays the deactivate action for the signed-in account', async () => {
@@ -561,7 +591,7 @@ describe('AdminStaffPage', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     const buttons = Array.from(element.querySelectorAll('button')).filter(
-      (button) => text(button) === 'Desactivar',
+      (button) => text(button) === 'Eliminar',
     );
     expect(buttons.length).toBeGreaterThan(0);
     for (const button of buttons) {
@@ -579,7 +609,7 @@ describe('AdminStaffPage', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     const buttons = Array.from(element.querySelectorAll('button')).filter(
-      (button) => text(button) === 'Desactivar',
+      (button) => text(button) === 'Eliminar',
     );
     expect(buttons.length).toBeGreaterThan(0);
     for (const button of buttons) {
@@ -599,13 +629,13 @@ describe('AdminStaffPage', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     const buttons = Array.from(element.querySelectorAll('button')).filter(
-      (button) => text(button) === 'Desactivar',
+      (button) => text(button) === 'Eliminar',
     );
     expect(buttons.length).toBeGreaterThan(0);
     for (const button of buttons) expect(button.disabled).toBe(false);
   });
 
-  it('asks before deactivating and lets the admin cancel', async () => {
+  it('asks before eliminating and lets the admin cancel', async () => {
     api.members = [VERIFIED];
     const fixture = TestBed.createComponent(AdminStaffPage);
     await fixture.componentInstance.load();
@@ -613,7 +643,7 @@ describe('AdminStaffPage', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     const deactivate = Array.from(element.querySelectorAll('button')).find(
-      button => text(button) === 'Desactivar',
+      button => text(button) === 'Eliminar',
     ) as HTMLButtonElement;
     deactivate.click();
     await settle();
@@ -621,7 +651,7 @@ describe('AdminStaffPage', () => {
 
     const dialog = element.querySelector('dialog[open]') as HTMLDialogElement;
     expect(dialog).not.toBeNull();
-    expect(text(dialog)).toContain('¿Desactivar a Andrés Peña?');
+    expect(text(dialog)).toContain('¿Eliminar a Andrés Peña?');
 
     const cancel = Array.from(dialog.querySelectorAll('button')).find(
       button => text(button) === 'Cancelar',
@@ -636,13 +666,13 @@ describe('AdminStaffPage', () => {
     await settle();
     fixture.detectChanges();
     const confirm = Array.from(element.querySelectorAll('dialog[open] button')).find(
-      button => text(button) === 'Sí, desactivar',
+      button => text(button) === 'Sí, eliminar',
     ) as HTMLButtonElement;
     confirm.click();
     await settle();
     fixture.detectChanges();
 
     expect(api.setActive).toHaveBeenCalledWith(VERIFIED.id, false);
-    expect(text(element)).toContain('Se desactivó la cuenta sin borrar su historial.');
+    expect(text(element)).toContain('Se eliminó la cuenta (desactivada) sin borrar su historial.');
   });
 });

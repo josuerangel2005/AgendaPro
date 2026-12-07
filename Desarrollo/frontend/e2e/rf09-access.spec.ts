@@ -23,7 +23,7 @@ test('CP-RF09-01: shows only the functions allowed by the permissions', async ({
 
   // Reception can create staff but not deactivate it.
   await page.goto('/panel/personal');
-  await expect(page.getByRole('button', { name: /Desactivar a / })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Eliminar a / })).toHaveCount(0);
 
   await page.evaluate(() => localStorage.clear());
   await page.goto('/ingreso');
@@ -34,7 +34,7 @@ test('CP-RF09-01: shows only the functions allowed by the permissions', async ({
   });
   await expect(adminNav.getByRole('link', { name: 'Reportes', exact: true })).toBeVisible();
   await page.goto('/panel/personal');
-  await expect(page.getByRole('button', { name: /Desactivar a / }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /Eliminar a / }).first()).toBeVisible();
 
   await page.evaluate(() => localStorage.clear());
   await page.goto('/ingreso');

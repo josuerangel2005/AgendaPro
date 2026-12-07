@@ -82,6 +82,7 @@ const NO_CAPABLE_DENTIST_HINT = 'Ningún odontólogo activo realiza este procedi
           <span class="text-sm font-medium">{{ p.name }}</span>
           <span class="flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
             <svg lucideClock class="size-4" aria-hidden="true"></svg> {{ p.durationMinutes }} min
+            <span aria-hidden="true">·</span> {{ formatCop(p.priceCop) }}
           </span>
         </div>
       } @else {
@@ -332,13 +333,17 @@ export class SlotPicker implements OnInit {
   protected readonly optionActive = OPTION_ACTIVE;
   protected readonly emptyHint = EMPTY_HINT;
   protected readonly formatTime = formatTime;
+  protected readonly formatCop = formatCop;
   private readonly store = inject(AppStore);
   private readonly clinicConfig = inject(ClinicConfigService);
   protected readonly dentistOptions = computed<SelectOption[]>(() =>
     this.capableDentists().map((d) => ({ value: d.id, label: `${d.name} · ${d.specialty}` })),
   );
   protected readonly procedureOptions = computed<SelectOption[]>(() =>
-    this.procedures().map((p) => ({ value: p.id, label: `${p.name} · ${p.durationMinutes} min` })),
+    this.procedures().map((p) => ({
+      value: p.id,
+      label: `${p.name} · ${p.durationMinutes} min · ${formatCop(p.priceCop)}`,
+    })),
   );
   protected readonly loadingSlots = signal(false);
   protected readonly slotsError = signal(false);
@@ -563,4 +568,15 @@ export class SlotPicker implements OnInit {
     buttons[index].focus();
     buttons[index].click();
   }
+}
+
+const COP_FORMAT = new Intl.NumberFormat('es-CO', {
+  style: 'currency',
+  currency: 'COP',
+  maximumFractionDigits: 0,
+});
+
+/** Formats the procedure price in Colombian pesos without decimals. */
+export function formatCop(value: number): string {
+  return COP_FORMAT.format(value);
 }
