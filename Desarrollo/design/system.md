@@ -32,7 +32,7 @@ chulito del logo. Las clínicas conservan el suyo.
 |---|---|---|
 | `--brand-from` | `#3646bd` | Inicio del degradado de los botones primarios |
 | `--brand-to` | `#9b50dc` | Fin del degradado; el texto blanco mide al menos 4.59:1 en todo el degradado |
-| `--brand` | `#5b45d0` claro · `#a99bf7` oscuro | Texto e íconos de acento: 6.55:1 y 7.44:1 sobre el fondo |
+| `--brand` | `#5b45d0` claro · `#a99bf7` oscuro | Texto e íconos de acento: `#5b45d0` mide 6.55:1 sobre blanco; `#a99bf7` mide 7.44:1 sobre `#171717` y 5.23:1 sobre el punto más claro del fondo (`#333336`), ambos ≥ AA |
 
 La landing usa su propia superficie (`.brand-surface` en `styles.css`), siempre oscura y sin
 botón de tema: fondo casi negro (`#0b0b0c`) con una luz gris carbón al centro (`#333336`), fija
