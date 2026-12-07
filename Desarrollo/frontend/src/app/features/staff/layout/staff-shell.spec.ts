@@ -8,7 +8,7 @@ import { Session } from '../../../core/models';
 import { AppStore } from '../../../core/services/app-store.service';
 import { CLOCK, SESSION_STORAGE } from '../../../core/services/tokens';
 import { clickButton, text } from '../../../shared/testing/dom';
-import { ASSISTANT_SESSION, DENTIST_SESSION, memoryStorage, SESSION_KEY } from '../../../shared/testing/session';
+import { ASSISTANT_SESSION, BOTH_SESSION, DENTIST_SESSION, memoryStorage, SESSION_KEY } from '../../../shared/testing/session';
 
 import './staff-shell';
 import '../pages/agenda-page';
@@ -95,16 +95,45 @@ describe('StaffShell', () => {
     expect(icons).toEqual(sectionIcons(el, 'Secciones del panel'));
   });
 
-  it('lays the mobile sections in a symmetric two-column grid', async () => {
+  it('lays the mobile sections in one row of equal tabs, the icon over its label', async () => {
     const el = await open(ASSISTANT_SESSION, '/panel/agenda');
     const nav = el.querySelector('nav[aria-label="Secciones del panel (móvil)"]') as HTMLElement;
-    // Two equal columns on a phone (a lone odd section spans both); one equal row from md.
-    expect(nav.className).toContain('grid-cols-2');
-    expect(nav.className).toContain('md:grid-flow-col');
+    expect(nav.className).toContain('flex');
     for (const link of Array.from(nav.querySelectorAll('a'))) {
+      expect(link.className).toContain('flex-1');
+      expect(link.className).toContain('flex-col');
       expect(link.className).toContain('min-w-0');
-      expect(link.className).not.toContain('grow');
+      // The mark sits above the label instead of beside it, so the row stays narrow.
+      const [icon, label] = Array.from(link.children) as HTMLElement[];
+      expect(icon.tagName.toLowerCase()).toBe('svg');
+      expect(text(label)).toBe(text(link));
     }
+  });
+
+  it('carries the current mobile section in the brand ink over an underline', async () => {
+    const el = await open(ASSISTANT_SESSION, '/panel/agenda');
+    const nav = el.querySelector('nav[aria-label="Secciones del panel (móvil)"]') as HTMLElement;
+
+    // RouterLinkActive settles on a navigation event, so walk to another section the
+    // way a thumb would and read the bar then.
+    (Array.from(nav.querySelectorAll('a')).find((a) => text(a) === 'Reportes') as HTMLElement).click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    const active = nav.querySelector('a[aria-current="page"]') as HTMLElement;
+    expect(text(active)).toBe('Reportes');
+    expect(active.className).toContain('text-primary');
+    const bar = active.querySelector('span[aria-hidden="true"]') as HTMLElement;
+    expect(bar.className).toContain('bg-primary');
+    expect(bar.className).toContain('bottom-0');
+    // The phone bar never paints a fill behind the current label.
+    expect(active.className).not.toContain('bg-primary');
+
+    const quiet = Array.from(nav.querySelectorAll('a')).find(
+      (link) => text(link) === 'Agenda',
+    ) as HTMLElement;
+    expect(quiet.className).not.toContain('text-primary');
+    expect(quiet.querySelector('span[aria-hidden="true"]')).toBeNull();
   });
 
   it('shows the assistant sections and her account in the header', async () => {
@@ -200,21 +229,15 @@ describe('StaffShell', () => {
     expect(el.querySelector('main#contenido')).not.toBeNull();
   });
 
-  // CP-RNF01-02: measured in Chromium 360×640 the five-section mobile bar was 471px wide
+  // CP-RNF01-02: measured in Chromium 360×640 the old inline mobile bar was 471px wide
   // (474px in Firefox) and pushed the whole page sideways. jsdom has no layout, so this
-  // pins the structural contract that keeps it inside the viewport: two equal columns
-  // below md (a lone odd section spans both) and one equal-width row from md, with no
-  // label truncated.
+  // pins the structural contract that keeps it inside the viewport: one equal-width row,
+  // the icon stacked over a 13px label that fills its cell.
   it('CP-RNF01-02: el menú móvil reparte las cuatro secciones sin desbordar a 360 px', async () => {
     const el = await open(ASSISTANT_SESSION, '/panel/agenda');
     const nav = el.querySelector('nav[aria-label="Secciones del panel (móvil)"]') as HTMLElement;
     expect(nav).not.toBeNull();
-    expect(nav.className).toContain('grid');
-    expect(nav.className).toContain('grid-cols-2');
-    expect(nav.className).toContain('md:grid-flow-col');
-    expect(nav.className).toContain('md:auto-cols-fr');
-    // The odd last section spans both columns instead of sitting alone in half a row.
-    expect(nav.className).toContain('last-child:nth-child(odd)');
+    expect(nav.className).toContain('flex');
 
     const links = Array.from(nav.querySelectorAll('a')) as HTMLAnchorElement[];
     expect(links.map((a) => text(a))).toEqual([
@@ -225,12 +248,39 @@ describe('StaffShell', () => {
     ]);
     for (const link of links) {
       // Every item fills its cell instead of sizing the row from its label.
+      expect(link.className).toContain('flex-1');
       expect(link.className).toContain('min-w-0');
-      expect(link.className).not.toContain('grow');
-      // The fix may never shrink a touch target of the entries the bar keeps.
-      expect(link.className).not.toContain('truncate');
-      expect(link.className).toContain('min-h-12');
+      expect(link.className).toContain('min-h-16');
+      // Tab labels are the one place the 13px floor gives way: four equal cells at
+      // 360px leave 82px, and «Procedimientos» needs 98px at 13px.
+      const label = link.querySelector('span') as HTMLElement;
+      expect(label.className).toContain('text-[0.6875rem]');
+      expect(label.className).toContain('tracking-tight');
+      expect(label.className).toContain('w-full');
     }
+  });
+
+  it('wraps the phone bar in pairs when a fifth section does not fit', async () => {
+    // Owner who also attends patients and reads the reports: five working sections.
+    const fiveSections: Session = {
+      ...BOTH_SESSION,
+      permissions: [...BOTH_SESSION.permissions, 'reportes:ver'],
+    };
+    const el = await open(fiveSections, '/panel/agenda');
+    const nav = el.querySelector('nav[aria-label="Secciones del panel (móvil)"]') as HTMLElement;
+
+    // Five labels never fit one 360px row, so the bar falls back to two paired rows
+    // instead of cutting «Procedimientos» with an ellipsis.
+    expect(nav.className).toContain('grid');
+    expect(nav.className).toContain('grid-cols-2');
+    expect(nav.className).toContain('last-child:nth-child(odd)');
+    expect(Array.from(nav.querySelectorAll('a')).map((a) => text(a))).toEqual([
+      'Agenda',
+      'Mi agenda',
+      'Reportes',
+      'Procedimientos',
+      'Personal',
+    ]);
   });
 
   it('keeps the header shrinkable on narrow phones: the brand yields, the controls never do', async () => {
@@ -259,5 +309,102 @@ describe('StaffShell', () => {
     expect(TestBed.inject(AppStore).session()).toBeNull();
     expect(storage.data.has(SESSION_KEY)).toBe(false);
     expect(TestBed.inject(Router).url).toBe('/ingreso');
+  });
+
+  // The list of a phone wants the 71px of the bar back while it is being read; the
+  // switcher returns as soon as the thumb pulls up, so it is never out of reach.
+  describe('phone bar and scroll', () => {
+    function setViewport(width: number): void {
+      Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
+    }
+
+    function scrollTo(y: number): void {
+      Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
+      window.dispatchEvent(new Event('scroll'));
+      harness.detectChanges();
+    }
+
+    const nav = (el: HTMLElement) =>
+      el.querySelector('nav[aria-label="Secciones del panel (móvil)"]') as HTMLElement;
+
+    afterEach(() => {
+      setViewport(1024);
+      Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+    });
+
+    it('tucks the phone bar away on the way down and brings it back on the way up', async () => {
+      setViewport(390);
+      const el = await open(ASSISTANT_SESSION, '/panel/agenda');
+      const bar = nav(el);
+      expect(bar.className).toContain('max-h-20');
+
+      scrollTo(400);
+      expect(bar.className).toContain('max-h-0');
+      expect(bar.getAttribute('inert')).toBe('');
+      // The bar keeps its own height, so the collapse is animated instead of jumping.
+      expect(bar.className).toContain('transition-[max-height]');
+
+      scrollTo(600);
+      expect(bar.className).toContain('max-h-0');
+
+      scrollTo(500);
+      expect(bar.className).toContain('max-h-20');
+      expect(bar.getAttribute('inert')).toBeNull();
+
+      // A shaky finger is not a scroll.
+      scrollTo(504);
+      expect(bar.className).toContain('max-h-20');
+
+      scrollTo(900);
+      expect(bar.className).toContain('max-h-0');
+      // Near the top the bar is always there.
+      scrollTo(8);
+      expect(bar.className).toContain('max-h-20');
+    });
+
+    it('never moves the header bar of a wide window', async () => {
+      setViewport(1440);
+      const el = await open(ASSISTANT_SESSION, '/panel/agenda');
+      const bar = nav(el);
+
+      scrollTo(400);
+      expect(bar.className).toContain('max-h-20');
+      expect(bar.getAttribute('inert')).toBeNull();
+    });
+
+    // Collapsing the bar shortens the document, and a browser sitting near the bottom
+    // pulls `scrollY` back: read as a scroll, that pull would reopen the bar forever.
+    it('ignores the scroll its own collapse causes', async () => {
+      let resized: (() => void) | null = null;
+      class FakeResizeObserver {
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe(): void {}
+        disconnect(): void {}
+      }
+      const original = (window as unknown as { ResizeObserver?: unknown }).ResizeObserver;
+      (window as unknown as { ResizeObserver: unknown }).ResizeObserver = FakeResizeObserver;
+      try {
+        setViewport(390);
+        const el = await open(ASSISTANT_SESSION, '/panel/agenda');
+        const bar = nav(el);
+
+        scrollTo(400);
+        expect(bar.className).toContain('max-h-0');
+
+        // The bar is collapsing: the pull the browser adds is not a thumb.
+        (resized as unknown as () => void)();
+        scrollTo(260);
+        expect(bar.className).toContain('max-h-0');
+
+        // Once the bar has settled, the next scroll is read again.
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        scrollTo(80);
+        expect(bar.className).toContain('max-h-20');
+      } finally {
+        (window as unknown as { ResizeObserver?: unknown }).ResizeObserver = original;
+      }
+    });
   });
 });
