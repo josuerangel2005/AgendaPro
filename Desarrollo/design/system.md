@@ -23,6 +23,25 @@ tinta, así que una página de producto no necesita color propio para sentirse p
 Regla del proyecto: este paleta no lleva el color de ninguna clínica. El color de marca de un
 inquilino se inyecta en tiempo de ejecución (`--clinic-primary`) y **no** aplica aquí.
 
+### Marca de AgendaPro
+
+Solo las superficies del producto (la landing) usan el color propio de AgendaPro, tomado del
+chulito del logo. Las clínicas conservan el suyo.
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--brand-from` | `#3646bd` | Inicio del degradado de los botones primarios |
+| `--brand-to` | `#9b50dc` | Fin del degradado; el texto blanco mide al menos 4.59:1 en todo el degradado |
+| `--brand` | `#5b45d0` claro · `#a99bf7` oscuro | Texto e íconos de acento: `#5b45d0` mide 6.55:1 sobre blanco; `#a99bf7` mide 7.44:1 sobre `#171717` y 5.23:1 sobre el punto más claro del fondo (`#333336`), ambos ≥ AA |
+
+La landing usa su propia superficie (`.brand-surface` en `styles.css`), siempre oscura y sin
+botón de tema: fondo casi negro (`#0b0b0c`) con una luz gris carbón al centro (`#333336`), fija
+a la ventana; tarjetas y bordes en grises neutros. No toca el tema del resto de la app. El logo nuevo es la pieza de la marca tal cual, recortada de su fondo, en
+`public/brand/agendapro-mark.png` (256 px, fondo transparente): la A doblada como una cinta, cara frontal `#f3f3f5` y cara
+interior `#a3abb6`–`#c8c9d1`, y el chulito de `#2239ac` en la base a `#ba68f2` en la punta. El
+encabezado lo muestra junto al nombre y los puntos de la portada lo muestrean píxel a píxel, con
+su color. El resto de la app conserva la marca neutra anterior.
+
 ## Tipografía
 
 | Token | Valor | Uso |

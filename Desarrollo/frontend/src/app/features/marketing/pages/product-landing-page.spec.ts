@@ -10,7 +10,6 @@ import { ProductLandingPage } from './product-landing-page';
  */
 describe('product landing page', () => {
   beforeEach(() => {
-    localStorage.clear();
     document.documentElement.classList.remove('dark');
   });
 
@@ -24,8 +23,13 @@ describe('product landing page', () => {
 
   it('opens with the product promise and its three figures', () => {
     const el = render();
-    expect(el.querySelector('h1')?.textContent).toContain(
-      'La agenda de tu clínica deja de depender de una libreta y un teléfono ocupado',
+    expect(el.querySelector('h1')?.textContent?.trim()).toBe(
+      'La gestión de tu negocio, más fácil, organizada y eficiente.',
+    );
+    expect(el.querySelector('#inicio h1 + p')?.textContent?.trim()).toBe(
+      'Administra tus citas, organiza tus horarios y facilita las reservas de tus clientes desde ' +
+        'un solo lugar. Optimiza tu tiempo, simplifica tus tareas y mantén tu negocio siempre ' +
+        'organizado.',
     );
     expect(text(el)).toContain('2 min');
     expect(text(el)).toContain('24/7');
@@ -106,17 +110,108 @@ describe('product landing page', () => {
     }
   });
 
+  it('shows one screenshot at a time, large, and switches with its buttons', () => {
+    const el = render();
+    const visible = () =>
+      Array.from(el.querySelectorAll<HTMLElement>('#funciones [data-screenshot]')).filter(
+        (panel) => !panel.hidden,
+      );
+    const buttons = Array.from(
+      el.querySelectorAll<HTMLButtonElement>('#funciones [data-screenshot-choice]'),
+    );
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual([
+      'Sitio de reservas',
+      'Elegir horario',
+      'Agenda del equipo',
+    ]);
+    expect(visible()).toHaveLength(1);
+    expect(visible()[0].querySelector('img')?.getAttribute('src')).toBe(
+      '/marketing/booking-site.webp',
+    );
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
+
+    buttons[2].click();
+    TestBed.tick();
+
+    expect(visible()).toHaveLength(1);
+    expect(visible()[0].querySelector('img')?.getAttribute('src')).toBe(
+      '/marketing/staff-agenda.webp',
+    );
+    expect(buttons[2].getAttribute('aria-pressed')).toBe('true');
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('opens the shown screenshot at full size', () => {
+    const el = render();
+    el.querySelectorAll<HTMLButtonElement>('#funciones [data-screenshot-choice]')[1].click();
+    TestBed.tick();
+    const open = el.querySelector<HTMLButtonElement>('#funciones [data-screenshot-zoom]');
+    expect(open?.textContent).toContain('Ver en grande');
+
+    open?.click();
+    TestBed.tick();
+
+    const dialog = el.querySelector('dialog');
+    expect(dialog?.hasAttribute('open')).toBe(true);
+    expect(dialog?.querySelector('img')?.getAttribute('src')).toBe(
+      '/marketing/appointment-slots.webp',
+    );
+    expect(dialog?.querySelector('button')?.getAttribute('aria-label')).toBe('Cerrar imagen');
+  });
+
   it('CP-RF14-38: links to Planes from the main navigation', () => {
     expect(render().querySelector('nav a[href="#planes"]')?.textContent?.trim()).toBe('Planes');
   });
 
-  it('shows the product mark next to the name in the header', () => {
+  it('keeps an empty place for one dot figure per block, the logo first', () => {
+    const el = render();
+    const slots = Array.from(el.querySelectorAll<HTMLElement>('[data-dot-slot]'));
+    expect(slots.map((slot) => slot.dataset['dotFigure'])).toEqual([
+      'logo',
+      'calendar',
+      'check',
+      'panel',
+      'growth',
+      'plans',
+      'chat',
+    ]);
+    for (const slot of slots) {
+      expect(slot.getAttribute('aria-hidden')).toBe('true');
+      expect(slot.textContent?.trim()).toBe('');
+    }
+    expect(el.querySelector('#inicio [data-dot-figure="logo"]')).not.toBeNull();
+  });
+
+  it('paints the demonstration buttons with the brand gradient of the logo', () => {
+    const demos = Array.from(
+      render().querySelectorAll<HTMLAnchorElement>('a[href^="mailto:"]'),
+    ).filter((a) => a.textContent?.includes('Pedir una demostración'));
+    expect(demos.length).toBeGreaterThanOrEqual(3);
+    for (const demo of demos) {
+      expect(demo.className).toContain('from-brand-from');
+      expect(demo.className).toContain('to-brand-to');
+    }
+  });
+
+  it('is always dark, on its own surface, and offers no theme switch', () => {
+    const el = render();
+    const host = el as HTMLElement;
+    expect(host.classList).toContain('brand-surface');
+    expect(el.querySelector('header button')).toBeNull();
+    expect(el.querySelector('app-theme-toggle')).toBeNull();
+    // The page paints its own dark ground: it never touches the theme of the rest of the app.
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+  });
+
+  it('shows the new product mark, the A with the check, next to the name in the header', () => {
     const el = render();
     const header = el.querySelector('header');
 
-    expect(header?.querySelector('img[src="brand/agendapro-logo.svg"]')?.getAttribute('alt')).toBe(
-      '',
-    );
+    // One tile for both themes: the mark exactly as the brand drew it, on its own ground.
+    const marks = header?.querySelectorAll('img') ?? [];
+    expect(marks).toHaveLength(1);
+    expect(marks[0].getAttribute('src')).toBe('brand/agendapro-mark.png');
+    expect(marks[0].getAttribute('alt')).toBe('');
     const badge = Array.from(header?.querySelectorAll('span') ?? []).find(
       (span) => span.textContent?.trim() === 'AP',
     );

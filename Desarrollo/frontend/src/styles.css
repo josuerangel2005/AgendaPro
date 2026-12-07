@@ -32,9 +32,9 @@
   font-weight: 100 900;
   font-display: swap;
   src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
-    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
-    U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
@@ -43,9 +43,10 @@
   font-weight: 100 900;
   font-display: swap;
   src: url('/fonts/inter-latin-ext-wght-normal.woff2') format('woff2');
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
-    U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
-    U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
 }
 
 @theme inline {
@@ -103,6 +104,9 @@
   --color-warning-foreground: var(--warning-foreground);
   --color-whatsapp: var(--whatsapp);
   --color-whatsapp-foreground: var(--whatsapp-foreground);
+  --color-brand-from: var(--brand-from);
+  --color-brand-to: var(--brand-to);
+  --color-brand: var(--brand);
   /*
    * Agenda reference palette (the user's latest reference, `agenda-theme` below and the
    * status map in `core/data/status-styles.ts`): the clinic teal for the section's own
@@ -251,6 +255,15 @@
   --whatsapp: oklch(0.65 0.17 150);
   /* White on the WhatsApp green measured 3.01:1; this dark green measures 5.23:1. */
   --whatsapp-foreground: oklch(0.25 0.05 150);
+  /*
+   * AgendaPro's own brand, from the check of its logo (#3646bd → #9b50dc). Only the
+   * product surfaces use it; a clinic keeps its own colour. White on either end of the
+   * gradient measures at least 4.59:1. `--brand` is the ink for text and icons: 6.55:1
+   * on the ground, 5.95:1 on the card.
+   */
+  --brand-from: #3646bd;
+  --brand-to: #9b50dc;
+  --brand: #5b45d0;
   /* Decorative separators between surfaces: not required to identify a control, so 3:1 does not apply. Ink at 12% over the ground. */
   --border: oklch(0.9158 0 0);
   /*
@@ -400,6 +413,36 @@
     --t-card: 20px;
     --t-h3: 28px;
   }
+}
+
+/*
+ * AgendaPro's own surface (the product landing only; clinics keep theirs). Always dark, like
+ * the brand pieces: near black at the edges with a charcoal light in the middle, fixed to the
+ * window so it stays behind whatever is on screen. Cards and lines are neutral greys; the
+ * colour is left to the logo's check (buttons, accents, dots). It sets its own tokens, so it
+ * does not depend on the app's theme. Muted text: at least 5.4:1 on the lightest point.
+ */
+.brand-surface {
+  color-scheme: dark;
+  --background: #121214;
+  --foreground: #f4f4f6;
+  --card: #1a1a1d;
+  --card-foreground: #f4f4f6;
+  --muted: #121214;
+  --muted-foreground: #a9a9b2;
+  --secondary: #232327;
+  --secondary-foreground: #f4f4f6;
+  --border: #2c2c31;
+  --input: #2c2c31;
+  --ring: #a99bf7;
+  --brand: #a99bf7;
+  background-image: radial-gradient(
+    ellipse 75% 65% at 50% 45%,
+    #333336 0%,
+    #1e1e21 45%,
+    #0b0b0c 100%
+  );
+  background-attachment: fixed;
 }
 
 @layer base {
