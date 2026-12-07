@@ -275,6 +275,13 @@ export class DotField {
     let lit = new Float32Array(0);
     let hue = new Int32Array(0);
     let seeded = false;
+    // The scroll position of the previous frame, to tell a real jump (an anchor link, a hash
+    // restore) from ordinary scrolling.
+    let lastScrollY = window.scrollY;
+    // After a jump the destination figure is held whole until the reader scrolls again,
+    // instead of freezing the mid-blend the jump happened to land on.
+    let heldFrom = -1;
+    let heldY = 0;
     let slots: HTMLElement[] = [];
     let ink = '#171717';
     let frame = 0;
@@ -463,7 +470,28 @@ export class DotField {
 
     /** The two slots to blend and how far: a figure holds, then flies near the middle. */
     const progress = (): { from: number; to: number; t: number } => {
+      if (heldFrom >= 0 && heldFrom < slots.length) {
+        return { from: heldFrom, to: heldFrom, t: 0 };
+      }
       const anchor = height * 0.5;
+      // The footer carries the closing logo. At the end of the page its slot can never
+      // cross the centre anchor, so its own entry into the viewport drives the last flight.
+      const last = slots.length - 1;
+      if (last > 0) {
+        const rect = slots[last].getBoundingClientRect();
+        const bottomTop =
+          rect.top + window.scrollY - (document.documentElement.scrollHeight - height);
+        const span = height - bottomTop;
+        if (span > 0 && rect.bottom > 0 && rect.top < height) {
+          const raw = Math.min(1, Math.max(0, (height - rect.top) / span));
+          const t = raw * raw * (3 - 2 * raw);
+          if (still) {
+            const held = t < 0.5 ? last - 1 : last;
+            return { from: held, to: held, t: 0 };
+          }
+          return { from: last - 1, to: last, t };
+        }
+      }
       let from = 0;
       let to = 0;
       let t = 0;
@@ -528,9 +556,50 @@ export class DotField {
       if (frame % 30 === 0) readColors();
       if (frame % 60 === 0) findSlots();
       frame++;
+      // An in-page link lands the reader on another section in a single frame. Snapping the
+      // dots there keeps the old figure from dragging a scrambled blob across the new text;
+      // ordinary scrolling (a wheel, a drag) moves too little per frame to qualify.
+      const jumped = Math.abs(window.scrollY - lastScrollY) > height * 0.6;
+      lastScrollY = window.scrollY;
       if (!slots.length) {
         g.clearRect(0, 0, width, height);
         return;
+      }
+      if (jumped) {
+        // The section that landed at the top of the viewport owns the figure. Holding it
+        // whole keeps the jump from freezing whatever mid-blend it happened to hit.
+        const landingLine = 140;
+        let best = -1;
+        let bestTop = -Infinity;
+        for (let k = 0; k < slots.length; k++) {
+          const section = slots[k].closest('section');
+          const top = section
+            ? section.getBoundingClientRect().top
+            : slots[k].getBoundingClientRect().top;
+          if (top <= landingLine && top > bestTop) {
+            bestTop = top;
+            best = k;
+          }
+        }
+        if (best < 0) {
+          let bestDistance = Infinity;
+          for (let k = 0; k < slots.length; k++) {
+            const rect = slots[k].getBoundingClientRect();
+            const distance = Math.abs(rect.top + rect.height / 2 - height * 0.5);
+            if (distance < bestDistance) {
+              bestDistance = distance;
+              best = k;
+            }
+          }
+        }
+        // The end of the page closes on the footer logo, which has no section of its own.
+        if (window.scrollY + height >= document.documentElement.scrollHeight - 2) {
+          best = slots.length - 1;
+        }
+        heldFrom = best;
+        heldY = window.scrollY;
+      } else if (heldFrom >= 0 && Math.abs(window.scrollY - heldY) > 2) {
+        heldFrom = -1;
       }
       time = frame / 60;
       const hasPointer = pointerX > -1e3;
@@ -572,9 +641,11 @@ export class DotField {
           0,
           Math.min(LAYERS.length - 1, Math.floor(((z + 1) / 2) * LAYERS.length)),
         );
-        if (!seeded || still) {
+        if (!seeded || still || jumped) {
           px[i] = tx;
           py[i] = ty;
+          vx[i] = 0;
+          vy[i] = 0;
           continue;
         }
         let ax = (tx - px[i]) * 0.08;

@@ -286,4 +286,26 @@ describe('design token contract (WCAG 2.x measured)', () => {
       });
     }
   });
+
+  describe('product light surface contrast', () => {
+    const surface = block(".brand-surface[data-theme='light']");
+    const pairs: readonly Pair[] = [
+      { label: 'foreground on background', fg: solid('foreground'), bg: solid('background'), min: TEXT },
+      { label: 'card-foreground on card', fg: solid('card-foreground'), bg: solid('card'), min: TEXT },
+      { label: 'muted-foreground on background', fg: solid('muted-foreground'), bg: solid('background'), min: TEXT },
+      { label: 'muted-foreground on card', fg: solid('muted-foreground'), bg: solid('card'), min: TEXT },
+      { label: 'secondary-foreground on secondary', fg: solid('secondary-foreground'), bg: solid('secondary'), min: TEXT },
+      // Byline and the underlined wordmark: the brand violet as text on the ground.
+      { label: 'brand on background', fg: solid('brand'), bg: solid('background'), min: TEXT },
+      // Closing card: default text over the brand's 10% tint.
+      { label: 'foreground on brand/10', fg: solid('foreground'), bg: overTint('brand', 0.1, 'background'), min: TEXT },
+      { label: 'input border on background', fg: solid('input'), bg: solid('background'), min: NON_TEXT },
+      { label: 'focus ring on background', fg: solid('ring'), bg: solid('background'), min: NON_TEXT },
+    ];
+    for (const pair of pairs) {
+      it(`${pair.label} >= ${pair.min}:1`, () => {
+        expect(contrast(pair.fg(surface), pair.bg(surface))).toBeGreaterThanOrEqual(pair.min);
+      });
+    }
+  });
 });

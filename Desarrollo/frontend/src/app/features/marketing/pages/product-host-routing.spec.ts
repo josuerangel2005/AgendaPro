@@ -52,7 +52,7 @@ describe('product host routing', () => {
     boot();
     const el = await open('/');
     expect(TestBed.inject(Router).url).toBe('/');
-    expect(text(el)).toContain('La gestión de tu negocio, más fácil');
+    expect(text(el)).toContain('Gestiona tu clínica sin llamadas ni cruces');
     expect(text(el)).not.toContain('Agenda tu cita en 2 minutos');
   });
 

@@ -30,10 +30,13 @@ import { ClinicConfigService } from './core/clinic/clinic-config.service';
 export class App {
   private readonly document = inject(DOCUMENT);
   private readonly meta = inject(Meta);
-  private readonly clinic = inject(ClinicConfigService).clinic;
+  private readonly clinicConfig = inject(ClinicConfigService);
+  private readonly clinic = this.clinicConfig.clinic;
+  private readonly status = this.clinicConfig.status;
 
   constructor() {
     effect(() => {
+      const status = this.status();
       const clinic = this.clinic();
       // A colour the clinic did not send, or one that misses AA against white, removes
       // the property again: the palette of `styles.css` paints the primary then.
@@ -54,7 +57,14 @@ export class App {
         name: 'description',
         content: clinic?.branding.siteDescription ?? NEUTRAL_DESCRIPTION,
       });
-      this.applyFavicon(clinic?.branding.faviconUrl ?? null);
+      if (status === 'product') {
+        // The product's own site reuses the mark of its header as the tab icon. A clinic
+        // host never reaches `product`, so its own favicon or the neutral one stays put.
+        this.applyFavicon(PRODUCT_FAVICON);
+        this.setFaviconLinks('link[rel="apple-touch-icon"]', PRODUCT_FAVICON);
+      } else {
+        this.applyFavicon(clinic?.branding.faviconUrl ?? null);
+      }
     });
   }
 
@@ -65,15 +75,19 @@ export class App {
    */
   private applyFavicon(url: string | null): void {
     if (!url) return;
-    const type = faviconType(url);
-    this.document.head
-      .querySelectorAll<HTMLLinkElement>('link[rel="icon"]')
-      .forEach((link) => {
-        link.href = url;
-        link.type = type;
-      });
+    this.setFaviconLinks('link[rel="icon"]', url, faviconType(url));
+  }
+
+  private setFaviconLinks(selector: string, url: string, type?: string): void {
+    this.document.head.querySelectorAll<HTMLLinkElement>(selector).forEach((link) => {
+      link.href = url;
+      if (type) link.type = type;
+    });
   }
 }
+
+/** Mark of the product landing header, reused as its tab icon. */
+const PRODUCT_FAVICON = 'brand/agendapro-mark.png';
 
 /** Content type of the tab icon from its URL, so the browser does not have to sniff it. */
 function faviconType(url: string): string {

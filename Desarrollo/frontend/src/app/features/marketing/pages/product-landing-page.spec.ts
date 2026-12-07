@@ -11,6 +11,7 @@ import { ProductLandingPage } from './product-landing-page';
 describe('product landing page', () => {
   beforeEach(() => {
     document.documentElement.classList.remove('dark');
+    localStorage.clear();
   });
 
   function render(): HTMLElement {
@@ -24,7 +25,7 @@ describe('product landing page', () => {
   it('opens with the product promise and its three figures', () => {
     const el = render();
     expect(el.querySelector('h1')?.textContent?.trim()).toBe(
-      'La gestión de tu negocio, más fácil, organizada y eficiente.',
+      'Gestiona tu clínica sin llamadas ni cruces.',
     );
     expect(el.querySelector('#inicio h1 + p')?.textContent?.trim()).toBe(
       'Administra tus citas, organiza tus horarios y facilita las reservas de tus clientes desde ' +
@@ -60,9 +61,36 @@ describe('product landing page', () => {
     ]);
   });
 
+  it('sets a small brand icon beside each figure, not a card of icons', () => {
+    const el = render();
+    expect(el.querySelectorAll('#inicio [data-stat-icon]')).toHaveLength(3);
+    expect(el.querySelectorAll('#que-es [data-step-icon]')).toHaveLength(3);
+    expect(el.querySelectorAll('#funciones [data-feature-icon]')).toHaveLength(5);
+    const icons = Array.from(
+      el.querySelectorAll('[data-stat-icon], [data-step-icon], [data-feature-icon]'),
+    );
+    expect(icons.length).toBe(11);
+    for (const icon of icons) {
+      expect(icon.getAttribute('aria-hidden')).toBe('true');
+      expect(icon.getAttribute('class')).toContain('text-brand');
+    }
+  });
+
+  it('tints the fit comparison without turning it into a row of cards', () => {
+    const el = render();
+    const yes = el.querySelector<HTMLElement>('[data-fit-panel="yes"]');
+    const no = el.querySelector<HTMLElement>('[data-fit-panel="no"]');
+    expect(yes?.className).toContain('bg-brand/10');
+    expect(no?.className).toContain('bg-card');
+    expect(yes?.querySelector('h3')?.className).toContain('text-brand');
+    expect(yes?.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(3);
+  });
+
   it('navigates to its own sections and offers the demonstration', () => {
     const el = render();
-    const hrefs = Array.from(el.querySelectorAll('nav a')).map((a) => a.getAttribute('href'));
+    const hrefs = Array.from(el.querySelectorAll('header nav a')).map((a) =>
+      a.getAttribute('href'),
+    );
     expect(hrefs).toEqual(['#que-es', '#para-quien', '#funciones', '#impacto', '#planes']);
     const demo = el.querySelector('a[href^="mailto:hola@agendapro.co"]');
     expect(demo?.textContent).toContain('Pedir una demostración');
@@ -96,6 +124,19 @@ describe('product landing page', () => {
     expect(text(el)).not.toMatch(/\$|\bCOP\b|\/mes/i);
   });
 
+  it('marks the middle plan with the brand field and inverts its action, with no badge', () => {
+    const plans = Array.from(render().querySelectorAll<HTMLElement>('#planes ul > li'));
+    expect(plans[1].className).toContain('bg-brand');
+    expect(plans[1].className).toContain('text-background');
+    expect(plans[0].className).not.toContain('bg-brand');
+    expect(plans[2].className).not.toContain('bg-brand');
+    expect(plans[1].textContent).toContain('Para la mayoría de las clínicas');
+    const featuredLink = plans[1].querySelector('a');
+    expect(featuredLink?.className).toContain('bg-background');
+    expect(featuredLink?.className).not.toContain('bg-secondary');
+    expect(plans[0].querySelector('a')?.className).toContain('bg-secondary');
+  });
+
   it('CP-RF14-38: shows product screenshots with descriptive, tenant-neutral alt text', () => {
     const screenshots = Array.from(
       render().querySelectorAll<HTMLImageElement>('img[src^="/marketing/"]'),
@@ -110,45 +151,26 @@ describe('product landing page', () => {
     }
   });
 
-  it('shows one screenshot at a time, large, and switches with its buttons', () => {
+  it('shows the four product screenshots at once, without tabs', () => {
     const el = render();
-    const visible = () =>
-      Array.from(el.querySelectorAll<HTMLElement>('#funciones [data-screenshot]')).filter(
-        (panel) => !panel.hidden,
-      );
-    const buttons = Array.from(
-      el.querySelectorAll<HTMLButtonElement>('#funciones [data-screenshot-choice]'),
-    );
-    expect(buttons.map((b) => b.textContent?.trim())).toEqual([
-      'Sitio de reservas',
-      'Elegir horario',
-      'Agenda del equipo',
-    ]);
-    expect(visible()).toHaveLength(1);
-    expect(visible()[0].querySelector('img')?.getAttribute('src')).toBe(
+    const figures = Array.from(el.querySelectorAll<HTMLElement>('#funciones [data-screenshot]'));
+    expect(figures).toHaveLength(4);
+    for (const figure of figures) expect(figure.hidden).toBe(false);
+    expect(el.querySelectorAll('#funciones [data-screenshot-choice]')).toHaveLength(0);
+    expect(figures.map((figure) => figure.querySelector('img')?.getAttribute('src'))).toEqual([
       '/marketing/booking-site.webp',
-    );
-    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
-
-    buttons[2].click();
-    TestBed.tick();
-
-    expect(visible()).toHaveLength(1);
-    expect(visible()[0].querySelector('img')?.getAttribute('src')).toBe(
+      '/marketing/appointment-slots.webp',
       '/marketing/staff-agenda.webp',
-    );
-    expect(buttons[2].getAttribute('aria-pressed')).toBe('true');
-    expect(buttons[0].getAttribute('aria-pressed')).toBe('false');
+      '/marketing/booking-detail.webp',
+    ]);
   });
 
-  it('opens the shown screenshot at full size', () => {
+  it('opens the chosen screenshot at full size', () => {
     const el = render();
-    el.querySelectorAll<HTMLButtonElement>('#funciones [data-screenshot-choice]')[1].click();
-    TestBed.tick();
-    const open = el.querySelector<HTMLButtonElement>('#funciones [data-screenshot-zoom]');
-    expect(open?.textContent).toContain('Ver en grande');
+    const opens = el.querySelectorAll<HTMLButtonElement>('#funciones [data-screenshot-open]');
+    expect(opens).toHaveLength(4);
 
-    open?.click();
+    opens[1].click();
     TestBed.tick();
 
     const dialog = el.querySelector('dialog');
@@ -163,7 +185,7 @@ describe('product landing page', () => {
     expect(render().querySelector('nav a[href="#planes"]')?.textContent?.trim()).toBe('Planes');
   });
 
-  it('keeps an empty place for one dot figure per block, the logo first', () => {
+  it('keeps an empty place for one dot figure per block, the logo first and last', () => {
     const el = render();
     const slots = Array.from(el.querySelectorAll<HTMLElement>('[data-dot-slot]'));
     expect(slots.map((slot) => slot.dataset['dotFigure'])).toEqual([
@@ -174,33 +196,71 @@ describe('product landing page', () => {
       'growth',
       'plans',
       'chat',
+      'logo',
     ]);
     for (const slot of slots) {
       expect(slot.getAttribute('aria-hidden')).toBe('true');
       expect(slot.textContent?.trim()).toBe('');
     }
     expect(el.querySelector('#inicio [data-dot-figure="logo"]')).not.toBeNull();
+    expect(el.querySelector('footer [data-dot-figure="logo"]')).not.toBeNull();
   });
 
-  it('paints the demonstration buttons with the brand gradient of the logo', () => {
+  it('paints the product actions with one flat brand colour, not a gradient', () => {
     const demos = Array.from(
       render().querySelectorAll<HTMLAnchorElement>('a[href^="mailto:"]'),
     ).filter((a) => a.textContent?.includes('Pedir una demostración'));
     expect(demos.length).toBeGreaterThanOrEqual(3);
     for (const demo of demos) {
-      expect(demo.className).toContain('from-brand-from');
-      expect(demo.className).toContain('to-brand-to');
+      expect(demo.className).toContain('bg-brand-to');
+      expect(demo.className).not.toContain('bg-brand-from');
     }
   });
 
-  it('is always dark, on its own surface, and offers no theme switch', () => {
+  it('drops the taste-banned ornaments: no eyebrows, gradients or 13px labels', () => {
+    const el = render();
+    const classNames = Array.from(el.querySelectorAll('*'))
+      .map((node) => node.getAttribute('class') ?? '')
+      .join(' ');
+    expect(classNames).not.toMatch(/\buppercase\b/);
+    expect(classNames).not.toMatch(/\bbg-linear-/);
+    expect(classNames).not.toMatch(/\bfrom-brand-from\b/);
+    expect(classNames).not.toMatch(/\btext-xs\b/);
+  });
+
+  it('keeps every headline short enough to fit in two lines', () => {
+    const el = render();
+    for (const heading of Array.from(el.querySelectorAll('h1, h2'))) {
+      expect((heading.textContent ?? '').trim().length).toBeLessThanOrEqual(44);
+    }
+  });
+
+  it('starts on the light surface and switches to dark from the header, remembering it', () => {
     const el = render();
     const host = el as HTMLElement;
     expect(host.classList).toContain('brand-surface');
-    expect(el.querySelector('header button')).toBeNull();
-    expect(el.querySelector('app-theme-toggle')).toBeNull();
-    // The page paints its own dark ground: it never touches the theme of the rest of the app.
+    expect(host.getAttribute('data-theme')).toBe('light');
+    // The page paints its own surface: it never toggles the class of the rest of the app.
     expect(document.documentElement.classList.contains('dark')).toBe(false);
+
+    const toggle = el.querySelector<HTMLButtonElement>('header [data-theme-toggle]');
+    expect(toggle).not.toBeNull();
+    expect(toggle?.getAttribute('aria-label')).toBe('Activar tema oscuro');
+    expect(toggle?.getAttribute('aria-pressed')).toBe('false');
+
+    toggle?.click();
+    TestBed.tick();
+
+    expect(host.getAttribute('data-theme')).toBe('dark');
+    expect(toggle?.getAttribute('aria-label')).toBe('Activar tema claro');
+    expect(toggle?.getAttribute('aria-pressed')).toBe('true');
+    expect(localStorage.getItem('agendapro.product.theme')).toBe('dark');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+  });
+
+  it('reopens on the theme the reader chose last time', () => {
+    localStorage.setItem('agendapro.product.theme', 'dark');
+    expect(render().getAttribute('data-theme')).toBe('dark');
   });
 
   it('shows the new product mark, the A with the check, next to the name in the header', () => {
@@ -228,6 +288,30 @@ describe('product landing page', () => {
     expect(el.querySelectorAll('header')).toHaveLength(1);
     expect(el.querySelectorAll('main')).toHaveLength(1);
     expect(el.querySelectorAll('footer')).toHaveLength(1);
-    expect(el.querySelector('nav')?.getAttribute('aria-label')).toBe('Navegación principal');
+    expect(el.querySelector('header nav')?.getAttribute('aria-label')).toBe(
+      'Navegación principal',
+    );
+  });
+
+  it('closes with the brand, contact and social links', () => {
+    const footer = render().querySelector('footer');
+    expect(footer).not.toBeNull();
+    expect(footer?.querySelector('a[href="mailto:hola@agendapro.co"]')).not.toBeNull();
+
+    const social = Array.from(
+      footer?.querySelectorAll<HTMLAnchorElement>('a[target="_blank"]') ?? [],
+    );
+    expect(social.map((link) => link.getAttribute('aria-label'))).toEqual([
+      'AgendaPro en Instagram',
+      'AgendaPro en Facebook',
+      'AgendaPro en LinkedIn',
+    ]);
+    for (const link of social) {
+      expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+      expect(link.getAttribute('href')).toMatch(/^https:\/\//);
+    }
+
+    expect(footer?.querySelector('[data-dot-slot]')?.getAttribute('data-dot-figure')).toBe('logo');
+    expect(footer?.textContent).toContain('Datos de ejemplo ficticios');
   });
 });

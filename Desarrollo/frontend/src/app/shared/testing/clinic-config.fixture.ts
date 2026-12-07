@@ -53,9 +53,12 @@ export const VILLADENT: ClinicConfig = {
 };
 
 /** Signal-backed `ClinicConfigService` double: the loaded clinic, already `ready`. */
-export function createFakeClinicConfig(config: ClinicConfig | null = VILLADENT) {
+export function createFakeClinicConfig(
+  config: ClinicConfig | null = VILLADENT,
+  status: ClinicStatus = config ? 'ready' : 'loading',
+) {
   const clinicState = signal<ClinicConfig | null>(config);
-  const statusState = signal<ClinicStatus>(config ? 'ready' : 'loading');
+  const statusState = signal<ClinicStatus>(status);
   return {
     clinic: clinicState.asReadonly(),
     status: statusState.asReadonly(),
@@ -66,9 +69,15 @@ export function createFakeClinicConfig(config: ClinicConfig | null = VILLADENT) 
 
 export type FakeClinicConfig = ReturnType<typeof createFakeClinicConfig>;
 
-export function provideFakeClinicConfig(config: ClinicConfig | null = VILLADENT): {
+export function provideFakeClinicConfig(
+  config: ClinicConfig | null = VILLADENT,
+  status?: ClinicStatus,
+): {
   provide: typeof ClinicConfigService;
   useValue: ClinicConfigService;
 } {
-  return { provide: ClinicConfigService, useValue: createFakeClinicConfig(config) as unknown as ClinicConfigService };
+  return {
+    provide: ClinicConfigService,
+    useValue: createFakeClinicConfig(config, status) as unknown as ClinicConfigService,
+  };
 }

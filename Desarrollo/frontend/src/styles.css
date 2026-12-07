@@ -49,6 +49,59 @@
     U+A720-A7FF;
 }
 
+/*
+ * The product landing's own pair, self-hosted like Inter: Bricolage Grotesque sets the
+ * headlines (visible stroke contrast and slightly irregular curves, so it does not read as
+ * a neutral grotesque) and Hanken Grotesk sets the text and controls. The clinic app keeps
+ * Inter; these two are scoped to `.brand-surface` below. Licences: OFL-bricolage-grotesque.txt
+ * and OFL-hanken-grotesk.txt in the same folder.
+ */
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/bricolage-grotesque-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/bricolage-grotesque-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Hanken Grotesk';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/hanken-grotesk-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Hanken Grotesk';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/hanken-grotesk-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
 @theme inline {
   --font-sans: 'Inter', system-ui, sans-serif;
   /*
@@ -417,13 +470,13 @@
 
 /*
  * AgendaPro's own surface (the product landing only; clinics keep theirs). Always dark, like
- * the brand pieces: near black at the edges with a charcoal light in the middle, fixed to the
- * window so it stays behind whatever is on screen. Cards and lines are neutral greys; the
- * colour is left to the logo's check (buttons, accents, dots). It sets its own tokens, so it
- * does not depend on the app's theme. Muted text: at least 5.4:1 on the lightest point.
+ * the brand pieces: one flat near-black ground, so the logo's dots and their motion carry the
+ * light. Cards and lines are neutral greys. It sets its own tokens, so it does not depend on
+ * the app's theme. Muted text: at least 5.4:1 on the lightest point.
  */
 .brand-surface {
   color-scheme: dark;
+  font-family: 'Hanken Grotesk', system-ui, sans-serif;
   --background: #121214;
   --foreground: #f4f4f6;
   --card: #1a1a1d;
@@ -436,13 +489,56 @@
   --input: #2c2c31;
   --ring: #a99bf7;
   --brand: #a99bf7;
-  background-image: radial-gradient(
-    ellipse 75% 65% at 50% 45%,
-    #333336 0%,
-    #1e1e21 45%,
-    #0b0b0c 100%
-  );
-  background-attachment: fixed;
+}
+
+/*
+ * Light version of the product surface, chosen by the page's own switch (`data-theme`).
+ * The values mirror the app's light palette, with the brand's own violet for the wordmark
+ * and the focus ring: `#5b45d0` measures 6.55:1 on the white ground. The dot field reads
+ * the canvas colour, so it turns its ink dark without any change to the animation.
+ */
+.brand-surface[data-theme='light'] {
+  color-scheme: light;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.2046 0 0);
+  --card: oklch(0.9672 0 0);
+  --card-foreground: oklch(0.2046 0 0);
+  --muted: oklch(1 0 0);
+  --muted-foreground: oklch(0.45 0 0);
+  --secondary: oklch(0.94 0 0);
+  --secondary-foreground: oklch(0.2046 0 0);
+  --border: oklch(0.9 0 0);
+  --input: oklch(0.6334 0 0);
+  --ring: oklch(0.4995 0.2035 283.42);
+  --brand: oklch(0.4995 0.2035 283.42);
+}
+
+/*
+ * The brand mark is drawn light for the dark ground; on the white surface its body fades
+ * into the page. Darken it only here so the A keeps its shape, and keep the violet check
+ * saturated. The dot field is a canvas of its own and stays untouched.
+ */
+.brand-surface[data-theme='light'] .brand-mark {
+  filter: brightness(0.75) saturate(1.15);
+}
+
+/*
+ * Bricolage is the landing's display voice: it has visible stroke contrast and slightly
+ * irregular curves, so the headings stop reading as a neutral grotesque. It sets only the
+ * h1/h2 and the wordmark; everything else is Hanken Grotesk from the surface rule above.
+ */
+.brand-surface h1,
+.brand-surface h2 {
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  font-optical-sizing: auto;
+}
+
+.brand-surface .brand-wordmark {
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.03em;
 }
 
 @layer base {
