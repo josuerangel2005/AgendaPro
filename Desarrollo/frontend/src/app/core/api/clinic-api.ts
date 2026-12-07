@@ -54,6 +54,7 @@ export interface AdminProcedureDto {
   id: number;
   name: string;
   durationMinutes: number;
+  priceCop: number;
   active: boolean;
   dentistIds: number[];
 }
@@ -61,7 +62,14 @@ export interface AdminProcedureDto {
 export interface CreateProcedurePayload {
   name: string;
   durationMinutes: number;
+  priceCop: number;
   dentistIds: number[];
+}
+
+export interface UpdateProcedurePayload {
+  name: string;
+  durationMinutes: number;
+  priceCop: number;
 }
 
 export interface ReportQuery {
@@ -268,6 +276,12 @@ export class ClinicApi {
   async createProcedure(payload: CreateProcedurePayload): Promise<AdminProcedureDto> {
     return this.request(
       this.http.post<AdminProcedureDto>('/api/v1/procedures', payload, { headers: this.auth() }),
+    );
+  }
+
+  async updateProcedure(id: number, payload: UpdateProcedurePayload): Promise<AdminProcedureDto> {
+    return this.request(
+      this.http.put<AdminProcedureDto>(`/api/v1/procedures/${id}`, payload, { headers: this.auth() }),
     );
   }
 

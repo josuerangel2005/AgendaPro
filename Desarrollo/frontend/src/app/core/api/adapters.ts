@@ -113,6 +113,7 @@ export function mapProcedure(dto: ProcedureDto): Procedure {
     id: String(dto.id),
     name: dto.name,
     durationMinutes: dto.durationMinutes,
+    priceCop: dto.priceCop,
     dentistIds: (dto.dentistIds ?? []).map(String),
   };
 }

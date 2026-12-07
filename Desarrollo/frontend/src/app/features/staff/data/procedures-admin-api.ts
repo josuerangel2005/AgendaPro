@@ -1,7 +1,12 @@
 import { Injectable, inject, signal } from '@angular/core';
 
 import { toApiError } from '../../../core/api/api-error';
-import { AdminProcedureDto, ClinicApi, CreateProcedurePayload } from '../../../core/api/clinic-api';
+import {
+  AdminProcedureDto,
+  ClinicApi,
+  CreateProcedurePayload,
+  UpdateProcedurePayload,
+} from '../../../core/api/clinic-api';
 
 /**
  * Admin view of the procedures catalog: list, creation, dentist assignment and
@@ -37,6 +42,14 @@ export class ProceduresAdminApi {
     return this.mutate(async () => {
       const created = await this.api.createProcedure(payload);
       this.proceduresState.set(sort([...this.proceduresState(), created]));
+      return true;
+    });
+  }
+
+  async update(id: number, payload: UpdateProcedurePayload): Promise<boolean> {
+    return this.mutate(async () => {
+      const updated = await this.api.updateProcedure(id, payload);
+      this.replace(updated);
       return true;
     });
   }

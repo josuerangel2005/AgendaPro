@@ -26,13 +26,31 @@ import { ProceduresAdminApi } from '../data/procedures-admin-api';
 
 const NAME_REQUIRED = 'El nombre del procedimiento es obligatorio.';
 const DURATION_REQUIRED = 'Escribe la duración en minutos.';
+const PRICE_REQUIRED = 'Escribe el precio del procedimiento.';
+const PRICE_INVALID = 'El precio debe ser un número entero mayor o igual a 0.';
 const DENTIST_REQUIRED = 'Seleccione al menos un odontólogo.';
+
+const COP_FORMAT = new Intl.NumberFormat('es-CO', {
+  style: 'currency',
+  currency: 'COP',
+  maximumFractionDigits: 0,
+});
+
+/** Formats the price in Colombian pesos without decimals. */
+export function formatCop(value: number): string {
+  return COP_FORMAT.format(value);
+}
 
 /**
  * The duration is a whole number of minutes: every character that is not a digit is
  * dropped as it is typed or pasted, so the field never holds text (CP-RF12-02).
  */
 export function sanitizeMinutesInput(value: string): string {
+  return value.replace(/\D/g, '');
+}
+
+/** Same rule as the duration: the price field only ever holds digits (whole COP). */
+export function sanitizePriceInput(value: string): string {
   return value.replace(/\D/g, '');
 }
 
@@ -180,6 +198,8 @@ export function sanitizeMinutesInput(value: string): string {
                     <p class="flex items-center gap-2 text-sm text-muted-foreground">
                       <svg lucideClock class="size-4 shrink-0" aria-hidden="true"></svg>
                       <span>{{ procedure.durationMinutes }} min</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{{ formatCop(procedure.priceCop) }}</span>
                       <span
                         class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold"
                         [class]="
@@ -224,11 +244,22 @@ export function sanitizeMinutesInput(value: string): string {
                     variant="link"
                     size="md"
                     class="flex-1 px-3 text-sm whitespace-nowrap sm:text-base lg:flex-none"
-                    (click)="startEditing(procedure)"
-                    [attr.aria-label]="'Editar odontólogos de ' + procedure.name"
+                    (click)="openDetails(procedure)"
+                    [attr.aria-label]="'Editar ' + procedure.name"
                   >
                     <svg lucidePencil aria-hidden="true"></svg>
                     Editar
+                  </button>
+                  <button
+                    type="button"
+                    appBigButton
+                    variant="link"
+                    size="md"
+                    class="flex-1 px-3 text-sm whitespace-nowrap sm:text-base lg:flex-none"
+                    (click)="startEditing(procedure)"
+                    [attr.aria-label]="'Editar odontólogos de ' + procedure.name"
+                  >
+                    Odontólogos
                   </button>
                   @if (procedure.active) {
                     <button
@@ -241,7 +272,7 @@ export function sanitizeMinutesInput(value: string): string {
                       (click)="askSetActive(procedure, false)"
                     >
                       <svg lucideLock aria-hidden="true"></svg>
-                      Desactivar
+                      Eliminar
                     </button>
                   } @else {
                     <button
@@ -332,6 +363,19 @@ export function sanitizeMinutesInput(value: string): string {
             [error]="durationError() ?? undefined"
             (valueChange)="setDuration($event)"
           />
+          <app-text-field
+            fieldId="procedimiento-precio"
+            label="Precio (COP)"
+            inputClass="h-11 sm:h-10"
+            inputMode="numeric"
+            placeholder="ej: 120000"
+            [required]="true"
+            hint="Precio en pesos colombianos, sin decimales."
+            [sanitize]="sanitizePrice"
+            [value]="price()"
+            [error]="priceError() ?? undefined"
+            (valueChange)="setPrice($event)"
+          />
           <div class="flex flex-col gap-2">
             <app-dentist-multi-select
               fieldId="procedimiento-odontologos"
@@ -361,6 +405,60 @@ export function sanitizeMinutesInput(value: string): string {
     </app-modal>
 
     <app-modal
+      [open]="detailsOpen()"
+      (closed)="closeDetails()"
+      title="Editar procedimiento"
+      description="Actualiza el nombre, la duración y el precio del procedimiento."
+      layout="side"
+      widthClass="max-w-[29.16rem]"
+    >
+      <form class="flex flex-col gap-4" (submit)="saveDetails($event)" novalidate>
+        <app-text-field
+          fieldId="procedimiento-editar-nombre"
+          label="Nombre"
+          inputClass="h-11 sm:h-10"
+          [required]="true"
+          [value]="editName()"
+          [error]="editNameError() ?? undefined"
+          (valueChange)="setEditName($event)"
+        />
+        <app-text-field
+          fieldId="procedimiento-editar-duracion"
+          label="Duración (en minutos)"
+          inputClass="h-11 sm:h-10"
+          inputMode="numeric"
+          [required]="true"
+          hint="Escribe los minutos que dura el procedimiento, de 5 a 480."
+          [sanitize]="sanitizeMinutes"
+          [value]="editDuration()"
+          [error]="editDurationError() ?? undefined"
+          (valueChange)="setEditDuration($event)"
+        />
+        <app-text-field
+          fieldId="procedimiento-editar-precio"
+          label="Precio (COP)"
+          inputClass="h-11 sm:h-10"
+          inputMode="numeric"
+          [required]="true"
+          hint="Precio en pesos colombianos, sin decimales."
+          [sanitize]="sanitizePrice"
+          [value]="editPrice()"
+          [error]="editPriceError() ?? undefined"
+          (valueChange)="setEditPrice($event)"
+        />
+        @if (detailsError()) {
+          <p appAlertMessage>{{ detailsError() }}</p>
+        }
+        <div class="flex flex-wrap justify-end gap-2">
+          <button type="submit" appBigButton size="md" [disabled]="saving()">Guardar cambios</button>
+          <button type="button" appBigButton variant="secondary" size="md" (click)="closeDetails()">
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </app-modal>
+
+    <app-modal
       [open]="pendingToggle() !== null"
       (closed)="cancelToggle()"
       [title]="pendingToggleTitle()"
@@ -370,7 +468,7 @@ export function sanitizeMinutesInput(value: string): string {
       @if (pendingToggle()) {
         <div class="flex flex-col gap-4">
           <p class="text-sm leading-relaxed text-muted-foreground text-pretty">
-            Podrás activarlo de nuevo cuando quieras.
+            Se desactivará y dejará de aparecer en el catálogo público. Conservarás su historial.
           </p>
           <div class="flex flex-wrap gap-2">
             <button
@@ -381,7 +479,7 @@ export function sanitizeMinutesInput(value: string): string {
               [disabled]="saving()"
               (click)="confirmToggle()"
             >
-              Sí, desactivar
+              Sí, eliminar
             </button>
             <button type="button" appBigButton variant="secondary" size="md" (click)="cancelToggle()">
               Cancelar
@@ -405,12 +503,16 @@ export class AdminProceduresPage implements OnInit {
   protected readonly minDuration = PROCEDURE_MIN_MINUTES;
   protected readonly maxDuration = PROCEDURE_MAX_MINUTES;
   protected readonly sanitizeMinutes = sanitizeMinutesInput;
+  protected readonly sanitizePrice = sanitizePriceInput;
+  protected readonly formatCop = formatCop;
 
   protected readonly name = signal('');
   protected readonly duration = signal('');
+  protected readonly price = signal('');
   protected readonly selectedDentistIds = signal<readonly string[]>([]);
   protected readonly nameError = signal<string | null>(null);
   protected readonly durationError = signal<string | null>(null);
+  protected readonly priceError = signal<string | null>(null);
   protected readonly dentistError = signal<string | null>(null);
   protected readonly formError = signal<string | null>(null);
   readonly formOpen = signal(false);
@@ -418,6 +520,16 @@ export class AdminProceduresPage implements OnInit {
   protected readonly editingId = signal<number | null>(null);
   protected readonly editingDentistIds = signal<readonly string[]>([]);
   protected readonly editError = signal<string | null>(null);
+
+  protected readonly detailsOpen = signal(false);
+  protected readonly detailsId = signal<number | null>(null);
+  protected readonly editName = signal('');
+  protected readonly editDuration = signal('');
+  protected readonly editPrice = signal('');
+  protected readonly editNameError = signal<string | null>(null);
+  protected readonly editDurationError = signal<string | null>(null);
+  protected readonly editPriceError = signal<string | null>(null);
+  protected readonly detailsError = signal<string | null>(null);
 
   protected readonly notice = signal<string | null>(null);
   protected readonly pendingToggle = signal<AdminProcedureDto | null>(null);
@@ -437,7 +549,7 @@ export class AdminProceduresPage implements OnInit {
   /** Question the confirmation modal asks before deactivating a procedure. */
   protected readonly pendingToggleTitle = computed(() => {
     const procedure = this.pendingToggle();
-    return procedure ? `¿Desactivar ${procedure.name}?` : '';
+    return procedure ? `¿Eliminar ${procedure.name}?` : '';
   });
 
   ngOnInit(): void {
@@ -469,6 +581,12 @@ export class AdminProceduresPage implements OnInit {
     this.formError.set(null);
   }
 
+  protected setPrice(value: string): void {
+    this.price.set(value);
+    this.priceError.set(null);
+    this.formError.set(null);
+  }
+
   protected setSelectedDentists(ids: readonly string[]): void {
     this.selectedDentistIds.set(ids);
     this.dentistError.set(null);
@@ -478,9 +596,11 @@ export class AdminProceduresPage implements OnInit {
   private resetCreateForm(): void {
     this.name.set('');
     this.duration.set('');
+    this.price.set('');
     this.selectedDentistIds.set([]);
     this.nameError.set(null);
     this.durationError.set(null);
+    this.priceError.set(null);
     this.dentistError.set(null);
     this.formError.set(null);
   }
@@ -503,17 +623,22 @@ export class AdminProceduresPage implements OnInit {
     const durationText = this.duration().trim();
     const durationMinutes = Number(durationText);
     const durationError = this.durationErrorMessage(durationText, durationMinutes);
+    const priceText = this.price().trim();
+    const priceCop = Number(priceText);
+    const priceError = this.priceErrorMessage(priceText, priceCop);
     const dentistIds = this.selectedDentistIds();
 
     this.nameError.set(name.length === 0 ? NAME_REQUIRED : null);
     this.durationError.set(durationError);
+    this.priceError.set(priceError);
     this.dentistError.set(dentistIds.length === 0 ? DENTIST_REQUIRED : null);
-    if (!name || durationError || dentistIds.length === 0) return;
+    if (!name || durationError || priceError || dentistIds.length === 0) return;
 
     void this.api
       .create({
         name,
         durationMinutes,
+        priceCop,
         dentistIds: dentistIds.map(Number),
       })
       .then((saved) => {
@@ -538,12 +663,82 @@ export class AdminProceduresPage implements OnInit {
     return null;
   }
 
+  private priceErrorMessage(text: string, priceCop: number): string | null {
+    if (text.length === 0) return PRICE_REQUIRED;
+    if (!Number.isInteger(priceCop) || priceCop < 0) return PRICE_INVALID;
+    return null;
+  }
+
   /** Dentists of a procedure, resolved against the clinic catalog (initials included). */
   protected procedureDentists(procedure: AdminProcedureDto): Dentist[] {
     const byId = new Map(this.dentists().map((dentist) => [String(dentist.id), dentist]));
     return procedure.dentistIds
       .map((id) => byId.get(String(id)))
       .filter((dentist): dentist is Dentist => Boolean(dentist));
+  }
+
+  protected openDetails(procedure: AdminProcedureDto): void {
+    this.detailsId.set(procedure.id);
+    this.editName.set(procedure.name);
+    this.editDuration.set(String(procedure.durationMinutes));
+    this.editPrice.set(String(procedure.priceCop));
+    this.editNameError.set(null);
+    this.editDurationError.set(null);
+    this.editPriceError.set(null);
+    this.detailsError.set(null);
+    this.notice.set(null);
+    this.detailsOpen.set(true);
+  }
+
+  protected closeDetails(): void {
+    this.detailsOpen.set(false);
+    this.detailsId.set(null);
+    this.detailsError.set(null);
+  }
+
+  protected setEditName(value: string): void {
+    this.editName.set(value);
+    this.editNameError.set(null);
+    this.detailsError.set(null);
+  }
+
+  protected setEditDuration(value: string): void {
+    this.editDuration.set(value);
+    this.editDurationError.set(null);
+    this.detailsError.set(null);
+  }
+
+  protected setEditPrice(value: string): void {
+    this.editPrice.set(value);
+    this.editPriceError.set(null);
+    this.detailsError.set(null);
+  }
+
+  protected saveDetails(event: Event): void {
+    event.preventDefault();
+    const id = this.detailsId();
+    if (id === null) return;
+    const name = this.editName().trim();
+    const durationText = this.editDuration().trim();
+    const durationMinutes = Number(durationText);
+    const durationError = this.durationErrorMessage(durationText, durationMinutes);
+    const priceText = this.editPrice().trim();
+    const priceCop = Number(priceText);
+    const priceError = this.priceErrorMessage(priceText, priceCop);
+
+    this.editNameError.set(name.length === 0 ? NAME_REQUIRED : null);
+    this.editDurationError.set(durationError);
+    this.editPriceError.set(priceError);
+    if (!name || durationError || priceError) return;
+
+    void this.api.update(id, { name, durationMinutes, priceCop }).then((saved) => {
+      if (!saved) {
+        this.detailsError.set(this.api.error());
+        return;
+      }
+      this.closeDetails();
+      this.notice.set('Procedimiento actualizado.');
+    });
   }
 
   protected startEditing(procedure: AdminProcedureDto): void {
@@ -604,7 +799,9 @@ export class AdminProceduresPage implements OnInit {
   protected setActive(procedure: AdminProcedureDto, active: boolean): void {
     this.notice.set(null);
     void this.api.setActive(procedure.id, active).then((saved) => {
-      if (saved) this.notice.set(active ? 'Procedimiento activado.' : 'Procedimiento desactivado.');
+      if (saved) {
+        this.notice.set(active ? 'Procedimiento activado.' : 'Procedimiento eliminado (desactivado).');
+      }
     });
   }
 }

@@ -109,8 +109,8 @@ public final class TenantTestSupport {
     public static long createProcedure(
             JdbcTemplate db, long clinicId, String name, int durationMinutes) {
         return db.queryForObject("""
-                INSERT INTO procedimientos (nombre, duracion_min, id_clinica)
-                VALUES (?, ?, ?)
+                INSERT INTO procedimientos (nombre, duracion_min, precio_cop, id_clinica)
+                VALUES (?, ?, 0, ?)
                 RETURNING id_procedimiento
                 """, Long.class, name, durationMinutes, clinicId);
     }

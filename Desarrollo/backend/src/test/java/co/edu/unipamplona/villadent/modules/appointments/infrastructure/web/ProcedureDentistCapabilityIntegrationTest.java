@@ -98,7 +98,7 @@ class ProcedureDentistCapabilityIntegrationTest {
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"name":"Limpieza %s","durationMinutes":30,"dentistIds":[%d]}
+                                {"name":"Limpieza %s","durationMinutes":30,"priceCop":30000,"dentistIds":[%d]}
                                 """.formatted(UUID.randomUUID(), dentist.id())))
                 .andExpect(status().isCreated())
                 .andReturn();

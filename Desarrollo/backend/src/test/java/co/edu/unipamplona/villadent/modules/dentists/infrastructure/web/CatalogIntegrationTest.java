@@ -133,7 +133,7 @@ class CatalogIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + auxiliarToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"name":"%s","durationMinutes":30,"dentistIds":[%d]}
+                                {"name":"%s","durationMinutes":30,"priceCop":30000,"dentistIds":[%d]}
                                 """.formatted(name, dentistId.longValue())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.durationMinutes").value(30));
@@ -142,7 +142,7 @@ class CatalogIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + auxiliarToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"name":"%s","durationMinutes":30,"dentistIds":[%d]}
+                                {"name":"%s","durationMinutes":30,"priceCop":30000,"dentistIds":[%d]}
                                 """.formatted(name, dentistId.longValue())))
                 .andExpect(status().isConflict());
 
@@ -150,7 +150,7 @@ class CatalogIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + auxiliarToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"name":"Otro procedimiento","durationMinutes":20}
+                                {"name":"Otro procedimiento","durationMinutes":20,"priceCop":20000}
                                 """))
                 .andExpect(status().isBadRequest());
 
@@ -163,7 +163,7 @@ class CatalogIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + dentistToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"name":"No permitido","durationMinutes":30}
+                                {"name":"No permitido","durationMinutes":30,"priceCop":30000}
                                 """))
                 .andExpect(status().isForbidden());
     }

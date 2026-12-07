@@ -126,6 +126,7 @@ export interface ProcedureDto {
   id: number;
   name: string;
   durationMinutes: number;
+  priceCop: number;
   /** Dentists who perform the procedure; absent on older payloads. */
   dentistIds?: number[];
 }

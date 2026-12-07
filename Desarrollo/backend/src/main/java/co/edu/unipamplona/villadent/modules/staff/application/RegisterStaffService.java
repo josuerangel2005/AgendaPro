@@ -34,7 +34,7 @@ public class RegisterStaffService implements RegisterStaffUseCase {
     public StaffSummary register(RegisterStaffCommand command) {
         boolean isDentist = command.roles().contains(Role.ODONTOLOGO);
         boolean isAssistant = command.roles().contains(Role.AUXILIAR);
-        String specialty = isDentist ? requireSpecialty(command.specialty()) : null;
+        String specialty = isDentist ? normalizeSpecialty(command.specialty()) : null;
         UserSummary user = registerUser.register(new RegisterUserUseCase.RegisterUserCommand(
                 command.name(), command.email(), command.password(), command.roles()));
         Long dentistId = null;
@@ -52,10 +52,7 @@ public class RegisterStaffService implements RegisterStaffUseCase {
                 dentistId, dentistSpecialty, user.emailVerified());
     }
 
-    static String requireSpecialty(String specialty) {
-        if (specialty == null || specialty.isBlank()) {
-            throw new InvalidStaffDataException("La especialidad del odontólogo es obligatoria.");
-        }
-        return specialty.trim();
+    private static String normalizeSpecialty(String specialty) {
+        return specialty == null || specialty.isBlank() ? null : specialty.trim();
     }
 }

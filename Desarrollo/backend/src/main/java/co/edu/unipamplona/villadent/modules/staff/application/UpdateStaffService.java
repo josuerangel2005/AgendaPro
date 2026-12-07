@@ -88,11 +88,8 @@ public class UpdateStaffService implements UpdateStaffUseCase {
         Optional<DentistResult> existingDentist = findDentist.findByUserId(id);
         if (nextRoles.contains(Role.ODONTOLOGO)) {
             String nextSpecialty = command.specialty() == null || command.specialty().isBlank()
-                    ? existingDentist.map(DentistResult::specialty).orElse(null)
+                    ? null
                     : command.specialty().trim();
-            if (nextSpecialty == null) {
-                throw new InvalidStaffDataException("La especialidad del odontólogo es obligatoria.");
-            }
             DentistResult dentist;
             if (existingDentist.isPresent()) {
                 dentist = updateDentist.updateIdentity(existingDentist.get().id(), user.name(), nextSpecialty);

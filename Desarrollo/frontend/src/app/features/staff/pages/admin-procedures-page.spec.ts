@@ -10,13 +10,14 @@ import { AdminProceduresPage } from './admin-procedures-page';
 
 interface Calls {
   create: unknown[];
+  update: unknown[];
   updateDentists: unknown[];
   setActive: unknown[];
 }
 
 function fakeApi(): { api: unknown; calls: Calls; procedures: ReturnType<typeof signal<readonly AdminProcedureDto[]>> } {
   const procedures = signal<readonly AdminProcedureDto[]>([]);
-  const calls: Calls = { create: [], updateDentists: [], setActive: [] };
+  const calls: Calls = { create: [], update: [], updateDentists: [], setActive: [] };
 
   const api = {
     procedures: procedures.asReadonly(),
@@ -26,6 +27,10 @@ function fakeApi(): { api: unknown; calls: Calls; procedures: ReturnType<typeof 
     load: () => Promise.resolve(),
     create: (payload: unknown) => {
       calls.create.push(payload);
+      return Promise.resolve(true);
+    },
+    update: (id: number, payload: unknown) => {
+      calls.update.push({ id, ...(payload as object) });
       return Promise.resolve(true);
     },
     updateDentists: (id: number, dentistIds: readonly number[]) => {
@@ -57,6 +62,13 @@ function typeIntoName(root: HTMLElement, value: string): void {
 function typeIntoDuration(root: HTMLElement, value: string): void {
   const input = root.querySelector<HTMLInputElement>('#procedimiento-duracion');
   if (!input) throw new Error('Duration input not found');
+  input.value = value;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function typeIntoPrice(root: HTMLElement, value: string): void {
+  const input = root.querySelector<HTMLInputElement>('#procedimiento-precio');
+  if (!input) throw new Error('Price input not found');
   input.value = value;
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
@@ -103,13 +115,14 @@ describe('AdminProceduresPage', () => {
     option.click();
   }
 
-  it('CP-RF12-08: blocks saving a procedure without a name or a dentist', async () => {
+  it('CP-RF12-08: blocks saving a procedure without a name, a price or a dentist', async () => {
     const root = await render();
 
     submit(root);
     fixture.detectChanges();
 
     expect(text(root)).toContain('El nombre del procedimiento es obligatorio.');
+    expect(text(root)).toContain('Escribe el precio del procedimiento.');
     expect(text(root)).toContain('Seleccione al menos un odontólogo.');
     expect(harness.calls.create).toHaveLength(0);
 
@@ -123,11 +136,12 @@ describe('AdminProceduresPage', () => {
     expect(harness.calls.create).toHaveLength(0);
   });
 
-  it('CP-RF12-08: saves the procedure once a name and a dentist are chosen', async () => {
+  it('CP-RF12-08: saves the procedure once a name, a price and a dentist are chosen', async () => {
     const root = await render();
 
     typeIntoName(root, 'Blanqueamiento');
     typeIntoDuration(root, '30');
+    typeIntoPrice(root, '45000');
     toggleDentist(root);
     fixture.detectChanges();
     submit(root);
@@ -135,7 +149,11 @@ describe('AdminProceduresPage', () => {
     fixture.detectChanges();
 
     expect(harness.calls.create).toHaveLength(1);
-    expect(harness.calls.create[0]).toMatchObject({ name: 'Blanqueamiento', durationMinutes: 30 });
+    expect(harness.calls.create[0]).toMatchObject({
+      name: 'Blanqueamiento',
+      durationMinutes: 30,
+      priceCop: 45000,
+    });
   });
 
   // The dentists are a multi-select input list: the field opens a panel where whole rows
@@ -154,6 +172,7 @@ describe('AdminProceduresPage', () => {
 
     typeIntoName(root, 'Blanqueamiento');
     typeIntoDuration(root, '30');
+    typeIntoPrice(root, '45000');
     toggleDentist(root, 0);
     fixture.detectChanges();
     toggleDentist(root, 1);
@@ -190,6 +209,7 @@ describe('AdminProceduresPage', () => {
 
     typeIntoName(root, 'Revisión');
     typeIntoDuration(root, '20');
+    typeIntoPrice(root, '35000');
     toggleDentist(root);
     fixture.detectChanges();
     submit(root);
@@ -197,7 +217,11 @@ describe('AdminProceduresPage', () => {
     fixture.detectChanges();
 
     expect(harness.calls.create).toHaveLength(1);
-    expect(harness.calls.create[0]).toMatchObject({ name: 'Revisión', durationMinutes: 20 });
+    expect(harness.calls.create[0]).toMatchObject({
+      name: 'Revisión',
+      durationMinutes: 20,
+      priceCop: 35000,
+    });
   });
 
   it('CP-RF12-02: the duration field only accepts digits, never text', async () => {
@@ -251,8 +275,8 @@ describe('AdminProceduresPage', () => {
 
   it('narrows the list with the search box and explains when nothing matches', async () => {
     harness.procedures.set([
-      { id: 1, name: 'Limpieza', durationMinutes: 30, active: true, dentistIds: [1] },
-      { id: 2, name: 'Calza (resina)', durationMinutes: 45, active: true, dentistIds: [1] },
+      { id: 1, name: 'Limpieza', durationMinutes: 30, priceCop: 30000, active: true, dentistIds: [1] },
+      { id: 2, name: 'Calza (resina)', durationMinutes: 45, priceCop: 60000, active: true, dentistIds: [1] },
     ]);
     fixture = TestBed.createComponent(AdminProceduresPage);
     fixture.detectChanges();
@@ -284,8 +308,8 @@ describe('AdminProceduresPage', () => {
     ]);
     TestBed.overrideProvider(AppStore, { useValue: store });
     harness.procedures.set([
-      { id: 1, name: 'Limpieza', durationMinutes: 30, active: true, dentistIds: [1] },
-      { id: 2, name: 'Calza (resina)', durationMinutes: 45, active: true, dentistIds: [2] },
+      { id: 1, name: 'Limpieza', durationMinutes: 30, priceCop: 30000, active: true, dentistIds: [1] },
+      { id: 2, name: 'Calza (resina)', durationMinutes: 45, priceCop: 60000, active: true, dentistIds: [2] },
     ]);
     fixture = TestBed.createComponent(AdminProceduresPage);
     fixture.detectChanges();
@@ -315,24 +339,59 @@ describe('AdminProceduresPage', () => {
     expect(text(root)).not.toContain('Limpieza');
   });
 
-  it('asks before deactivating a procedure and lets the admin cancel', async () => {
+  it('CP-RF12-10: edits the name, duration and price of a procedure', async () => {
     harness.procedures.set([
-      { id: 7, name: 'Limpieza', durationMinutes: 30, active: true, dentistIds: [1] },
+      { id: 8, name: 'Limpieza', durationMinutes: 30, priceCop: 30000, active: true, dentistIds: [1] },
     ]);
     fixture = TestBed.createComponent(AdminProceduresPage);
     fixture.detectChanges();
     await settle();
     const root = fixture.nativeElement as HTMLElement;
 
-    const deactivate = Array.from(root.querySelectorAll('button')).find(
-      button => text(button) === 'Desactivar',
+    const edit = Array.from(root.querySelectorAll('button')).find(
+      button => text(button) === 'Editar',
     ) as HTMLButtonElement;
-    deactivate.click();
+    edit.click();
+    fixture.detectChanges();
+
+    const name = root.querySelector<HTMLInputElement>('#procedimiento-editar-nombre');
+    const duration = root.querySelector<HTMLInputElement>('#procedimiento-editar-duracion');
+    const price = root.querySelector<HTMLInputElement>('#procedimiento-editar-precio');
+    if (!name || !duration || !price) throw new Error('Edit fields not found');
+    name.value = 'Limpieza profunda';
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+    duration.value = '45';
+    duration.dispatchEvent(new Event('input', { bubbles: true }));
+    price.value = '75000';
+    price.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    submit(root);
+    await settle();
+    fixture.detectChanges();
+
+    expect(harness.calls.update).toEqual([
+      { id: 8, name: 'Limpieza profunda', durationMinutes: 45, priceCop: 75000 },
+    ]);
+  });
+
+  it('asks before eliminating a procedure and lets the admin cancel', async () => {
+    harness.procedures.set([
+      { id: 7, name: 'Limpieza', durationMinutes: 30, priceCop: 30000, active: true, dentistIds: [1] },
+    ]);
+    fixture = TestBed.createComponent(AdminProceduresPage);
+    fixture.detectChanges();
+    await settle();
+    const root = fixture.nativeElement as HTMLElement;
+
+    const eliminate = Array.from(root.querySelectorAll('button')).find(
+      button => text(button) === 'Eliminar',
+    ) as HTMLButtonElement;
+    eliminate.click();
     fixture.detectChanges();
 
     const dialog = root.querySelector('dialog[open]') as HTMLDialogElement;
     expect(dialog).not.toBeNull();
-    expect(text(dialog)).toContain('¿Desactivar Limpieza?');
+    expect(text(dialog)).toContain('¿Eliminar Limpieza?');
 
     const cancel = Array.from(dialog.querySelectorAll('button')).find(
       button => text(button) === 'Cancelar',
@@ -343,10 +402,10 @@ describe('AdminProceduresPage', () => {
     expect(root.querySelector('dialog[open]')).toBeNull();
     expect(harness.calls.setActive).toEqual([]);
 
-    deactivate.click();
+    eliminate.click();
     fixture.detectChanges();
     const confirm = Array.from(root.querySelectorAll('dialog[open] button')).find(
-      button => text(button) === 'Sí, desactivar',
+      button => text(button) === 'Sí, eliminar',
     ) as HTMLButtonElement;
     confirm.click();
     await settle();

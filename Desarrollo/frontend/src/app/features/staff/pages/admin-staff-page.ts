@@ -79,8 +79,8 @@ const STAFF_PAGE_SIZE = 10;
       <div>
         <h1 class="page-title">Personal</h1>
         <p class="page-subtitle text-pretty">
-          Agrega, edita y desactiva las cuentas de tu equipo.
-          <span class="hidden sm:inline">Desactivar un usuario conserva su historial.</span>
+          Agrega, edita y elimina las cuentas de tu equipo.
+          <span class="hidden sm:inline">Eliminar un usuario lo desactiva y conserva su historial.</span>
         </p>
       </div>
       <div class="flex shrink-0 flex-wrap gap-2">
@@ -256,6 +256,10 @@ const STAFF_PAGE_SIZE = 10;
                     <span class="inline-flex rounded-full bg-foreground/10 px-3 py-1 text-sm text-foreground">
                       {{ member.specialty }}
                     </span>
+                  } @else if (member.dentistId !== null) {
+                    <span class="inline-flex rounded-full bg-foreground/10 px-3 py-1 text-sm text-muted-foreground">
+                      Sin especialidad
+                    </span>
                   }
                   <!-- Phones: the pending plate drops under the pills instead of crowding
                        the name next to the state. -->
@@ -297,7 +301,7 @@ const STAFF_PAGE_SIZE = 10;
                       [attr.title]="blocked"
                       (click)="askToggle(member)"
                       [attr.aria-label]="
-                        (member.active ? 'Desactivar a ' : 'Reactivar a ') +
+                        (member.active ? 'Eliminar a ' : 'Reactivar a ') +
                         member.name +
                         (blocked ? '. ' + blocked : '')
                       "
@@ -307,7 +311,7 @@ const STAFF_PAGE_SIZE = 10;
                       } @else {
                         <svg lucideLockOpen aria-hidden="true"></svg>
                       }
-                      {{ member.active ? 'Desactivar' : 'Reactivar' }}
+                      {{ member.active ? 'Eliminar' : 'Reactivar' }}
                     </button>
                   }
                   @if (!member.emailVerified) {
@@ -406,9 +410,9 @@ const STAFF_PAGE_SIZE = 10;
             <app-text-field
               data-testid="staff-specialty"
               fieldId="staff-specialty"
-              label="Especialidad"
+              label="Especialidad (opcional)"
+              hint="Puedes dejarla vacía."
               [value]="specialty()"
-              [required]="true"
               [error]="specialtyError() ?? undefined"
               (valueChange)="setSpecialty($event)"
             />
@@ -438,7 +442,7 @@ const STAFF_PAGE_SIZE = 10;
               {{
                 confirmation.active
                   ? 'La cuenta podrá volver a ingresar y el odontólogo aparecerá en la agenda pública.'
-                  : 'La cuenta no podrá ingresar y el odontólogo dejará de aparecer en la agenda pública.'
+                  : 'La cuenta se desactivará, no podrá ingresar y el odontólogo dejará de aparecer en la agenda pública. Su historial se conserva.'
               }}
             </p>
             <div class="flex flex-wrap gap-2">
@@ -450,7 +454,7 @@ const STAFF_PAGE_SIZE = 10;
                 (click)="confirmToggle()"
                 [disabled]="saving()"
               >
-                {{ saving() ? 'Guardando…' : confirmation.active ? 'Sí, reactivar' : 'Sí, desactivar' }}
+                {{ saving() ? 'Guardando…' : confirmation.active ? 'Sí, reactivar' : 'Sí, eliminar' }}
               </button>
               <button type="button" appBigButton variant="secondary" size="md" (click)="cancelToggle()">
                 Cancelar
@@ -547,9 +551,9 @@ export class AdminStaffPage {
    * shows disabled instead of letting the request fail.
    */
   deactivationBlockedReason(member: StaffMember): string | null {
-    if (this.isOwnAccount(member)) return 'No puedes desactivar tu propia cuenta.';
+    if (this.isOwnAccount(member)) return 'No puedes eliminar tu propia cuenta.';
     if (this.memberRoles(member).includes('ADMIN') && this.activeAdminCount() <= 1) {
-      return 'No puedes desactivar al último administrador de la clínica.';
+      return 'No puedes eliminar al último administrador de la clínica.';
     }
     return null;
   }
@@ -563,7 +567,7 @@ export class AdminStaffPage {
   readonly pendingTitle = computed(() => {
     const pending = this.pending();
     return pending
-      ? `¿${pending.active ? 'Reactivar' : 'Desactivar'} a ${pending.member.name}?`
+      ? `¿${pending.active ? 'Reactivar' : 'Eliminar'} a ${pending.member.name}?`
       : '';
   });
 
@@ -717,11 +721,7 @@ export class AdminStaffPage {
     this.rolesError.set(
       this.selectedRoles().length === 0 ? 'Debes asignar al menos un rol.' : null,
     );
-    this.specialtyError.set(
-      this.isDentist() && !specialty
-        ? 'La especialidad es obligatoria para un odontólogo.'
-        : null,
-    );
+    this.specialtyError.set(null);
     this.passwordError.set(
       this.editingId() === null && !this.password().trim()
         ? 'La contraseña es obligatoria.'
@@ -731,7 +731,6 @@ export class AdminStaffPage {
       this.nameError() ||
       this.emailError() ||
       this.rolesError() ||
-      this.specialtyError() ||
       this.passwordError()
     ) {
       return;
@@ -818,7 +817,9 @@ export class AdminStaffPage {
     try {
       await this.api.setActive(confirmation.member.id, confirmation.active);
       this.notice.set(
-        confirmation.active ? 'Se reactivó la cuenta.' : 'Se desactivó la cuenta sin borrar su historial.',
+        confirmation.active
+          ? 'Se reactivó la cuenta.'
+          : 'Se eliminó la cuenta (desactivada) sin borrar su historial.',
       );
       this.pending.set(null);
       await this.load();

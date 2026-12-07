@@ -70,11 +70,11 @@ export const ASSISTANTS: Assistant[] = [
   },
 ];
 export const PROCEDURES: Procedure[] = [
-  { id: 'p1', name: 'Limpieza', durationMinutes: 30 },
-  { id: 'p2', name: 'Calza (resina)', durationMinutes: 45 },
-  { id: 'p3', name: 'Valoración', durationMinutes: 30 },
-  { id: 'p4', name: 'Exodoncia', durationMinutes: 60 },
-  { id: 'p5', name: 'Instalación de brackets', durationMinutes: 90 },
+  { id: 'p1', name: 'Limpieza', durationMinutes: 30, priceCop: 30000 },
+  { id: 'p2', name: 'Calza (resina)', durationMinutes: 45, priceCop: 60000 },
+  { id: 'p3', name: 'Valoración', durationMinutes: 30, priceCop: 25000 },
+  { id: 'p4', name: 'Exodoncia', durationMinutes: 60, priceCop: 80000 },
+  { id: 'p5', name: 'Instalación de brackets', durationMinutes: 90, priceCop: 150000 },
 ];
 
 /** Same catalog as the backend demo seed (DemoDataSeeder) and the former prototype data. */

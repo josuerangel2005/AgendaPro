@@ -31,7 +31,7 @@ public class RegisterProcedureService implements RegisterProcedureUseCase {
     public ProcedureResult register(RegisterProcedureCommand command) {
         List<Long> requested = command.dentistIds();
         Procedure candidate = Procedure.create(
-                command.name(), command.durationMinutes(), requested);
+                command.name(), command.durationMinutes(), command.priceCop(), requested);
         List<Long> dentistIds = requested == null
                 ? activeDentistIds()
                 : ProcedureDentistValidator.requireActive(dentists, requested);
@@ -55,6 +55,7 @@ public class RegisterProcedureService implements RegisterProcedureUseCase {
                 procedure.id(),
                 procedure.name(),
                 procedure.durationMinutes(),
+                procedure.priceCop(),
                 procedure.isActive(),
                 procedure.dentistIds());
     }

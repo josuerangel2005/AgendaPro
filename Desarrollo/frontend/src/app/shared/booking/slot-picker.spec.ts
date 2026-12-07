@@ -81,7 +81,7 @@ describe('SlotPicker', () => {
   // The procedure decides which dentists can take the appointment, so it comes first and the
   // dentist list below it only offers the ones who perform it.
   it('asks for the procedure first and then shows only the dentists who perform it', async () => {
-    const procedures = [{ id: 'p1', name: 'Blanqueamiento', durationMinutes: 60, dentistIds: ['d2'] }];
+    const procedures = [{ id: 'p1', name: 'Blanqueamiento', durationMinutes: 60, priceCop: 90000, dentistIds: ['d2'] }];
     const el = await render({ dentistId: '', procedureId: '', date: '', time: '' }, { procedures });
     expect(Array.from(el.querySelectorAll('h2')).map((heading) => text(heading))).toEqual([
       '1. ¿Qué procedimiento necesitas?',
@@ -100,7 +100,7 @@ describe('SlotPicker', () => {
   });
 
   it('says so when no active dentist performs the chosen procedure', async () => {
-    const procedures = [{ id: 'p1', name: 'Blanqueamiento', durationMinutes: 60, dentistIds: ['d9'] }];
+    const procedures = [{ id: 'p1', name: 'Blanqueamiento', durationMinutes: 60, priceCop: 90000, dentistIds: ['d9'] }];
     const el = await render(
       { dentistId: '', procedureId: 'p1', date: '', time: '' },
       { procedures },
@@ -307,8 +307,8 @@ describe('SlotPicker', () => {
     const labels = Array.from(select.options)
       .slice(1)
       .map((option) => option.textContent?.trim());
-    expect(labels).toContain('Limpieza · 30 min');
-    expect(labels).toContain('Exodoncia · 60 min');
+    expect(labels).toContain('Limpieza · 30 min · $\u00a030.000');
+    expect(labels).toContain('Exodoncia · 60 min · $\u00a080.000');
 
     select.value = 'p3';
     select.dispatchEvent(new Event('change'));

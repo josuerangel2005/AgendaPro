@@ -26,6 +26,9 @@ public class ProcedureJpaEntity {
     @Column(name = "duracion_min", nullable = false)
     private int durationMinutes;
 
+    @Column(name = "precio_cop", nullable = false)
+    private int priceCop;
+
     @Column(name = "activo", nullable = false)
     private boolean active;
 
@@ -47,6 +50,10 @@ public class ProcedureJpaEntity {
 
     public int getDurationMinutes() {
         return durationMinutes;
+    }
+
+    public int getPriceCop() {
+        return priceCop;
     }
 
     public boolean isActive() {
@@ -71,6 +78,10 @@ public class ProcedureJpaEntity {
 
     public void setDurationMinutes(int durationMinutes) {
         this.durationMinutes = durationMinutes;
+    }
+
+    public void setPriceCop(int priceCop) {
+        this.priceCop = priceCop;
     }
 
     public void setActive(boolean active) {
