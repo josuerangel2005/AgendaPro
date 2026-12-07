@@ -60,22 +60,20 @@ describe('shared ui markup', () => {
   });
 
   /**
-   * S8: on a phone the three header controls must fit. The staff link keeps its full label
-   * for screen readers but paints the lock alone, the logo is capped and the theme toggle
-   * never drops below the 44px target.
+   * S8: on a phone the header controls must fit. The staff link keeps its full label
+   * for screen readers but paints the lock alone, and the logo is capped.
    */
-  it('keeps the header inside a phone: capped logo, 44px toggle and icon-only staff link', () => {
+  it('keeps the header inside a phone: capped logo and icon-only staff link', () => {
     const header = render().querySelector('header') as HTMLElement;
 
     const logos = Array.from(header.querySelectorAll('a[aria-label$="ir al inicio"] img'));
-    expect(logos).toHaveLength(2);
+    expect(logos).toHaveLength(1);
     for (const image of logos) {
       expect(image.className).toContain('max-w-[9rem]');
       expect(image.className).toContain('object-contain');
     }
 
-    const toggle = header.querySelector('app-theme-toggle button') as HTMLButtonElement;
-    expect(toggle.className).toContain('size-11');
+    expect(header.querySelector('app-theme-toggle')).toBeNull();
 
     const staff = header.querySelector('a[href="/ingreso"]') as HTMLAnchorElement;
     expect(staff.className).toContain('min-w-11');

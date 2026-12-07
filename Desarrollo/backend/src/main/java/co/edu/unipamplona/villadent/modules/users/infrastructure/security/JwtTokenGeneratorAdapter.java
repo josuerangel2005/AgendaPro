@@ -1,5 +1,7 @@
 package co.edu.unipamplona.villadent.modules.users.infrastructure.security;
 
+import co.edu.unipamplona.villadent.modules.users.domain.model.Permission;
+import co.edu.unipamplona.villadent.modules.users.domain.model.RolePermissions;
 import co.edu.unipamplona.villadent.modules.users.domain.model.User;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivens.IssuedToken;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivens.TokenGenerator;
@@ -39,6 +41,11 @@ public class JwtTokenGeneratorAdapter implements TokenGenerator {
                 .issuedAt(issuedAt)
                 .expiresAt(expiresAt)
                 .claim("role", user.role().name())
+                .claim("roles", user.roles().stream().map(Enum::name).toList())
+                .claim("permissions", RolePermissions.permissionsFor(user.roles()).stream()
+                        .map(Permission::code)
+                        .sorted()
+                        .toList())
                 .claim("name", user.name())
                 .claim("userId", user.id())
                 .claim("sv", user.sessionVersion());

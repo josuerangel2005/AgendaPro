@@ -41,7 +41,6 @@ class UpdateClinicSettingsServiceTest {
     void keepsTheStoredFavicon() {
         when(clinics.findBranding(CLINIC_ID)).thenReturn(new ClinicBranding(
                 "https://example.test/old-logo.png",
-                "https://example.test/old-logo-dark.png",
                 "#123456",
                 "#654321",
                 "Anterior",
@@ -49,7 +48,6 @@ class UpdateClinicSettingsServiceTest {
 
         service.update(CLINIC_ID, command(new BrandingCommand(
                 "https://example.test/new-logo.png",
-                "https://example.test/new-logo-dark.png",
                 "#111111",
                 "#222222",
                 "Nueva")));
@@ -57,8 +55,6 @@ class UpdateClinicSettingsServiceTest {
         ClinicBranding saved = savedBranding();
         assertThat(saved.faviconUrl()).as("favicon").isEqualTo(FAVICON);
         assertThat(saved.logoUrl()).as("logo").isEqualTo("https://example.test/new-logo.png");
-        assertThat(saved.logoDarkUrl()).as("dark logo")
-                .isEqualTo("https://example.test/new-logo-dark.png");
         assertThat(saved.primaryColor()).as("primary colour").isEqualTo("#111111");
         assertThat(saved.accentColor()).as("accent colour").isEqualTo("#222222");
         assertThat(saved.siteDescription()).as("site description").isEqualTo("Nueva");
@@ -69,7 +65,7 @@ class UpdateClinicSettingsServiceTest {
     void leavesTheFaviconEmptyWhenThereIsNone() {
         when(clinics.findBranding(CLINIC_ID)).thenReturn(ClinicBranding.empty());
 
-        service.update(CLINIC_ID, command(new BrandingCommand(null, null, null, null, null)));
+        service.update(CLINIC_ID, command(new BrandingCommand(null, null, null, null)));
 
         ClinicBranding saved = savedBranding();
         assertThat(saved.faviconUrl()).as("favicon").isNull();

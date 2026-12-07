@@ -56,7 +56,6 @@ class PublicClinicIntegrationTest {
                 .andExpect(jsonPath("$.schedule[6].shifts[0].start").value("08:00"))
                 .andExpect(jsonPath("$.schedule[6].shifts[0].end").value("13:00"))
                 .andExpect(jsonPath("$.branding.logoUrl").value("/brand/villadent-logo.png"))
-                .andExpect(jsonPath("$.branding.logoDarkUrl").value("/brand/villadent-logo-dark.png"))
                 .andExpect(jsonPath("$.branding.primaryColor").value("#0E7490"))
                 .andExpect(jsonPath("$.privacyPolicy").isNotEmpty())
                 .andExpect(content().string(not(containsString("token"))))

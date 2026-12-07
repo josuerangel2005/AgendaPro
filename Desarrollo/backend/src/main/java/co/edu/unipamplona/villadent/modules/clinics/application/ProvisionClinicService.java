@@ -88,11 +88,12 @@ public class ProvisionClinicService implements ProvisionClinicUseCase {
         // the link. On the platform panel there is no clinic in the context yet, so the
         // answer comes from the platform mailbox — or from none at all.
         Optional<Instant> verifiedAt = verificationPolicy.emailVerifiedAtForNewAccount();
+        Set<Role> firstRoles = Set.of(Role.AUXILIAR, Role.ADMIN);
         User assistant = verifiedAt
                 .map(moment -> User.createVerified(
-                        command.assistantName(), assistantEmail, passwordHash, Role.AUXILIAR, null, moment))
+                        command.assistantName(), assistantEmail, passwordHash, firstRoles, null, moment))
                 .orElseGet(() -> User.createPending(
-                        command.assistantName(), assistantEmail, passwordHash, Role.AUXILIAR, null));
+                        command.assistantName(), assistantEmail, passwordHash, firstRoles, null));
         Clinic created = clinics.provision(new PlatformClinicRepository.NewClinic(
                 slug.value(),
                 requireText(command.name(), "El nombre de la clínica es obligatorio.", 150),

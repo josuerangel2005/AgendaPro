@@ -6,6 +6,7 @@ import co.edu.unipamplona.villadent.modules.users.domain.ports.drivens.PasswordH
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivens.UserRepository;
 import co.edu.unipamplona.villadent.shared.tenancy.TenantContext;
 import java.time.Clock;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
@@ -74,7 +75,7 @@ public class BootstrapAdminRunner implements ApplicationRunner {
                 settings.name(),
                 settings.email(),
                 passwordHasher.hash(settings.password()),
-                Role.AUXILIAR,
+                Set.of(Role.AUXILIAR, Role.ADMIN),
                 DEFAULT_CLINIC_ID,
                 clock.instant());
         users.save(admin);

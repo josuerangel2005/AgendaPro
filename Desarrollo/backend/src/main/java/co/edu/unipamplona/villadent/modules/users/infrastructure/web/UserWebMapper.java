@@ -1,5 +1,8 @@
 package co.edu.unipamplona.villadent.modules.users.infrastructure.web;
 
+import co.edu.unipamplona.villadent.modules.users.domain.model.Permission;
+import co.edu.unipamplona.villadent.modules.users.domain.model.Role;
+import co.edu.unipamplona.villadent.modules.users.domain.model.RolePermissions;
 import co.edu.unipamplona.villadent.modules.users.domain.model.User;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.EnrollMfaUseCase.Enrollment;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.LoginUseCase.LoginCommand;
@@ -36,6 +39,7 @@ public interface UserWebMapper {
 
     EnrollMfaResponse toEnrollMfaResponse(Enrollment enrollment);
 
+    @Mapping(target = "permissions", expression = "java(permissionCodes(summary.roles()))")
     UserResponse toUserResponse(UserSummary summary);
 
     @Mapping(target = "verified", constant = "true")
@@ -44,7 +48,15 @@ public interface UserWebMapper {
     @Mapping(target = "id", expression = "java(user.id())")
     @Mapping(target = "name", expression = "java(user.name())")
     @Mapping(target = "email", expression = "java(user.email())")
-    @Mapping(target = "role", expression = "java(user.role())")
+    @Mapping(target = "roles", expression = "java(user.roles())")
+    @Mapping(target = "permissions", expression = "java(permissionCodes(user.roles()))")
     @Mapping(target = "active", expression = "java(user.isActive())")
     UserResponse toUserResponse(User user);
+
+    default java.util.List<String> permissionCodes(java.util.Set<Role> roles) {
+        return RolePermissions.permissionsFor(roles).stream()
+                .map(Permission::code)
+                .sorted()
+                .toList();
+    }
 }

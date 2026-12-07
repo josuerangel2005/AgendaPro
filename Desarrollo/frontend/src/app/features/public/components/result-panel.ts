@@ -12,7 +12,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       <span
         [class]="
           tone() === 'success'
-            ? 'flex size-16 items-center justify-center rounded-xl bg-success/15 text-success dark:bg-success/20'
+            ? 'flex size-16 items-center justify-center rounded-xl bg-success/15 text-success'
             : 'flex size-16 items-center justify-center rounded-xl border border-border bg-muted text-muted-foreground'
         "
         aria-hidden="true"

@@ -17,9 +17,6 @@ public class ConfiguracionClinicaJpaEntity {
     @Column(name = "logo_url", length = 500)
     private String logoUrl;
 
-    @Column(name = "logo_oscuro_url", length = 500)
-    private String logoDarkUrl;
-
     @Column(name = "favicon_url", length = 500)
     private String faviconUrl;
 
@@ -55,14 +52,6 @@ public class ConfiguracionClinicaJpaEntity {
 
     public void setLogoUrl(String logoUrl) {
         this.logoUrl = logoUrl;
-    }
-
-    public String getLogoDarkUrl() {
-        return logoDarkUrl;
-    }
-
-    public void setLogoDarkUrl(String logoDarkUrl) {
-        this.logoDarkUrl = logoDarkUrl;
     }
 
     public String getFaviconUrl() {

@@ -4,9 +4,12 @@ import co.edu.unipamplona.villadent.modules.users.domain.model.Role;
 import co.edu.unipamplona.villadent.modules.users.domain.model.User;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivens.UserRepository;
 import co.edu.unipamplona.villadent.shared.tenancy.TenantContext;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class UserPersistenceAdapter implements UserRepository {
@@ -86,14 +89,14 @@ public class UserPersistenceAdapter implements UserRepository {
 
     @Override
     public Optional<User> findPendingAssistant(Long clinicId) {
-        return users.findFirstByClinicIdAndRoleIdAndEmailVerifiedAtIsNullOrderByIdAsc(
+        return users.findFirstByClinicIdAndRoles_IdAndEmailVerifiedAtIsNullOrderByIdAsc(
                         clinicId, roleId(Role.AUXILIAR))
                 .map(this::toDomain);
     }
 
     @Override
     public boolean existsAssistant(Long clinicId) {
-        return users.existsByClinicIdAndRoleId(clinicId, roleId(Role.AUXILIAR));
+        return users.existsByClinicIdAndRoles_Id(clinicId, roleId(Role.AUXILIAR));
     }
 
     @Override
@@ -116,7 +119,27 @@ public class UserPersistenceAdapter implements UserRepository {
         if (role == Role.PLATAFORMA) {
             return platformUsers.existsActiveByRole(role);
         }
-        return users.existsByRoleIdAndActiveTrue(roleId(role));
+        return users.existsByRoles_IdAndActiveTrue(roleId(role));
+    }
+
+    @Override
+    public boolean existsOtherActiveAdmin(Long userId) {
+        Long clinicId = TenantContext.currentClinicId()
+                .orElseThrow(() -> new IllegalStateException(
+                        "La regla del último administrador requiere una clínica."));
+        return users.existsByClinicIdAndRoles_IdAndActiveTrueAndIdNot(
+                clinicId, roleId(Role.ADMIN), userId);
+    }
+
+    @Override
+    @Transactional
+    public User changeRoles(Long userId, Set<Role> newRoles) {
+        User current = findById(userId)
+                .orElseThrow(() -> new IllegalStateException("User not found: " + userId));
+        save(current.withRoles(newRoles));
+        users.bumpSessionVersion(userId);
+        return findById(userId)
+                .orElseThrow(() -> new IllegalStateException("User not found: " + userId));
     }
 
     @Override
@@ -129,15 +152,18 @@ public class UserPersistenceAdapter implements UserRepository {
         UserJpaEntity entity = user.id() == null
                 ? new UserJpaEntity()
                 : users.findById(user.id()).orElseGet(UserJpaEntity::new);
-        mapper.updateEntity(user, roleId(user.role()), entity);
+        mapper.updateEntity(user, roleEntities(user.roles()), entity);
         entity.setClinicId(clinicId);
         return toDomain(users.save(entity));
     }
 
     private User toDomain(UserJpaEntity entity) {
-        RoleJpaEntity role = roles.findById(entity.getRoleId())
-                .orElseThrow(() -> new IllegalStateException("Role not found for user " + entity.getId()));
-        return mapper.toDomain(entity, Role.valueOf(role.getName()));
+        Set<Role> userRoles = EnumSet.noneOf(Role.class);
+        entity.getRoles().forEach(role -> userRoles.add(Role.valueOf(role.getName())));
+        if (userRoles.isEmpty()) {
+            throw new IllegalStateException("Role not found for user " + entity.getId());
+        }
+        return mapper.toDomain(entity, userRoles);
     }
 
     /**
@@ -148,7 +174,7 @@ public class UserPersistenceAdapter implements UserRepository {
         if (user.clinicId() != null) {
             return user.clinicId();
         }
-        if (user.role() == Role.PLATAFORMA) {
+        if (user.hasRole(Role.PLATAFORMA)) {
             return null;
         }
         return scopedClinicId();
@@ -158,5 +184,14 @@ public class UserPersistenceAdapter implements UserRepository {
         return roles.findByName(role.name())
                 .orElseThrow(() -> new IllegalStateException("Role not found: " + role.name()))
                 .getId();
+    }
+
+    private Set<RoleJpaEntity> roleEntities(Set<Role> userRoles) {
+        Set<RoleJpaEntity> entities = new java.util.HashSet<>();
+        for (Role role : userRoles) {
+            entities.add(roles.findByName(role.name())
+                    .orElseThrow(() -> new IllegalStateException("Role not found: " + role.name())));
+        }
+        return entities;
     }
 }

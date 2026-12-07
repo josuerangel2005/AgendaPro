@@ -3,6 +3,7 @@ package co.edu.unipamplona.villadent.modules.users.infrastructure.persistence;
 import co.edu.unipamplona.villadent.modules.users.domain.model.Role;
 import co.edu.unipamplona.villadent.modules.users.domain.model.User;
 import co.edu.unipamplona.villadent.shared.config.CentralMapperConfig;
+import java.util.Set;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
@@ -21,22 +22,22 @@ public interface UserPersistenceMapper {
     @Mapping(target = "passwordHash", expression = "java(user.passwordHash())")
     @Mapping(target = "active", expression = "java(user.isActive())")
     @Mapping(target = "emailVerifiedAt", expression = "java(user.emailVerifiedAt())")
-    @Mapping(target = "roleId", source = "roleId")
+    @Mapping(target = "roles", source = "roles")
     @Mapping(target = "clinicId", ignore = true)
     @Mapping(target = "mfaSecretCiphertext", ignore = true)
     @Mapping(target = "mfaActivatedAt", ignore = true)
     @Mapping(target = "mfaLastStep", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
-    void updateEntity(User user, Long roleId, @MappingTarget UserJpaEntity entity);
+    void updateEntity(User user, Set<RoleJpaEntity> roles, @MappingTarget UserJpaEntity entity);
 
-    default User toDomain(UserJpaEntity entity, Role role) {
+    default User toDomain(UserJpaEntity entity, Set<Role> roles) {
         return new User(
                 entity.getId(),
                 entity.getName(),
                 entity.getEmail(),
                 entity.getPasswordHash(),
-                role,
+                roles,
                 entity.isActive(),
                 entity.getClinicId(),
                 entity.getEmailVerifiedAt(),

@@ -52,32 +52,15 @@ describe('PublicFooter', () => {
     const images = Array.from(render().querySelectorAll('img'));
     expect(images.map((img) => img.getAttribute('src'))).toEqual([
       'https://res.cloudinary.com/agendapro/villadent.png',
-      // No dark logo uploaded: the dark theme inherits the light one.
-      'https://res.cloudinary.com/agendapro/villadent.png',
     ]);
     // Decorative: the clinic name is printed right below, so it is not read twice.
-    expect(images.map((img) => img.getAttribute('alt'))).toEqual(['', '']);
+    expect(images.map((img) => img.getAttribute('alt'))).toEqual(['']);
   });
 
-  it('#8: paints the dark logo of the clinic when it has one', () => {
-    const footer = render({
-      ...VILLADENT,
-      branding: {
-        ...VILLADENT.branding,
-        logoDarkUrl: 'https://res.cloudinary.com/agendapro/villadent-dark.png',
-      },
-    });
-    expect(Array.from(footer.querySelectorAll('img')).map((img) => img.getAttribute('src'))).toEqual([
-      'https://res.cloudinary.com/agendapro/villadent.png',
-      'https://res.cloudinary.com/agendapro/villadent-dark.png',
-    ]);
-  });
-
-  it('#8: paints the neutral marks when the clinic uploaded no logo', () => {
+  it('#8: paints the neutral mark when the clinic uploaded no logo', () => {
     const footer = render({ ...VILLADENT, branding: { ...VILLADENT.branding, logoUrl: null } });
     expect(Array.from(footer.querySelectorAll('img')).map((img) => img.getAttribute('src'))).toEqual([
       'brand/agendapro-logo.svg',
-      'brand/agendapro-logo-dark.svg',
     ]);
   });
 

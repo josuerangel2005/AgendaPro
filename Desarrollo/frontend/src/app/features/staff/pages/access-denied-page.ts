@@ -48,6 +48,6 @@ export class AccessDeniedPage {
   protected readonly actionLabel = computed(() => {
     const session = this.store.session();
     if (!session) return 'Ir al ingreso del personal';
-    return session.role === 'Odontóloga' ? 'Ir a mi agenda' : 'Ir a la agenda';
+    return session.permissions.includes('agenda:ver_todas') ? 'Ir a la agenda' : 'Ir a mi agenda';
   });
 }

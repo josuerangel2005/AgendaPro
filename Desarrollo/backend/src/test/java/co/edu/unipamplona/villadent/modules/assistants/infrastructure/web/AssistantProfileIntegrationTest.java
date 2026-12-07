@@ -1,5 +1,7 @@
 package co.edu.unipamplona.villadent.modules.assistants.infrastructure.web;
 
+import co.edu.unipamplona.villadent.support.TestAuthorities;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -74,10 +76,14 @@ class AssistantProfileIntegrationTest {
     @BeforeEach
     void seed() {
         userId = db.queryForObject("""
-                INSERT INTO usuarios (nombre, correo, password_hash, id_rol, id_clinica)
-                SELECT 'Ana María Pérez Ruiz', ?, 'unused', id_rol, 1 FROM roles WHERE nombre_rol='AUXILIAR'
+                INSERT INTO usuarios (nombre, correo, password_hash, id_clinica)
+                VALUES ('Ana María Pérez Ruiz', ?, 'unused', 1)
                 RETURNING id_usuario
                 """, Long.class, UUID.randomUUID() + "@example.test");
+        db.update("""
+                INSERT INTO usuario_roles (id_usuario, id_rol)
+                SELECT ?, id_rol FROM roles WHERE nombre_rol = 'AUXILIAR'
+                """, userId);
         assistantId = db.queryForObject("""
                 INSERT INTO auxiliares (id_clinica, id_usuario, primer_nombre, primer_apellido)
                 VALUES (1, ?, 'Ana', 'Pérez')
@@ -87,7 +93,7 @@ class AssistantProfileIntegrationTest {
 
     RequestPostProcessor as(String role) {
         return jwt().jwt(token -> token.claim("userId", userId).claim("role", role).claim("clinicId", 1L))
-                .authorities(new SimpleGrantedAuthority("ROLE_" + role));
+                .authorities(TestAuthorities.of(role));
     }
 
     @Test
@@ -213,10 +219,14 @@ class AssistantProfileIntegrationTest {
 
         // An assistant whose profile exists only through the DB default publishes the default.
         long legacyUserId = db.queryForObject("""
-                INSERT INTO usuarios (nombre, correo, password_hash, id_rol, id_clinica)
-                SELECT 'Sara Rueda', ?, 'unused', id_rol, 1 FROM roles WHERE nombre_rol='AUXILIAR'
+                INSERT INTO usuarios (nombre, correo, password_hash, id_clinica)
+                VALUES ('Sara Rueda', ?, 'unused', 1)
                 RETURNING id_usuario
                 """, Long.class, UUID.randomUUID() + "@example.test");
+        db.update("""
+                INSERT INTO usuario_roles (id_usuario, id_rol)
+                SELECT ?, id_rol FROM roles WHERE nombre_rol = 'AUXILIAR'
+                """, legacyUserId);
         long legacyAssistantId = db.queryForObject("""
                 INSERT INTO auxiliares (id_clinica, id_usuario, primer_nombre, primer_apellido)
                 VALUES (1, ?, 'Sara', 'Rueda')

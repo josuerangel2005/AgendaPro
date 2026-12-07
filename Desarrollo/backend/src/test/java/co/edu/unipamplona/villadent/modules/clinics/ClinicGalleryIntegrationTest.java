@@ -12,7 +12,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import co.edu.unipamplona.villadent.TestcontainersConfiguration;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.ClinicGalleryStorage;
+import co.edu.unipamplona.villadent.modules.users.domain.model.Role;
+import co.edu.unipamplona.villadent.modules.users.domain.model.RolePermissions;
 import co.edu.unipamplona.villadent.support.TenantTestSupport;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +32,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -80,8 +85,13 @@ class ClinicGalleryIntegrationTest {
     }
 
     RequestPostProcessor as(String role) {
+        List<GrantedAuthority> authorities = new ArrayList<>();
+        authorities.add(new SimpleGrantedAuthority("ROLE_" + role));
+        RolePermissions.permissionsFor(Role.valueOf(role)).stream()
+                .map(permission -> new SimpleGrantedAuthority(permission.code()))
+                .forEach(authorities::add);
         return jwt().jwt(token -> token.claim("userId", 1L).claim("role", role).claim("clinicId", clinicId))
-                .authorities(new SimpleGrantedAuthority("ROLE_" + role));
+                .authorities(authorities.toArray(GrantedAuthority[]::new));
     }
 
     @Test

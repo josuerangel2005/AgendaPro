@@ -277,4 +277,43 @@ describe('ReportsPage', () => {
     expect(text(el)).toContain('Aún no hay reportes generados.');
     expect(el.querySelector('[aria-labelledby="reportes-generados"] table')).toBeNull();
   });
+
+  it('paginates the generated reports and returns to the first page after exporting', async () => {
+    const entries = Array.from({ length: 12 }, (_, index) =>
+      makeHistory({
+        id: index + 1,
+        from: '2026-10-01',
+        to: '2026-10-31',
+        generatedAt: new Date(2026, 9, 20, 12, 0, index).toISOString(),
+        generatedBy: `Autor ${index + 1}`,
+      }),
+    );
+    await renderWithHistory(entries);
+
+    const rows = () =>
+      Array.from(
+        el.querySelectorAll<HTMLTableRowElement>(
+          '[aria-labelledby="reportes-generados"] tbody tr',
+        ),
+      );
+    expect(rows()).toHaveLength(10);
+    expect(text(el)).toContain('Mostrando 1 a 10 de 12');
+
+    clickButton(el, 'Siguiente');
+    await refresh();
+
+    expect(rows()).toHaveLength(2);
+    expect(text(el)).toContain('Mostrando 11 a 12 de 12');
+    expect(text(el)).toContain('Página 2 de 2');
+
+    store.exportReportPdf.mockResolvedValue({
+      blob: new Blob(['%PDF'], { type: 'application/pdf' }),
+      filename: 'reporte-2026-10-01-2026-10-31.pdf',
+    });
+    clickButton(el, 'Descargar PDF');
+    await refresh();
+
+    expect(rows()).toHaveLength(10);
+    expect(text(el)).toContain('Mostrando 1 a 10 de 12');
+  });
 });

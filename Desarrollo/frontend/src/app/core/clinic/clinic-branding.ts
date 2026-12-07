@@ -127,6 +127,120 @@ export function applyClinicPrimaryColor(
   return color;
 }
 
+/** Custom property prefix of the report chart ramp written on `:root`. */
+export const CLINIC_CHART_PROPERTY_PREFIX = '--clinic-chart-';
+
+/**
+ * Lightness of the six report steps. The chart is a single-hue ramp, so only the hue and
+ * chroma come from the clinic; lightness stays fixed and keeps the steps apart.
+ */
+const CHART_RAMP_LIGHTNESS = [0.2, 0.29, 0.38, 0.46, 0.54, 0.62] as const;
+
+/** Reach of the ramp's chroma. Higher values leave sRGB at the darkest steps. */
+const MAX_CHART_CHROMA = 0.14;
+
+/** The palette's grayscale ramp (`styles.css`), used when the clinic has no valid colour. */
+const NEUTRAL_CHART_RAMP = [
+  'oklch(0.2 0 0)',
+  'oklch(0.29 0 0)',
+  'oklch(0.38 0 0)',
+  'oklch(0.46 0 0)',
+  'oklch(0.54 0 0)',
+  'oklch(0.62 0 0)',
+] as const;
+
+interface Oklch {
+  chroma: number;
+  hue: number;
+}
+
+function srgbToLinear(channel: number): number {
+  const value = channel / 255;
+  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+}
+
+/** Hue and chroma of a hex colour in OKLCH; lightness is re-applied per step. */
+function hexToOklch([red, green, blue]: Rgb): Oklch {
+  const [r, g, b] = [red, green, blue].map(srgbToLinear);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  const hue = (Math.atan2(bb, a) * 180) / Math.PI;
+  return { chroma: Math.hypot(a, bb), hue: hue < 0 ? hue + 360 : hue };
+}
+
+function oklchToLinearSrgb(lightness: number, chroma: number, hue: number): Rgb {
+  const radians = (hue * Math.PI) / 180;
+  const a = chroma * Math.cos(radians);
+  const b = chroma * Math.sin(radians);
+  const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+}
+
+function inGamut(rgb: Rgb): boolean {
+  return rgb.every((channel) => channel >= -1e-4 && channel <= 1 + 1e-4);
+}
+
+/** Largest chroma the step can carry inside sRGB, found by bisection. */
+function fitChroma(lightness: number, chroma: number, hue: number): number {
+  if (inGamut(oklchToLinearSrgb(lightness, chroma, hue))) return chroma;
+  let low = 0;
+  let high = chroma;
+  for (let step = 0; step < 20; step += 1) {
+    const middle = (low + high) / 2;
+    if (inGamut(oklchToLinearSrgb(lightness, middle, hue))) low = middle;
+    else high = middle;
+  }
+  return low;
+}
+
+/**
+ * Six-step ramp of the report chart that follows the clinic's hue, or the palette's
+ * grayscale when the colour does not clear AA. Lightness is fixed per step so the clinic
+ * ramp keeps the contrast of the neutral one whatever the clinic picks.
+ */
+export function clinicChartRamp(primaryColor: string | null | undefined): string[] {
+  const color = clinicPrimaryColor(primaryColor);
+  const rgb = parseHexColor(color);
+  if (!color || !rgb) return [...NEUTRAL_CHART_RAMP];
+  const { chroma, hue } = hexToOklch(rgb);
+  const reach = Math.min(chroma, MAX_CHART_CHROMA);
+  return CHART_RAMP_LIGHTNESS.map(
+    (lightness) =>
+      `oklch(${lightness} ${fitChroma(lightness, reach, hue).toFixed(3)} ${hue.toFixed(1)})`,
+  );
+}
+
+/**
+ * Writes the chart ramp on the document root, or removes a previous one, so a clinic with
+ * no colour of its own falls back to the palette's grayscale.
+ */
+export function applyClinicChartColors(
+  root: HTMLElement,
+  primaryColor: string | null | undefined,
+): string[] | null {
+  const color = clinicPrimaryColor(primaryColor);
+  if (!color) {
+    CHART_RAMP_LIGHTNESS.forEach((_, index) =>
+      root.style.removeProperty(`${CLINIC_CHART_PROPERTY_PREFIX}${index + 1}`),
+    );
+    return null;
+  }
+  const ramp = clinicChartRamp(color);
+  ramp.forEach((value, index) =>
+    root.style.setProperty(`${CLINIC_CHART_PROPERTY_PREFIX}${index + 1}`, value),
+  );
+  return ramp;
+}
+
 /** Custom property of the clinic's accent surface (light theme only). */
 export const CLINIC_ACCENT_PROPERTY = '--clinic-accent';
 

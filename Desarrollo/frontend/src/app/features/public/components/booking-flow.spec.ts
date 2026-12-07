@@ -411,7 +411,7 @@ describe('BookingFlow', () => {
     expect(link.className).toContain('focus-visible:ring-ring');
   });
 
-  it('keeps the dark success tint at the S2 ceiling after booking', async () => {
+  it('paints the booked confirmation with the success token', async () => {
     create();
     await pickSlot();
     clickButton(el, 'Continuar');
@@ -421,9 +421,8 @@ describe('BookingFlow', () => {
     clickButton(el, 'Confirmar cita');
     await refresh();
 
-    const tint = el.querySelector('[class*="dark:bg-success/"]');
-    expect(tint?.className).toContain('dark:bg-success/20');
-    expect(el.innerHTML).not.toContain('dark:bg-success/25');
+    expect(el.querySelector('[class*="bg-success/10"]')).not.toBeNull();
+    expect(el.innerHTML).not.toContain('text-emerald-');
   });
 
   it('CP-RF02-10: opens WhatsApp, shows the code and polls until the number is verified', async () => {

@@ -10,7 +10,7 @@ import { Appointment } from '../../core/models';
   imports: [LucideCheckCheck],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'flex flex-col gap-3 rounded-xl border border-success/30 bg-success/10 p-4 dark:bg-success/20',
+    class: 'flex flex-col gap-3 rounded-xl border border-success/30 bg-success/10 p-4',
     'aria-label': 'Vista previa del mensaje de WhatsApp',
   },
   template: `

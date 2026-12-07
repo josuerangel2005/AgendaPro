@@ -1,7 +1,7 @@
 import { FORCED_PASSWORD_CHANGE_PATH } from '../../core/api/password-change';
 import { Routes } from '@angular/router';
-import { authGuard, roleGuard, ROUTE_ROLES_KEY, staffLandingRedirect } from '../../core/guards/staff-access';
-import { sectionRoles } from './staff-sections';
+import { authGuard, permissionGuard, ROUTE_PERMISSIONS_KEY, staffLandingRedirect } from '../../core/guards/staff-access';
+import { sectionPermissions } from './staff-sections';
 
 export const STAFF_ROUTES: Routes = [
   {
@@ -42,47 +42,47 @@ export const STAFF_ROUTES: Routes = [
       { path: '', pathMatch: 'full', redirectTo: staffLandingRedirect },
       {
         path: 'agenda',
-        canActivate: [roleGuard],
-        data: { [ROUTE_ROLES_KEY]: sectionRoles('agenda') },
+        canActivate: [permissionGuard],
+        data: { [ROUTE_PERMISSIONS_KEY]: sectionPermissions('agenda') },
         loadComponent: () => import('./pages/agenda-page').then((m) => m.AgendaPage),
       },
       {
         path: 'mi-agenda',
-        canActivate: [roleGuard],
-        data: { [ROUTE_ROLES_KEY]: sectionRoles('mi-agenda') },
+        canActivate: [permissionGuard],
+        data: { [ROUTE_PERMISSIONS_KEY]: sectionPermissions('mi-agenda') },
         loadComponent: () => import('./pages/my-agenda-page').then((m) => m.MyAgendaPage),
       },
       {
         path: 'reportes',
-        canActivate: [roleGuard],
-        data: { [ROUTE_ROLES_KEY]: sectionRoles('reportes') },
+        canActivate: [permissionGuard],
+        data: { [ROUTE_PERMISSIONS_KEY]: sectionPermissions('reportes') },
         loadComponent: () => import('./pages/reports-page').then((m) => m.ReportsPage),
       },
       {
         path: 'procedimientos',
-        canActivate: [roleGuard],
-        data: { [ROUTE_ROLES_KEY]: sectionRoles('procedimientos') },
+        canActivate: [permissionGuard],
+        data: { [ROUTE_PERMISSIONS_KEY]: sectionPermissions('procedimientos') },
         loadComponent: () =>
           import('./pages/admin-procedures-page').then((m) => m.AdminProceduresPage),
       },
       {
         path: 'personal',
-        canActivate: [roleGuard],
-        data: { [ROUTE_ROLES_KEY]: sectionRoles('personal') },
+        canActivate: [permissionGuard],
+        data: { [ROUTE_PERMISSIONS_KEY]: sectionPermissions('personal') },
         loadComponent: () => import('./pages/admin-staff-page').then((m) => m.AdminStaffPage),
       },
       {
         path: 'configuracion',
         title: 'Configuración de la clínica · AgendaPro',
-        canActivate: [roleGuard],
-        data: { [ROUTE_ROLES_KEY]: sectionRoles('configuracion') },
+        canActivate: [permissionGuard],
+        data: { [ROUTE_PERMISSIONS_KEY]: sectionPermissions('configuracion') },
         loadComponent: () =>
           import('./pages/clinic-settings-page').then((m) => m.ClinicSettingsPage),
       },
       {
         path: 'mi-perfil',
-        canActivate: [roleGuard],
-        data: { [ROUTE_ROLES_KEY]: sectionRoles('mi-perfil') },
+        canActivate: [permissionGuard],
+        data: { [ROUTE_PERMISSIONS_KEY]: sectionPermissions('mi-perfil') },
         loadComponent: () => import('./pages/staff-profile-page').then((m) => m.StaffProfilePage),
       },
     ],

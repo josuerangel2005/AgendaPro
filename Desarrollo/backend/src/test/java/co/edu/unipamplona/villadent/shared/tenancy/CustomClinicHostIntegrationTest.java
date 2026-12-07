@@ -1,5 +1,7 @@
 package co.edu.unipamplona.villadent.shared.tenancy;
 
+import co.edu.unipamplona.villadent.support.TestAuthorities;
+
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -84,7 +86,7 @@ class CustomClinicHostIntegrationTest {
                 db, clinicB, "Assistant B", UUID.randomUUID() + "@example.test", "unused", "AUXILIAR");
         RequestPostProcessor assistant = jwt().jwt(token -> token
                         .claim("userId", user).claim("clinicId", clinicB).claim("role", "AUXILIAR"))
-                .authorities(new SimpleGrantedAuthority("ROLE_AUXILIAR"));
+                .authorities(TestAuthorities.of("AUXILIAR"));
         for (String host : new String[] {DOMAIN, "otro.ejemplo.com"}) {
             mvc.perform(get(PROFILE).with(assistant).header(HttpHeaders.HOST, "api:8080")
                             .header(CLINIC_HOST, host))

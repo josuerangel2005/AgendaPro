@@ -6,7 +6,7 @@ import { BigButton } from '../../../shared/ui/big-button';
 import { StatusBadge } from '../../../shared/ui/status-badge';
 import { AppointmentDetail } from '../components/appointment-detail';
 import { DateNav } from '../components/date-nav';
-import { DayAgenda, SINGLETON_FRAME_MAX_WIDTH } from '../components/day-agenda';
+import { COMPACT_SINGLETON_FRAME_MAX_WIDTH, DayAgenda, SINGLETON_FRAME_MAX_WIDTH } from '../components/day-agenda';
 
 /** Read-only agenda of the logged-in dentist (prototype `MiAgendaView`, container). */
 @Component({
@@ -42,7 +42,7 @@ import { DayAgenda, SINGLETON_FRAME_MAX_WIDTH } from '../components/day-agenda';
 
     <div
       class="grid grid-cols-[minmax(0,1fr)] gap-4 lg:items-start lg:grid-cols-[minmax(0,var(--timeline-track,1fr))_22rem]"
-      [style.--timeline-track]="own().length ? singletonTrackWidth : null"
+      [style.--timeline-track]="own().length ? singletonTrackWidth() : null"
     >
       <app-day-agenda
         class="min-w-0"
@@ -100,7 +100,9 @@ export class MyAgendaPage {
   protected readonly now = this.store.now();
   protected readonly today = toDateKey(this.now);
   // The track is the frame's own cap, so the column and the agenda cannot drift apart.
-  protected readonly singletonTrackWidth = SINGLETON_FRAME_MAX_WIDTH;
+  protected readonly singletonTrackWidth = computed(() =>
+    this.compactView() ? COMPACT_SINGLETON_FRAME_MAX_WIDTH : SINGLETON_FRAME_MAX_WIDTH,
+  );
 
   protected readonly date = signal(this.today);
   /** The agenda opens compact: only the hours somebody works. */

@@ -111,7 +111,7 @@ public interface ClinicWebMapper {
             return null;
         }
         return new UpdateClinicSettingsUseCase.BrandingCommand(
-                branding.logoUrl(), branding.logoDarkUrl(),
+                branding.logoUrl(),
                 branding.primaryColor(), branding.accentColor(), branding.siteDescription());
     }
 

@@ -1,5 +1,7 @@
 package co.edu.unipamplona.villadent.modules.clinics;
 
+import co.edu.unipamplona.villadent.support.TestAuthorities;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -42,7 +44,6 @@ class ClinicFaviconIntegrationTest {
     static final String FAVICON = "/api/v1/clinic/settings/favicon";
     static final String STORED_URL = "https://example.test/villadent/clinics/clinic-favicon.ico";
     static final String PREVIOUS_LOGO = "https://example.test/villadent/clinics/clinic-logo.png";
-    static final String PREVIOUS_DARK_LOGO = "https://example.test/villadent/clinics/clinic-logo-dark.png";
     static final String PREVIOUS_FAVICON = "https://example.test/villadent/clinics/old-favicon.ico";
 
     static final int MAX_BYTES = 1024 * 1024;
@@ -77,7 +78,7 @@ class ClinicFaviconIntegrationTest {
 
     RequestPostProcessor as(String role) {
         return jwt().jwt(token -> token.claim("userId", 1L).claim("role", role).claim("clinicId", clinicId))
-                .authorities(new SimpleGrantedAuthority("ROLE_" + role));
+                .authorities(TestAuthorities.of(role));
     }
 
     @Test
@@ -154,23 +155,18 @@ class ClinicFaviconIntegrationTest {
     @Test
     @DisplayName("Saving the clinic settings keeps the favicon and the rest of the brand")
     void savingTheSettingsKeepsTheFavicon() throws Exception {
-        db.update("""
-                UPDATE configuracion_clinica
-                   SET favicon_url = ?, logo_oscuro_url = ?
-                 WHERE id_clinica = ?
-                """, PREVIOUS_FAVICON, PREVIOUS_DARK_LOGO, clinicId);
+        db.update("UPDATE configuracion_clinica SET favicon_url = ? WHERE id_clinica = ?",
+                PREVIOUS_FAVICON, clinicId);
 
         mvc.perform(put("/api/v1/clinic/settings").with(as("AUXILIAR"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(settingsBody()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.branding.faviconUrl").value(PREVIOUS_FAVICON))
-                .andExpect(jsonPath("$.branding.logoUrl").value(PREVIOUS_LOGO))
-                .andExpect(jsonPath("$.branding.logoDarkUrl").value(PREVIOUS_DARK_LOGO));
+                .andExpect(jsonPath("$.branding.logoUrl").value(PREVIOUS_LOGO));
 
         assertThat(configuration()).containsEntry("favicon_url", PREVIOUS_FAVICON)
-                .containsEntry("logo_url", PREVIOUS_LOGO)
-                .containsEntry("logo_oscuro_url", PREVIOUS_DARK_LOGO);
+                .containsEntry("logo_url", PREVIOUS_LOGO);
     }
 
     @Test
@@ -195,7 +191,7 @@ class ClinicFaviconIntegrationTest {
 
     private Map<String, Object> configuration() {
         return db.queryForMap("""
-                SELECT favicon_url, logo_url, logo_oscuro_url
+                SELECT favicon_url, logo_url
                   FROM configuracion_clinica
                  WHERE id_clinica = ?
                 """, clinicId);
@@ -215,14 +211,13 @@ class ClinicFaviconIntegrationTest {
                   ],
                   "branding": {
                     "logoUrl": "%s",
-                    "logoDarkUrl": "%s",
                     "primaryColor": "#123456",
                     "siteDescription": "Sitio"
                   },
                   "privacyPolicy": "Política",
                   "reminderTimes": {"dayBefore": "19:00", "sameDay": "09:00"}
                 }
-                """.formatted(PREVIOUS_LOGO, PREVIOUS_DARK_LOGO);
+                """.formatted(PREVIOUS_LOGO);
     }
 
     private static byte[] ico(int size) {

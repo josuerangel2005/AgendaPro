@@ -2,7 +2,6 @@ package co.edu.unipamplona.villadent.modules.clinics.infrastructure.web;
 
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetClinicSettingsUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ReplaceClinicFaviconUseCase;
-import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ReplaceClinicLogoDarkUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ReplaceClinicLogoUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.UpdateClinicSettingsUseCase;
 import co.edu.unipamplona.villadent.shared.tenancy.TenantContext;
@@ -27,7 +26,6 @@ public class ClinicSettingsController {
     private final GetClinicSettingsUseCase getSettings;
     private final UpdateClinicSettingsUseCase updateSettings;
     private final ReplaceClinicLogoUseCase replaceLogo;
-    private final ReplaceClinicLogoDarkUseCase replaceLogoDark;
     private final ReplaceClinicFaviconUseCase replaceFavicon;
     private final ClinicWebMapper mapper;
 
@@ -35,13 +33,11 @@ public class ClinicSettingsController {
             GetClinicSettingsUseCase getSettings,
             UpdateClinicSettingsUseCase updateSettings,
             ReplaceClinicLogoUseCase replaceLogo,
-            ReplaceClinicLogoDarkUseCase replaceLogoDark,
             ReplaceClinicFaviconUseCase replaceFavicon,
             ClinicWebMapper mapper) {
         this.getSettings = getSettings;
         this.updateSettings = updateSettings;
         this.replaceLogo = replaceLogo;
-        this.replaceLogoDark = replaceLogoDark;
         this.replaceFavicon = replaceFavicon;
         this.mapper = mapper;
     }
@@ -63,25 +59,10 @@ public class ClinicSettingsController {
         return new ClinicLogoResponse(replaceLogo.replace(TenantContext.requireClinicId(), logo.getBytes()));
     }
 
-    /** The dark-theme logo is uploaded apart from the light one and has its own column. */
-    @PutMapping(path = "/logo-dark", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ClinicLogoDarkResponse replaceLogoDark(@RequestPart("logoDark") MultipartFile logoDark)
-            throws IOException {
-        return new ClinicLogoDarkResponse(
-                replaceLogoDark.replace(TenantContext.requireClinicId(), logoDark.getBytes()));
-    }
-
     /** Removes the clinic logo, so the site falls back to the packaged mark. */
     @DeleteMapping("/logo")
     public ResponseEntity<Void> removeLogo() {
         replaceLogo.clear(TenantContext.requireClinicId());
-        return ResponseEntity.noContent().build();
-    }
-
-    /** Removes the dark-theme logo, so the dark theme inherits the light one. */
-    @DeleteMapping("/logo-dark")
-    public ResponseEntity<Void> removeLogoDark() {
-        replaceLogoDark.clear(TenantContext.requireClinicId());
         return ResponseEntity.noContent().build();
     }
 

@@ -39,7 +39,7 @@ class PublicClinicContractTest {
     // S2 widens the branding object on purpose: the tab icon arrives with the favicon
     // upload endpoint and the public site reads it from here.
     private static final Set<String> BRANDING_KEYS = Set.of(
-            "logoUrl", "logoDarkUrl", "primaryColor", "accentColor", "siteDescription", "faviconUrl");
+            "logoUrl", "primaryColor", "accentColor", "siteDescription", "faviconUrl");
     private static final Set<String> SHIFT_KEYS = Set.of("name", "start", "end");
 
     private static final Pattern HH_MM = Pattern.compile("^\\d{2}:\\d{2}$");
@@ -100,9 +100,6 @@ class PublicClinicContractTest {
         Map<String, Object> branding = (Map<String, Object>) brandingValue;
         assertThat(branding.keySet()).as("branding keys").containsExactlyInAnyOrderElementsOf(BRANDING_KEYS);
         assertLogoSiteReference("branding.logoUrl", branding.get("logoUrl"));
-        if (branding.get("logoDarkUrl") != null) {
-            assertLogoSiteReference("branding.logoDarkUrl", branding.get("logoDarkUrl"));
-        }
         assertThat(branding.get("primaryColor")).as("branding.primaryColor").isInstanceOfSatisfying(
                 String.class, color -> assertThat(color).as("branding.primaryColor").matches(HEX_COLOR));
         if (branding.get("accentColor") != null) {

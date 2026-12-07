@@ -4,22 +4,37 @@ import type { LoginResponseDto } from './support/api';
 import {
   getSession,
   login,
+  loginAsAdmin,
   loginAsAuxiliar,
   loginAsOdontologa,
 } from './support/ui';
 
-test('CP-RF09-01: shows only the signed-in role functions', async ({ page }) => {
+test('CP-RF09-01: shows only the functions allowed by the permissions', async ({ page }) => {
   await loginAsAuxiliar(page);
-  const auxiliarNav = page.getByRole('navigation', {
+  const receptionNav = page.getByRole('navigation', {
     name: 'Secciones del panel',
     exact: true,
   });
-  await expect(auxiliarNav.getByRole('link', { name: 'Agenda', exact: true })).toBeVisible();
-  await expect(auxiliarNav.getByRole('link', { name: 'Reportes', exact: true })).toBeVisible();
-  await expect(auxiliarNav.getByRole('link', { name: 'Mi agenda', exact: true })).toHaveCount(0);
-  // S8 + the account menu: the profile and the clinic settings belong to the avatar, not
-  // to the bar of working sections.
-  await expect(auxiliarNav.getByRole('link', { name: 'Mi perfil', exact: true })).toHaveCount(0);
+  await expect(receptionNav.getByRole('link', { name: 'Agenda', exact: true })).toBeVisible();
+  await expect(receptionNav.getByRole('link', { name: 'Procedimientos', exact: true })).toBeVisible();
+  await expect(receptionNav.getByRole('link', { name: 'Personal', exact: true })).toBeVisible();
+  await expect(receptionNav.getByRole('link', { name: 'Reportes', exact: true })).toHaveCount(0);
+  await expect(receptionNav.getByRole('link', { name: 'Mi agenda', exact: true })).toHaveCount(0);
+
+  // Reception can create staff but not deactivate it.
+  await page.goto('/panel/personal');
+  await expect(page.getByRole('button', { name: /Desactivar a / })).toHaveCount(0);
+
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/ingreso');
+  await loginAsAdmin(page);
+  const adminNav = page.getByRole('navigation', {
+    name: 'Secciones del panel',
+    exact: true,
+  });
+  await expect(adminNav.getByRole('link', { name: 'Reportes', exact: true })).toBeVisible();
+  await page.goto('/panel/personal');
+  await expect(page.getByRole('button', { name: /Desactivar a / }).first()).toBeVisible();
 
   await page.evaluate(() => localStorage.clear());
   await page.goto('/ingreso');
@@ -30,7 +45,6 @@ test('CP-RF09-01: shows only the signed-in role functions', async ({ page }) => 
     exact: true,
   });
   await expect(dentistNav.getByRole('link', { name: 'Mi agenda', exact: true })).toBeVisible();
-  await expect(dentistNav.getByRole('link', { name: 'Mi perfil', exact: true })).toHaveCount(0);
   await expect(dentistNav.getByRole('link', { name: 'Agenda', exact: true })).toHaveCount(0);
   await expect(dentistNav.getByRole('link', { name: 'Reportes', exact: true })).toHaveCount(0);
 
@@ -43,7 +57,7 @@ test('CP-RF09-01: shows only the signed-in role functions', async ({ page }) => 
 test('CP-RF09-02: rejects a wrong password and does not create a session', async ({
   page,
 }) => {
-  await login(page, 'ana@villadent.co', 'contraseña-incorrecta');
+  await login(page, 'recepcion@villadent.co', 'contraseña-incorrecta');
 
   await expect(
     page
@@ -57,7 +71,7 @@ test('CP-RF09-02: rejects a wrong password and does not create a session', async
   expect(await getSession(page)).toBeNull();
 });
 
-test('CP-RF09-03: redirects an unauthorized reports route and the API answers 403', async ({
+test('CP-RF09-03: reception and dentist are redirected from reports and the API answers 403', async ({
   api,
   page,
 }) => {
@@ -66,7 +80,7 @@ test('CP-RF09-03: redirects an unauthorized reports route and the API answers 40
       response.url().includes('/api/v1/auth/login') &&
       response.request().method() === 'POST',
   );
-  await loginAsOdontologa(page);
+  await loginAsAuxiliar(page);
   const loginResponse = await loginResponsePromise;
   expect(loginResponse.status()).toBe(200);
   const loginBody = (await loginResponse.json()) as LoginResponseDto;
@@ -85,4 +99,25 @@ test('CP-RF09-03: redirects an unauthorized reports route and the API answers 40
     params: { from, to },
   });
   expect(response.status()).toBe(403);
+});
+
+test('CP-RF09-05: reception cannot assign the administrator role', async ({ api }) => {
+  const login = await api.post('/api/v1/auth/login', {
+    data: { email: 'recepcion@villadent.co', password: 'villadent2024' },
+  });
+  expect(login.ok()).toBe(true);
+  const { token } = (await login.json()) as { token: string };
+
+  const created = await api.post('/api/v1/staff', {
+    headers: { Authorization: `Bearer ${token}` },
+    data: {
+      name: 'Dueño Intruso',
+      email: `intruso-${Date.now()}@villadent.co`,
+      password: 'clave-segura',
+      roles: ['ADMIN'],
+    },
+  });
+
+  expect(created.status()).toBe(403);
+  expect((await created.json()) as { code: string }).toMatchObject({ code: 'FORBIDDEN' });
 });

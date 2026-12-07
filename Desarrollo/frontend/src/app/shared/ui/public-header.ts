@@ -3,8 +3,7 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { LucideLockKeyhole } from '@lucide/angular';
 import { ClinicConfigService } from '../../core/clinic/clinic-config.service';
 import { scheduleLines, whatsappLink } from '../../core/config/clinic';
-import { Logo, NEUTRAL_LOGO, NEUTRAL_LOGO_DARK } from './logo';
-import { ThemeToggle } from './theme-toggle';
+import { Logo, NEUTRAL_LOGO } from './logo';
 
 /** Digits of a phone number, so the same number written two ways is still one number. */
 function digitsOnly(value: string): string {
@@ -13,7 +12,7 @@ function digitsOnly(value: string): string {
 
 @Component({
   selector: 'header[appPublicHeader]',
-  imports: [Logo, LucideLockKeyhole, RouterLink, RouterLinkActive, ThemeToggle],
+  imports: [Logo, LucideLockKeyhole, RouterLink, RouterLinkActive],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // A band of card on the canvas, divided by the same hairline every other block uses.
   host: { class: 'border-b border-border bg-card' },
@@ -21,7 +20,6 @@ function digitsOnly(value: string): string {
     <div class="public-container flex items-center justify-between gap-2 py-2.5 sm:gap-4">
       <app-logo class="shrink-0" />
       <div class="flex min-w-0 items-center gap-1">
-        <app-theme-toggle />
         <!-- Hidden on /ingreso: the login page already states it in its h1 (one label per screen). -->
         <a
           routerLink="/ingreso"
@@ -56,8 +54,7 @@ export class PublicHeader {}
         <!-- The same mark the header paints, so both ends of the page identify the clinic
              the same way; the packaged one only fills the gap of a clinic without a logo.
              Decorative: the clinic name is printed right below. -->
-        <img [src]="logoLight()" alt="" class="h-10 w-auto dark:hidden" />
-        <img [src]="logoDark()" alt="" class="hidden h-10 w-auto dark:block" />
+        <img [src]="logoLight()" alt="" class="h-10 w-auto" />
         <p class="mt-2 text-base font-semibold text-foreground">{{ clinic()?.name }}</p>
         <p class="mt-2 leading-relaxed text-pretty">
           ¡No dejes pasar la oportunidad de cuidar tu sonrisa!
@@ -118,12 +115,6 @@ export class PublicFooter {
    */
   protected readonly logoLight = computed(
     () => this.clinic()?.branding.logoUrl || NEUTRAL_LOGO.src,
-  );
-  protected readonly logoDark = computed(
-    () =>
-      this.clinic()?.branding.logoDarkUrl ||
-      this.clinic()?.branding.logoUrl ||
-      NEUTRAL_LOGO_DARK.src,
   );
   protected readonly whatsappNumber = computed(() => this.clinic()?.whatsapp ?? '');
   /**

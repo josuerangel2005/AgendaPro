@@ -8,7 +8,7 @@ import { cn, mergeClasses } from './class-names';
  * substituted for it (deviation L4 of the spec).
  */
 const CONTROL_BASE =
-  'w-full h-10 rounded-md border bg-muted px-3 text-sm text-foreground placeholder:text-placeholder-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:border-primary dark:bg-secondary';
+  'w-full h-10 rounded-md border bg-muted px-3 text-sm text-foreground placeholder:text-placeholder-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card focus-visible:border-primary';
 
 /**
  * Chevron used as a select mask.

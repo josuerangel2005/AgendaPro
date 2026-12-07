@@ -1,5 +1,7 @@
 package co.edu.unipamplona.villadent.modules.clinics;
 
+import co.edu.unipamplona.villadent.support.TestAuthorities;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -31,7 +33,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-/** The auxiliary uploads the logo of its own clinic; the dark logo is a separate field. */
+/** The auxiliary uploads the logo of its own clinic. */
 @Import({TestcontainersConfiguration.class, ClinicLogoIntegrationTest.FakeLogoStorage.class})
 @SpringBootTest(properties = "app.bootstrap-admin.enabled=false")
 @AutoConfigureMockMvc
@@ -39,7 +41,6 @@ class ClinicLogoIntegrationTest {
 
     static final String LOGO = "/api/v1/clinic/settings/logo";
     static final String STORED_URL = "https://example.test/villadent/clinics/clinic-logo.png";
-    static final String PREVIOUS_DARK_LOGO = "https://example.test/villadent/clinics/clinic-logo-dark.png";
 
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate db;
@@ -61,32 +62,28 @@ class ClinicLogoIntegrationTest {
     }
 
     @BeforeEach
-    void seedClinicWithADarkLogo() {
+    void seedClinic() {
         clinicId = TenantTestSupport.createClinic(
                 db, "logo-" + UUID.randomUUID(), "Clínica Logo", true);
-        db.update("UPDATE configuracion_clinica SET logo_oscuro_url = ? WHERE id_clinica = ?",
-                PREVIOUS_DARK_LOGO, clinicId);
     }
 
     RequestPostProcessor as(String role) {
         return jwt().jwt(token -> token.claim("userId", 1L).claim("role", role).claim("clinicId", clinicId))
-                .authorities(new SimpleGrantedAuthority("ROLE_" + role));
+                .authorities(TestAuthorities.of(role));
     }
 
     @Test
-    @DisplayName("An auxiliary uploads a PNG and the clinic keeps its dark logo")
+    @DisplayName("An auxiliary uploads a PNG and the clinic keeps it")
     void anAuxiliaryUploadsTheLogo() throws Exception {
         upload(png(16)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.logoUrl").value(STORED_URL));
 
         Map<String, Object> configuration = configuration();
-        assertThat(configuration).containsEntry("logo_url", STORED_URL)
-                .containsEntry("logo_oscuro_url", PREVIOUS_DARK_LOGO);
+        assertThat(configuration).containsEntry("logo_url", STORED_URL);
 
-        // The settings endpoint that existed before keeps answering both logos.
+        // The settings endpoint keeps answering the logo.
         mvc.perform(get("/api/v1/clinic/settings").with(as("AUXILIAR"))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.branding.logoUrl").value(STORED_URL))
-                .andExpect(jsonPath("$.branding.logoDarkUrl").value(PREVIOUS_DARK_LOGO));
+                .andExpect(jsonPath("$.branding.logoUrl").value(STORED_URL));
     }
 
     @Test
@@ -119,8 +116,7 @@ class ClinicLogoIntegrationTest {
                 .andExpect(jsonPath("$.code").value("CLINIC_LOGO_UPLOAD_FAILED"))
                 .andExpect(jsonPath("$.detail").value("No pudimos subir la imagen. Intenta de nuevo."));
 
-        assertThat(configuration()).containsEntry("logo_url", null)
-                .containsEntry("logo_oscuro_url", PREVIOUS_DARK_LOGO);
+        assertThat(configuration()).containsEntry("logo_url", null);
     }
 
     @Test
@@ -141,15 +137,14 @@ class ClinicLogoIntegrationTest {
     }
 
     @Test
-    @DisplayName("An auxiliary removes the logo and the dark logo survives")
+    @DisplayName("An auxiliary removes the logo")
     void anAuxiliaryRemovesTheLogo() throws Exception {
         db.update("UPDATE configuracion_clinica SET logo_url = ? WHERE id_clinica = ?",
                 STORED_URL, clinicId);
 
         mvc.perform(delete(LOGO).with(as("AUXILIAR"))).andExpect(status().isNoContent());
 
-        assertThat(configuration()).containsEntry("logo_url", null)
-                .containsEntry("logo_oscuro_url", PREVIOUS_DARK_LOGO);
+        assertThat(configuration()).containsEntry("logo_url", null);
     }
 
     private ResultActions upload(byte[] bytes) throws Exception {
@@ -162,7 +157,7 @@ class ClinicLogoIntegrationTest {
 
     private Map<String, Object> configuration() {
         return db.queryForMap(
-                "SELECT logo_url, logo_oscuro_url FROM configuracion_clinica WHERE id_clinica = ?", clinicId);
+                "SELECT logo_url FROM configuracion_clinica WHERE id_clinica = ?", clinicId);
     }
 
     private static byte[] png(int size) {

@@ -173,15 +173,24 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
         // correo_verificado_en is written explicitly: the moment comes from the factory
         // that created the first auxiliary (EmailVerificationPolicy in ProvisionClinicService),
         // and is NULL while the account waits for its confirmation link.
-        jdbc.update("""
-                insert into usuarios (nombre, correo, password_hash, id_rol, activo, id_clinica,
+        Long firstAssistantId = jdbc.queryForObject("""
+                insert into usuarios (nombre, correo, password_hash, activo, id_clinica,
                                       correo_verificado_en)
-                values (?, ?, ?, (select id_rol from roles where nombre_rol = 'AUXILIAR'), true, ?, ?)
-                """, clinic.firstAssistant().name(), clinic.firstAssistant().email(),
+                values (?, ?, ?, true, ?, ?)
+                returning id_usuario
+                """, Long.class,
+                clinic.firstAssistant().name(), clinic.firstAssistant().email(),
                 clinic.firstAssistant().passwordHash(), clinicId,
                 clinic.firstAssistant().emailVerifiedAt() == null
                         ? null
                         : java.sql.Timestamp.from(clinic.firstAssistant().emailVerifiedAt()));
+        // The first user of a new clinic is its owner: reception plus administration.
+        for (String role : new String[] {"AUXILIAR", "ADMIN"}) {
+            jdbc.update("""
+                    insert into usuario_roles (id_usuario, id_rol)
+                    select ?, id_rol from roles where nombre_rol = ?
+                    """, firstAssistantId, role);
+        }
 
         return new Clinic(clinicId,
                 new co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicSlug(clinic.slug()),
