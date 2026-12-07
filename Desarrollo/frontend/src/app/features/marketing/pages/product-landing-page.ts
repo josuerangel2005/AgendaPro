@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  ElementRef,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, signal, viewChild } from '@angular/core';
 import {
   LucideArrowRight,
   LucideBuilding2,
@@ -18,8 +10,6 @@ import {
   LucideMessageCircle,
   LucideX,
 } from '@lucide/angular';
-import { applyTheme, storedTheme } from '../../../shared/browser/theme';
-import { ThemeToggle } from '../../../shared/ui/theme-toggle';
 import { DotField } from '../components/dot-field';
 
 /** Icon keys the template knows how to draw (Lucide directives are static selectors). */
@@ -27,10 +17,10 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
 
 /**
  * The product's own site (the SaaS, not a clinic). It runs on a host that names no clinic
- * and wears AgendaPro's own brand: a palette tinted with the logo's violet (`.brand-surface`)
- * and the blue-to-violet of its check on the actions and accents. It never borrows the colour
- * of a tenant. It starts dark, like the brand, unless the visitor chose a theme; the switch
- * stays, and leaving the page without choosing gives the app back its light default.
+ * and wears AgendaPro's own brand: always dark, on its own surface (`.brand-surface`: black
+ * with a charcoal light in the middle), with the blue-to-violet of the logo's check on the
+ * actions and accents. It has no theme switch and never touches the theme of the rest of the
+ * app, and it never borrows the colour of a tenant.
  *
  * It reads as a landing page: a hero with the logo drawn in dots, then one short block per
  * question a clinic owner asks (what it is, is it for me, what it does, what changes, what it
@@ -42,7 +32,6 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
 @Component({
   selector: 'app-product-landing-page',
   imports: [
-    ThemeToggle,
     DotField,
     LucideArrowRight,
     LucideBuilding2,
@@ -78,7 +67,7 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
             alt=""
             width="36"
             height="36"
-            class="size-9 shrink-0 rounded-lg"
+            class="size-9 shrink-0"
           />
           <span>Agenda<span class="text-brand">Pro</span></span>
         </a>
@@ -93,7 +82,6 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
           <a href="#planes">Planes</a>
         </nav>
         <div class="flex items-center gap-1">
-          <app-theme-toggle />
           <!-- On phones the hero's own button sits right below, so the header keeps one row. -->
           <span class="hidden sm:block">
             <a [href]="demoHref" [class]="primaryButton">Pedir una demostración</a>
@@ -119,11 +107,12 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
               id="hero-title"
               class="mb-5 text-4xl leading-[1.08] font-medium tracking-tight text-balance sm:text-5xl lg:text-[2.75rem] xl:text-[3.1rem]"
             >
-              La agenda de tu clínica deja de depender de una libreta y un teléfono ocupado
+              La gestión de tu negocio, más fácil, organizada y eficiente.
             </h1>
             <p class="mb-8 max-w-[560px] text-lg leading-relaxed text-muted-foreground">
-              Tus pacientes reservan solos, con los horarios reales de cada odontólogo, y reciben el
-              recordatorio por WhatsApp. Tu equipo ve el día completo en una pantalla.
+              Administra tus citas, organiza tus horarios y facilita las reservas de tus clientes
+              desde un solo lugar. Optimiza tu tiempo, simplifica tus tareas y mantén tu negocio
+              siempre organizado.
             </p>
             <div class="flex flex-wrap items-center gap-3">
               <a [href]="demoHref" [class]="primaryButton + ' gap-2'">
@@ -542,14 +531,6 @@ export class ProductLandingPage {
   private readonly zoom = viewChild.required<ElementRef<HTMLDialogElement>>('zoom');
   /** The screenshot on show, by index. */
   protected readonly shown = signal(0);
-
-  constructor() {
-    // Before the header's switch reads the painted theme, so the switch starts in step.
-    if (storedTheme() === null) applyTheme('dark');
-    inject(DestroyRef).onDestroy(() => {
-      if (storedTheme() === null) applyTheme('light');
-    });
-  }
 
   protected openZoom(): void {
     const dialog = this.zoom().nativeElement;

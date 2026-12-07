@@ -34,13 +34,12 @@ chulito del logo. Las clínicas conservan el suyo.
 | `--brand-to` | `#9b50dc` | Fin del degradado; el texto blanco mide al menos 4.59:1 en todo el degradado |
 | `--brand` | `#5b45d0` claro · `#a99bf7` oscuro | Texto e íconos de acento: 6.55:1 y 7.44:1 sobre el fondo |
 
-La landing usa su propia superficie (`.brand-surface` en `styles.css`): arranca en oscuro si
-el visitante no eligió tema, con fondo casi negro (`#0b0b0c`) y una luz gris carbón al centro
-(`#333336`), fija a la ventana; tarjetas y bordes en grises neutros. En claro es la misma idea
-en blanco. El logo nuevo es la pieza de la marca tal cual, en `public/brand/agendapro-mark.png`
-(256 px, sobre su fondo carbón): la A doblada como una cinta, cara frontal `#f3f3f5` y cara
+La landing usa su propia superficie (`.brand-surface` en `styles.css`), siempre oscura y sin
+botón de tema: fondo casi negro (`#0b0b0c`) con una luz gris carbón al centro (`#333336`), fija
+a la ventana; tarjetas y bordes en grises neutros. No toca el tema del resto de la app. El logo nuevo es la pieza de la marca tal cual, recortada de su fondo, en
+`public/brand/agendapro-mark.png` (256 px, fondo transparente): la A doblada como una cinta, cara frontal `#f3f3f5` y cara
 interior `#a3abb6`–`#c8c9d1`, y el chulito de `#2239ac` en la base a `#ba68f2` en la punta. El
-encabezado lo muestra como mosaico y los puntos de la portada lo muestrean píxel a píxel, con
+encabezado lo muestra junto al nombre y los puntos de la portada lo muestrean píxel a píxel, con
 su color. El resto de la app conserva la marca neutra anterior.
 
 ## Tipografía

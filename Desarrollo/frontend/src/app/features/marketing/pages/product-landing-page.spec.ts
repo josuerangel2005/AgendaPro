@@ -1,6 +1,5 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { THEME_STORAGE_KEY } from '../../../shared/browser/theme';
 import { text } from '../../../shared/testing/dom';
 import { ProductLandingPage } from './product-landing-page';
 
@@ -11,7 +10,6 @@ import { ProductLandingPage } from './product-landing-page';
  */
 describe('product landing page', () => {
   beforeEach(() => {
-    localStorage.clear();
     document.documentElement.classList.remove('dark');
   });
 
@@ -25,8 +23,13 @@ describe('product landing page', () => {
 
   it('opens with the product promise and its three figures', () => {
     const el = render();
-    expect(el.querySelector('h1')?.textContent).toContain(
-      'La agenda de tu clínica deja de depender de una libreta y un teléfono ocupado',
+    expect(el.querySelector('h1')?.textContent?.trim()).toBe(
+      'La gestión de tu negocio, más fácil, organizada y eficiente.',
+    );
+    expect(el.querySelector('#inicio h1 + p')?.textContent?.trim()).toBe(
+      'Administra tus citas, organiza tus horarios y facilita las reservas de tus clientes desde ' +
+        'un solo lugar. Optimiza tu tiempo, simplifica tus tareas y mantén tu negocio siempre ' +
+        'organizado.',
     );
     expect(text(el)).toContain('2 min');
     expect(text(el)).toContain('24/7');
@@ -190,34 +193,14 @@ describe('product landing page', () => {
     }
   });
 
-  it('starts dark when the visitor has not chosen a theme', () => {
-    render();
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-    // Nothing is stored: the dark start is the page's default, not the visitor's choice.
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
-  });
-
-  it('keeps the theme the visitor already chose', () => {
-    localStorage.setItem(THEME_STORAGE_KEY, 'light');
-    render();
-    expect(document.documentElement.classList.contains('dark')).toBe(false);
-  });
-
-  it('gives the rest of the app back its light default when the visitor leaves without choosing', () => {
-    render();
-    TestBed.resetTestingModule();
-    expect(document.documentElement.classList.contains('dark')).toBe(false);
-  });
-
-  it('offers the light/dark switch on the product surface too', () => {
+  it('is always dark, on its own surface, and offers no theme switch', () => {
     const el = render();
-    const button = el.querySelector('button[aria-pressed]') as HTMLButtonElement | null;
-    expect(button?.getAttribute('aria-label')).toBe('Cambiar a tema claro');
-
-    button?.click();
-
+    const host = el as HTMLElement;
+    expect(host.classList).toContain('brand-surface');
+    expect(el.querySelector('header button')).toBeNull();
+    expect(el.querySelector('app-theme-toggle')).toBeNull();
+    // The page paints its own dark ground: it never touches the theme of the rest of the app.
     expect(document.documentElement.classList.contains('dark')).toBe(false);
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
   });
 
   it('shows the new product mark, the A with the check, next to the name in the header', () => {

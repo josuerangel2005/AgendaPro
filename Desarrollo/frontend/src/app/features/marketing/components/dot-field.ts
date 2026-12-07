@@ -762,7 +762,7 @@ const MARK_RASTER = 200;
 
 /**
  * Samples the brand's artwork: every pixel of the mark becomes a point with its own colour;
- * the ground, the shadows and the gaps (dark and grey) are left out. Bright faces are marked
+ * the transparent ground and any dark shadow or gap are left out. Bright faces are marked
  * as the ridge and the coloured check as brand, which sets their depth.
  */
 function sampleImage(image: HTMLImageElement): Sample | null {
@@ -788,6 +788,7 @@ function sampleImage(image: HTMLImageElement): Sample | null {
       const r = data[at];
       const g = data[at + 1];
       const b = data[at + 2];
+      if (data[at + 3] < 128) continue;
       const light = r * 0.299 + g * 0.587 + b * 0.114;
       const saturation = Math.max(r, g, b) - Math.min(r, g, b);
       const isBrand = saturation > 60;

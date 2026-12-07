@@ -431,29 +431,14 @@
 }
 
 /*
- * AgendaPro's own surface (the product landing only; clinics keep theirs). Its ground is
- * the one of the brand pieces: near black at the edges with a charcoal light in the middle,
- * fixed to the window so it stays behind whatever is on screen. Cards and lines are neutral
- * greys; the colour is left to the logo's check (buttons, accents, dots). The light theme is
- * the same idea in white. Text pairs: muted text 6.6:1 on light, at least 5.4:1 on the
- * lightest point of the dark ground.
+ * AgendaPro's own surface (the product landing only; clinics keep theirs). Always dark, like
+ * the brand pieces: near black at the edges with a charcoal light in the middle, fixed to the
+ * window so it stays behind whatever is on screen. Cards and lines are neutral greys; the
+ * colour is left to the logo's check (buttons, accents, dots). It sets its own tokens, so it
+ * does not depend on the app's theme. Muted text: at least 5.4:1 on the lightest point.
  */
 .brand-surface {
-  --background: #ffffff;
-  --foreground: #17171a;
-  --card: #f5f5f7;
-  --card-foreground: #17171a;
-  --muted: #ffffff;
-  --muted-foreground: #5c5c66;
-  --secondary: #ededf0;
-  --secondary-foreground: #17171a;
-  --border: #e2e2e7;
-  --input: #e2e2e7;
-  --ring: #5b45d0;
-  background-image: radial-gradient(ellipse 75% 65% at 50% 45%, #f1f1f4 0%, #ffffff 70%);
-  background-attachment: fixed;
-}
-.dark .brand-surface {
+  color-scheme: dark;
   --background: #121214;
   --foreground: #f4f4f6;
   --card: #1a1a1d;
@@ -465,12 +450,14 @@
   --border: #2c2c31;
   --input: #2c2c31;
   --ring: #a99bf7;
+  --brand: #a99bf7;
   background-image: radial-gradient(
     ellipse 75% 65% at 50% 45%,
     #333336 0%,
     #1e1e21 45%,
     #0b0b0c 100%
   );
+  background-attachment: fixed;
 }
 
 @layer base {
