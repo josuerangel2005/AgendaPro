@@ -12,7 +12,7 @@ import {
   NEUTRAL_DESCRIPTION,
   NEUTRAL_TITLE,
 } from './core/clinic/clinic-branding';
-import { ClinicConfig } from './core/clinic/clinic-config.service';
+import { ClinicConfig, ClinicStatus } from './core/clinic/clinic-config.service';
 import { PUBLIC_ROUTES } from './features/public/public.routes';
 import { PLATFORM_ROUTES } from './features/platform/platform.routes';
 import { STAFF_ROUTES } from './features/staff/staff.routes';
@@ -57,10 +57,31 @@ describe('App', () => {
     document.documentElement.style.removeProperty(CLINIC_ACCENT_PROPERTY);
     document.documentElement.style.removeProperty(CLINIC_ACCENT_FOREGROUND_PROPERTY);
     document.querySelector('meta[name="description"]')?.remove();
+    document
+      .head
+      .querySelectorAll('link[data-test="seeded-favicon"]')
+      .forEach((link) => link.remove());
   });
 
-  function render(clinic: ClinicConfig | null = VILLADENT): HTMLElement {
-    TestBed.configureTestingModule({ providers: [provideFakeClinicConfig(clinic)] });
+  /** Seeds the neutral icon links `index.html` ships, so the shell has something to replace. */
+  function seedFaviconLinks(): void {
+    for (const rel of ['icon', 'apple-touch-icon']) {
+      const link = document.createElement('link');
+      link.rel = rel;
+      link.href = `brand/neutral-${rel}.png`;
+      link.dataset['test'] = 'seeded-favicon';
+      document.head.appendChild(link);
+    }
+  }
+
+  function faviconHrefs(rel: string): (string | null)[] {
+    return [...document.head.querySelectorAll<HTMLLinkElement>(`link[rel="${rel}"]`)]
+      .filter((link) => link.dataset['test'] === 'seeded-favicon')
+      .map((link) => link.getAttribute('href'));
+  }
+
+  function render(clinic: ClinicConfig | null = VILLADENT, status?: ClinicStatus): HTMLElement {
+    TestBed.configureTestingModule({ providers: [provideFakeClinicConfig(clinic, status)] });
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
@@ -150,6 +171,24 @@ describe('App', () => {
     expect(document.title).toBe(NEUTRAL_TITLE);
     expect(description()).toBe(NEUTRAL_DESCRIPTION);
     expect(document.documentElement.style.getPropertyValue(CLINIC_PRIMARY_PROPERTY)).toBe('');
+  });
+
+  it('uses the product header mark as the favicon of the product page only (S7)', () => {
+    seedFaviconLinks();
+    render(null, 'product');
+    expect(faviconHrefs('icon')).toEqual(['brand/agendapro-mark.png']);
+    expect(faviconHrefs('apple-touch-icon')).toEqual(['brand/agendapro-mark.png']);
+  });
+
+  it('keeps a clinic favicon instead of the product mark on a clinic host (S7)', () => {
+    seedFaviconLinks();
+    const clinicIcon = 'https://res.cloudinary.com/agendapro/villadent.ico';
+    render({
+      ...VILLADENT,
+      branding: { ...VILLADENT.branding, faviconUrl: clinicIcon },
+    });
+    expect(faviconHrefs('icon')).toEqual([clinicIcon]);
+    expect(faviconHrefs('apple-touch-icon')).toEqual(['brand/neutral-apple-touch-icon.png']);
   });
 
   /**
