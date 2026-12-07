@@ -8,12 +8,14 @@ import co.edu.unipamplona.villadent.modules.procedures.application.ListProcedure
 import co.edu.unipamplona.villadent.modules.procedures.application.RegisterProcedureService;
 import co.edu.unipamplona.villadent.modules.procedures.application.SetProcedureActiveService;
 import co.edu.unipamplona.villadent.modules.procedures.application.UpdateProcedureDentistsService;
+import co.edu.unipamplona.villadent.modules.procedures.application.UpdateProcedureService;
 import co.edu.unipamplona.villadent.modules.procedures.domain.ports.drivers.FindProcedureUseCase;
 import co.edu.unipamplona.villadent.modules.procedures.domain.ports.drivers.ListActiveProceduresUseCase;
 import co.edu.unipamplona.villadent.modules.procedures.domain.ports.drivers.ListProceduresUseCase;
 import co.edu.unipamplona.villadent.modules.procedures.domain.ports.drivers.RegisterProcedureUseCase;
 import co.edu.unipamplona.villadent.modules.procedures.domain.ports.drivers.SetProcedureActiveUseCase;
 import co.edu.unipamplona.villadent.modules.procedures.domain.ports.drivers.UpdateProcedureDentistsUseCase;
+import co.edu.unipamplona.villadent.modules.procedures.domain.ports.drivers.UpdateProcedureUseCase;
 import co.edu.unipamplona.villadent.modules.procedures.domain.ports.drivens.ProcedureRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,6 +29,11 @@ public class ProcedureConfig {
             FindDentistUseCase dentists,
             ListDentistsUseCase listDentists) {
         return new RegisterProcedureService(procedures, dentists, listDentists);
+    }
+
+    @Bean
+    public UpdateProcedureUseCase updateProcedureUseCase(ProcedureRepository procedures) {
+        return new UpdateProcedureService(procedures);
     }
 
     @Bean

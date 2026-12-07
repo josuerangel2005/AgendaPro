@@ -1,9 +1,12 @@
 package co.edu.unipamplona.villadent.modules.procedures.infrastructure.web;
 
+import co.edu.unipamplona.villadent.modules.procedures.domain.error.InvalidProcedureDataException;
+import co.edu.unipamplona.villadent.modules.procedures.domain.model.Procedure;
 import co.edu.unipamplona.villadent.modules.procedures.domain.ports.drivers.ListProceduresUseCase;
 import co.edu.unipamplona.villadent.modules.procedures.domain.ports.drivers.RegisterProcedureUseCase;
 import co.edu.unipamplona.villadent.modules.procedures.domain.ports.drivers.SetProcedureActiveUseCase;
 import co.edu.unipamplona.villadent.modules.procedures.domain.ports.drivers.UpdateProcedureDentistsUseCase;
+import co.edu.unipamplona.villadent.modules.procedures.domain.ports.drivers.UpdateProcedureUseCase;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProcedureController {
 
     private final RegisterProcedureUseCase registerProcedureUseCase;
+    private final UpdateProcedureUseCase updateProcedureUseCase;
     private final UpdateProcedureDentistsUseCase updateProcedureDentistsUseCase;
     private final ListProceduresUseCase listProceduresUseCase;
     private final SetProcedureActiveUseCase setProcedureActiveUseCase;
@@ -28,11 +32,13 @@ public class ProcedureController {
 
     public ProcedureController(
             RegisterProcedureUseCase registerProcedureUseCase,
+            UpdateProcedureUseCase updateProcedureUseCase,
             UpdateProcedureDentistsUseCase updateProcedureDentistsUseCase,
             ListProceduresUseCase listProceduresUseCase,
             SetProcedureActiveUseCase setProcedureActiveUseCase,
             ProcedureWebMapper mapper) {
         this.registerProcedureUseCase = registerProcedureUseCase;
+        this.updateProcedureUseCase = updateProcedureUseCase;
         this.updateProcedureDentistsUseCase = updateProcedureDentistsUseCase;
         this.listProceduresUseCase = listProceduresUseCase;
         this.setProcedureActiveUseCase = setProcedureActiveUseCase;
@@ -42,12 +48,23 @@ public class ProcedureController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ProcedureResponse create(@RequestBody RegisterProcedureRequest request) {
+        requirePrice(request.priceCop());
         return mapper.toResponse(registerProcedureUseCase.register(mapper.toCommand(request)));
     }
 
     @GetMapping
     public List<ProcedureResponse> list() {
         return listProceduresUseCase.list().stream().map(mapper::toResponse).toList();
+    }
+
+    @PutMapping("/{id}")
+    public ProcedureResponse update(
+            @PathVariable Long id,
+            @RequestBody UpdateProcedureRequest request) {
+        requirePrice(request.priceCop());
+        return mapper.toResponse(updateProcedureUseCase.update(id,
+                new UpdateProcedureUseCase.UpdateProcedureCommand(
+                        request.name(), request.durationMinutes(), request.priceCop())));
     }
 
     @PutMapping("/{id}/dentists")
@@ -66,5 +83,11 @@ public class ProcedureController {
     @PatchMapping("/{id}/desactivar")
     public ProcedureResponse deactivate(@PathVariable Long id) {
         return mapper.toResponse(setProcedureActiveUseCase.setActive(id, false));
+    }
+
+    private static void requirePrice(Integer priceCop) {
+        if (priceCop == null) {
+            throw new InvalidProcedureDataException(Procedure.REQUIRED_PRICE_MESSAGE);
+        }
     }
 }

@@ -13,6 +13,7 @@ public interface ProcedurePersistenceMapper {
     @Mapping(target = "id", expression = "java(procedure.id())")
     @Mapping(target = "name", expression = "java(procedure.name())")
     @Mapping(target = "durationMinutes", expression = "java(procedure.durationMinutes())")
+    @Mapping(target = "priceCop", expression = "java(procedure.priceCop())")
     @Mapping(target = "active", expression = "java(procedure.isActive())")
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
@@ -23,6 +24,7 @@ public interface ProcedurePersistenceMapper {
                 entity.getId(),
                 entity.getName(),
                 entity.getDurationMinutes(),
+                entity.getPriceCop(),
                 entity.isActive(),
                 dentistIds);
     }

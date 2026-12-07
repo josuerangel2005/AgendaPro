@@ -6,6 +6,7 @@ public record ProcedureResult(
         Long id,
         String name,
         int durationMinutes,
+        int priceCop,
         boolean active,
         List<Long> dentistIds) {
 
@@ -13,8 +14,12 @@ public record ProcedureResult(
         dentistIds = dentistIds == null ? List.of() : List.copyOf(dentistIds);
     }
 
+    public ProcedureResult(Long id, String name, int durationMinutes, int priceCop, boolean active) {
+        this(id, name, durationMinutes, priceCop, active, List.of());
+    }
+
     public ProcedureResult(Long id, String name, int durationMinutes, boolean active) {
-        this(id, name, durationMinutes, active, List.of());
+        this(id, name, durationMinutes, 0, active, List.of());
     }
 
     /**

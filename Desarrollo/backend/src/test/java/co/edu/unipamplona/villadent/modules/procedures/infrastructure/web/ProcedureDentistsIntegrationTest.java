@@ -80,7 +80,7 @@ class ProcedureDentistsIntegrationTest {
     private MvcResult createProcedure(String token, String name, int durationMinutes, List<Long> dentistIds)
             throws Exception {
         String body = """
-                {"name":"%s","durationMinutes":%d,"dentistIds":%s}
+                {"name":"%s","durationMinutes":%d,"priceCop":120000,"dentistIds":%s}
                 """.formatted(name, durationMinutes, dentistIds);
         return mockMvc.perform(post("/api/v1/procedures")
                         .header("Authorization", "Bearer " + token)
@@ -100,11 +100,12 @@ class ProcedureDentistsIntegrationTest {
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"name":"%s","durationMinutes":60,"dentistIds":[%d]}
+                                {"name":"%s","durationMinutes":60,"priceCop":120000,"dentistIds":[%d]}
                                 """.formatted(name, dentist.id())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value(name))
                 .andExpect(jsonPath("$.durationMinutes").value(60))
+                .andExpect(jsonPath("$.priceCop").value(120000))
                 .andExpect(jsonPath("$.active").value(true))
                 .andExpect(jsonPath("$.dentistIds", contains(dentist.id().intValue())));
 
@@ -124,7 +125,7 @@ class ProcedureDentistsIntegrationTest {
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"name":"%s","durationMinutes":20,"dentistIds":[%d]}
+                                {"name":"%s","durationMinutes":20,"priceCop":120000,"dentistIds":[%d]}
                                 """.formatted(uniqueName("Revisión"), dentist.id())))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.durationMinutes").value(20));
@@ -141,7 +142,7 @@ class ProcedureDentistsIntegrationTest {
                             .header("Authorization", "Bearer " + token)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
-                                    {"name":"%s","durationMinutes":%d,"dentistIds":[%d]}
+                                    {"name":"%s","durationMinutes":%d,"priceCop":120000,"dentistIds":[%d]}
                                     """.formatted(uniqueName("Fuera de rango"), duration, dentist.id())))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("INVALID_PROCEDURE_DATA"))
@@ -159,7 +160,7 @@ class ProcedureDentistsIntegrationTest {
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"name":"%s","durationMinutes":30,"dentistIds":[]}
+                                {"name":"%s","durationMinutes":30,"priceCop":120000,"dentistIds":[]}
                                 """.formatted(uniqueName("Sin odontólogo"))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_PROCEDURE_DATA"))
@@ -176,7 +177,7 @@ class ProcedureDentistsIntegrationTest {
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"name":"%s","durationMinutes":30,"dentistIds":[%d]}
+                                {"name":"%s","durationMinutes":30,"priceCop":120000,"dentistIds":[%d]}
                                 """.formatted(uniqueName("Con inactivo"), inactive.id())))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_PROCEDURE_DATA"))
@@ -186,7 +187,7 @@ class ProcedureDentistsIntegrationTest {
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"name":"%s","durationMinutes":30,"dentistIds":[999999]}
+                                {"name":"%s","durationMinutes":30,"priceCop":120000,"dentistIds":[999999]}
                                 """.formatted(uniqueName("Con inexistente"))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_PROCEDURE_DATA"))
@@ -203,7 +204,7 @@ class ProcedureDentistsIntegrationTest {
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"name":"%s","durationMinutes":30,"dentistIds":[%d]}
+                                {"name":"%s","durationMinutes":30,"priceCop":120000,"dentistIds":[%d]}
                                 """.formatted(uniqueName("Prohibido"), dentist.id())))
                 .andExpect(status().isForbidden());
 
@@ -261,6 +262,68 @@ class ProcedureDentistsIntegrationTest {
                                 """.formatted(dentist.id())))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+    }
+
+    @Test
+    @DisplayName("CP-RF12-09: a procedure without a price is rejected with 400")
+    void rejectsProcedureWithoutPrice() throws Exception {
+        String token = tokenFor(Role.AUXILIAR);
+        Dentist dentist = activeDentist("Dra. Laura Villamizar");
+
+        mockMvc.perform(post("/api/v1/procedures")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"%s","durationMinutes":30,"dentistIds":[%d]}
+                                """.formatted(uniqueName("Sin precio"), dentist.id())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_PROCEDURE_DATA"))
+                .andExpect(jsonPath("$.detail").value("El precio del procedimiento es obligatorio."));
+    }
+
+    @Test
+    @DisplayName("CP-RF12-09: a negative price is rejected with 400")
+    void rejectsNegativePrice() throws Exception {
+        String token = tokenFor(Role.AUXILIAR);
+        Dentist dentist = activeDentist("Dra. Laura Villamizar");
+
+        mockMvc.perform(post("/api/v1/procedures")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"%s","durationMinutes":30,"priceCop":-1,"dentistIds":[%d]}
+                                """.formatted(uniqueName("Precio negativo"), dentist.id())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_PROCEDURE_DATA"))
+                .andExpect(jsonPath("$.detail")
+                        .value("El precio del procedimiento debe ser un número entero mayor o igual a 0."));
+    }
+
+    @Test
+    @DisplayName("CP-RF12-10: the name, duration and price of a procedure can be edited")
+    void updatesProcedureDetails() throws Exception {
+        String token = tokenFor(Role.AUXILIAR);
+        Dentist dentist = activeDentist("Dra. Laura Villamizar");
+        MvcResult created = createProcedure(token, uniqueName("Editable"), 30, List.of(dentist.id()));
+        created.getResponse().setCharacterEncoding("UTF-8");
+        Number id = JsonPath.read(created.getResponse().getContentAsString(), "$.id");
+        String newName = uniqueName("Actualizado");
+
+        mockMvc.perform(put("/api/v1/procedures/%d".formatted(id.longValue()))
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"%s","durationMinutes":45,"priceCop":95000}
+                                """.formatted(newName)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value(newName))
+                .andExpect(jsonPath("$.durationMinutes").value(45))
+                .andExpect(jsonPath("$.priceCop").value(95000));
+
+        mockMvc.perform(get("/api/v1/public/procedures"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.name == '%s')].priceCop".formatted(newName),
+                        hasItem(95000)));
     }
 
     @Test
