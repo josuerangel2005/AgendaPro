@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ApiError } from '../../../core/api/api-error';
+import { AppStore } from '../../../core/services/app-store.service';
 import { settle, text, typeInto } from '../../../shared/testing/dom';
 import { ASSISTANT_SESSION } from '../../../shared/testing/session';
 import { createFakeStore, provideFakeStore } from '../../../shared/testing/fake-store';
@@ -532,6 +533,23 @@ describe('AdminStaffPage', () => {
     fixture.detectChanges();
 
     expect(element.querySelector('dialog[open]')).toBeNull();
+  });
+
+  it('offers no deactivate action when the session cannot deactivate staff', async () => {
+    // CP-RF09-01: a permission the session lacks cannot appear as an available action.
+    const store = createFakeStore({
+      session: { ...ASSISTANT_SESSION, permissions: ['agenda:ver_todas', 'perfil:editar'] },
+    });
+    TestBed.overrideProvider(AppStore, { useValue: store });
+    api.members = [VERIFIED];
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    const buttons = Array.from(element.querySelectorAll('button')).map((button) => text(button));
+    expect(buttons).toContain('Editar');
+    expect(buttons).not.toContain('Desactivar');
   });
 
   it('grays the deactivate action for the signed-in account', async () => {

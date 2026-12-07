@@ -339,8 +339,11 @@ test('CP-RNF02-02: el alta de personal con cargo y atención pasa axe', async ({
   await page.goto('/panel/personal');
   await page.getByRole('button', { name: 'Agregar' }).click();
   await expect(page.getByRole('listbox')).toBeVisible();
-  await expect(page.getByRole('option', { name: 'Administrador' })).toBeVisible();
-  await expect(page.getByRole('option', { name: 'Auxiliar administrativa' })).toBeVisible();
-  await expect(page.getByRole('option', { name: 'Odontólogo' })).toBeVisible();
+  // The role filter also exposes `option`s now that it sits inline from lg, so the
+  // assertions stay scoped to the form's own list.
+  const roles = page.getByTestId('staff-roles');
+  await expect(roles.getByRole('option', { name: 'Administrador' })).toBeVisible();
+  await expect(roles.getByRole('option', { name: 'Auxiliar administrativa' })).toBeVisible();
+  await expect(roles.getByRole('option', { name: 'Odontólogo' })).toBeVisible();
   await expectNoSeriousViolations(page, 'alta de personal');
 });

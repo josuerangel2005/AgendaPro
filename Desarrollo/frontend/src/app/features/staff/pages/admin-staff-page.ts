@@ -47,7 +47,7 @@ const ROLE_FILTER_OPTIONS: readonly SelectOption[] = [
 const AVATAR_TONES: readonly string[] = [
   'bg-primary/10 text-primary',
   'bg-success/15 text-success',
-  'bg-warning/15 text-warning',
+  'bg-warning/15 text-warning-foreground',
   'bg-destructive/10 text-destructive',
   'bg-foreground/10 text-foreground',
 ];
@@ -285,29 +285,31 @@ const STAFF_PAGE_SIZE = 10;
                     <svg lucidePencil aria-hidden="true"></svg>
                     Editar
                   </button>
-                  @let blocked = member.active ? deactivationBlockedReason(member) : null;
-                  <button
-                    type="button"
-                    appBigButton
-                    [variant]="member.active ? (blocked ? 'ghost' : 'dangerLink') : 'successLink'"
-                    size="md"
-                    class="flex-1 lg:flex-none"
-                    [disabled]="blocked !== null"
-                    [attr.title]="blocked"
-                    (click)="askToggle(member)"
-                    [attr.aria-label]="
-                      (member.active ? 'Desactivar a ' : 'Reactivar a ') +
-                      member.name +
-                      (blocked ? '. ' + blocked : '')
-                    "
-                  >
-                    @if (member.active) {
-                      <svg lucideLock aria-hidden="true"></svg>
-                    } @else {
-                      <svg lucideLockOpen aria-hidden="true"></svg>
-                    }
-                    {{ member.active ? 'Desactivar' : 'Reactivar' }}
-                  </button>
+                  @if (canDeactivate()) {
+                    @let blocked = member.active ? deactivationBlockedReason(member) : null;
+                    <button
+                      type="button"
+                      appBigButton
+                      [variant]="member.active ? (blocked ? 'ghost' : 'dangerLink') : 'successLink'"
+                      size="md"
+                      class="flex-1 lg:flex-none"
+                      [disabled]="blocked !== null"
+                      [attr.title]="blocked"
+                      (click)="askToggle(member)"
+                      [attr.aria-label]="
+                        (member.active ? 'Desactivar a ' : 'Reactivar a ') +
+                        member.name +
+                        (blocked ? '. ' + blocked : '')
+                      "
+                    >
+                      @if (member.active) {
+                        <svg lucideLock aria-hidden="true"></svg>
+                      } @else {
+                        <svg lucideLockOpen aria-hidden="true"></svg>
+                      }
+                      {{ member.active ? 'Desactivar' : 'Reactivar' }}
+                    </button>
+                  }
                   @if (!member.emailVerified) {
                     <button
                       type="button"
@@ -545,7 +547,6 @@ export class AdminStaffPage {
    * shows disabled instead of letting the request fail.
    */
   deactivationBlockedReason(member: StaffMember): string | null {
-    if (!this.canDeactivate()) return 'Tu cuenta no tiene permiso para desactivar personal.';
     if (this.isOwnAccount(member)) return 'No puedes desactivar tu propia cuenta.';
     if (this.memberRoles(member).includes('ADMIN') && this.activeAdminCount() <= 1) {
       return 'No puedes desactivar al último administrador de la clínica.';
