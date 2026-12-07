@@ -233,7 +233,8 @@ export class DotField {
     }
     if (!ctx) return () => undefined;
     const g = ctx;
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let still = motion.matches;
 
     const samples = new Map<string, Sample>();
     const sampleOf = (figure: string): Sample => {
@@ -619,19 +620,38 @@ export class DotField {
       });
     };
 
+    // The pointer only matters while the dots move: under reduced motion they stand still,
+    // so the listeners follow the preference, not just its initial value.
+    const syncPointerListeners = () => {
+      if (still) {
+        window.removeEventListener('pointermove', onPointer);
+        document.documentElement.removeEventListener('pointerleave', onLeave);
+      } else {
+        window.addEventListener('pointermove', onPointer, { passive: true });
+        document.documentElement.addEventListener('pointerleave', onLeave);
+      }
+    };
+    const onMotionChange = (event: MediaQueryListEvent) => {
+      still = event.matches;
+      if (still) {
+        pointerX = -1e4;
+        pointerY = -1e4;
+      }
+      syncPointerListeners();
+    };
+
     layout();
     readColors();
     window.addEventListener('resize', onResize, { passive: true });
-    if (!still) {
-      window.addEventListener('pointermove', onPointer, { passive: true });
-      document.documentElement.addEventListener('pointerleave', onLeave);
-    }
+    syncPointerListeners();
+    motion.addEventListener('change', onMotionChange);
     raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointer);
       document.documentElement.removeEventListener('pointerleave', onLeave);
+      motion.removeEventListener('change', onMotionChange);
     };
   }
 }
