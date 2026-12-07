@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import {
   LucideArrowRight,
   LucideBuilding2,
@@ -6,9 +14,11 @@ import {
   LucideChartColumn,
   LucideCheck,
   LucideLayoutDashboard,
+  LucideMaximize2,
   LucideMessageCircle,
   LucideX,
 } from '@lucide/angular';
+import { applyTheme, storedTheme } from '../../../shared/browser/theme';
 import { ThemeToggle } from '../../../shared/ui/theme-toggle';
 import { DotField } from '../components/dot-field';
 
@@ -17,8 +27,10 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
 
 /**
  * The product's own site (the SaaS, not a clinic). It runs on a host that names no clinic
- * and wears AgendaPro's own brand: the neutral palette of the app plus the blue-to-violet of
- * the logo's check on the actions and accents. It never borrows the colour of a tenant.
+ * and wears AgendaPro's own brand: a palette tinted with the logo's violet (`.brand-surface`)
+ * and the blue-to-violet of its check on the actions and accents. It never borrows the colour
+ * of a tenant. It starts dark, like the brand, unless the visitor chose a theme; the switch
+ * stays, and leaving the page without choosing gives the app back its light default.
  *
  * It reads as a landing page: a hero with the logo drawn in dots, then one short block per
  * question a clinic owner asks (what it is, is it for me, what it does, what changes, what it
@@ -38,11 +50,12 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
     LucideChartColumn,
     LucideCheck,
     LucideLayoutDashboard,
+    LucideMaximize2,
     LucideMessageCircle,
     LucideX,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-1 flex-col bg-background text-foreground' },
+  host: { class: 'brand-surface flex flex-1 flex-col bg-background text-foreground' },
   template: `
     <a
       href="#contenido"
@@ -135,7 +148,7 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
             data-dot-slot
             data-dot-figure="logo"
             aria-hidden="true"
-            class="mx-auto aspect-square w-full max-w-[260px] sm:max-w-[340px] lg:max-w-[440px]"
+            class="mx-auto aspect-square w-full max-w-[280px] sm:max-w-[380px] lg:max-w-[500px]"
           ></div>
         </div>
 
@@ -297,19 +310,53 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
             }
           </ul>
 
-          <div class="mt-12 grid min-w-0 gap-6 md:grid-cols-3">
-            @for (screenshot of screenshots; track screenshot.src) {
-              <figure class="m-0 min-w-0">
-                <div class="overflow-hidden rounded-xl border border-border bg-card">
+          <!-- One screenshot at a time, as wide as the page, so its text can be read. -->
+          <div class="mt-12 min-w-0">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div
+                role="group"
+                aria-label="Capturas del producto"
+                class="inline-flex flex-wrap gap-1 rounded-lg border border-border bg-card p-1"
+              >
+                @for (screenshot of screenshots; track screenshot.src; let i = $index) {
+                  <button
+                    type="button"
+                    data-screenshot-choice
+                    [attr.aria-pressed]="shown() === i"
+                    (click)="shown.set(i)"
+                    class="min-h-10 rounded-md px-4 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-pressed:bg-linear-to-r aria-pressed:from-brand-from aria-pressed:to-brand-to aria-pressed:text-white"
+                  >
+                    {{ screenshot.label }}
+                  </button>
+                }
+              </div>
+              <button
+                type="button"
+                data-screenshot-zoom
+                (click)="openZoom()"
+                [class]="secondaryButton + ' gap-2'"
+              >
+                <svg lucideMaximize2 class="size-4" aria-hidden="true"></svg>
+                Ver en grande
+              </button>
+            </div>
+            @for (screenshot of screenshots; track screenshot.src; let i = $index) {
+              <figure data-screenshot [hidden]="shown() !== i" class="m-0 min-w-0">
+                <button
+                  type="button"
+                  (click)="openZoom()"
+                  [attr.aria-label]="'Ver en grande: ' + screenshot.label"
+                  class="block max-h-[680px] w-full cursor-zoom-in overflow-hidden rounded-xl border border-border bg-card p-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
                   <img
                     [src]="screenshot.src"
                     [alt]="screenshot.alt"
                     [width]="screenshot.width"
                     [height]="screenshot.height"
                     loading="lazy"
-                    class="block aspect-[16/10] h-auto w-full object-cover object-left-top"
+                    class="block h-auto w-full"
                   />
-                </div>
+                </button>
                 <figcaption class="mt-3 text-sm text-muted-foreground">
                   {{ screenshot.caption }}
                 </figcaption>
@@ -463,6 +510,31 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
       </section>
     </main>
 
+    <!-- The shown screenshot at its full size; Escape or a click outside closes it. -->
+    <dialog
+      #zoom
+      aria-label="Captura del producto en grande"
+      (click)="closeOnBackdrop($event)"
+      class="m-auto max-h-[92vh] w-[min(1280px,94vw)] max-w-none overflow-auto rounded-xl border border-border bg-background p-0 text-foreground backdrop:bg-black/75"
+    >
+      <button
+        type="button"
+        aria-label="Cerrar imagen"
+        (click)="closeZoom()"
+        class="sticky top-3 float-right mr-3 flex size-11 items-center justify-center rounded-full border border-border bg-background text-foreground hover:border-brand focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        <svg lucideX class="size-5" aria-hidden="true"></svg>
+      </button>
+      <img
+        [src]="screenshots[shown()].src"
+        [alt]="screenshots[shown()].alt"
+        [width]="screenshots[shown()].width"
+        [height]="screenshots[shown()].height"
+        loading="lazy"
+        class="block h-auto w-full"
+      />
+    </dialog>
+
     <footer class="relative z-[1] border-t border-border bg-background">
       <div
         class="mx-auto flex w-full max-w-[1200px] flex-col gap-2 px-5 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6"
@@ -474,6 +546,35 @@ type LandingIcon = 'calendar' | 'whatsapp' | 'agenda' | 'chart' | 'building';
   `,
 })
 export class ProductLandingPage {
+  private readonly zoom = viewChild.required<ElementRef<HTMLDialogElement>>('zoom');
+  /** The screenshot on show, by index. */
+  protected readonly shown = signal(0);
+
+  constructor() {
+    // Before the header's switch reads the painted theme, so the switch starts in step.
+    if (storedTheme() === null) applyTheme('dark');
+    inject(DestroyRef).onDestroy(() => {
+      if (storedTheme() === null) applyTheme('light');
+    });
+  }
+
+  protected openZoom(): void {
+    const dialog = this.zoom().nativeElement;
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+  }
+
+  protected closeZoom(): void {
+    const dialog = this.zoom().nativeElement;
+    if (typeof dialog.close === 'function') dialog.close();
+    else dialog.removeAttribute('open');
+  }
+
+  /** A click on the dialog itself, not on its image or button, lands on the backdrop. */
+  protected closeOnBackdrop(event: MouseEvent): void {
+    if (event.target === this.zoom().nativeElement) this.closeZoom();
+  }
+
   /** No public form yet: the demonstration is a mail to the product's own address. */
   protected readonly demoHref = 'mailto:hola@agendapro.co?subject=Demostraci%C3%B3n%20AgendaPro';
 
@@ -517,6 +618,7 @@ export class ProductLandingPage {
   protected readonly screenshots = [
     {
       src: '/marketing/booking-site.webp',
+      label: 'Sitio de reservas',
       alt: 'Inicio del sitio de reservas con acceso para agendar una cita',
       caption: 'Un sitio de reservas con la identidad de tu consultorio.',
       width: 1280,
@@ -524,6 +626,7 @@ export class ProductLandingPage {
     },
     {
       src: '/marketing/appointment-slots.webp',
+      label: 'Elegir horario',
       alt: 'Selección de procedimiento, odontólogo, fecha y hora de la cita',
       caption: 'Cada paciente elige un horario disponible.',
       width: 1280,
@@ -531,6 +634,7 @@ export class ProductLandingPage {
     },
     {
       src: '/marketing/staff-agenda.webp',
+      label: 'Agenda del equipo',
       alt: 'Agenda del equipo con el calendario de citas del día',
       caption: 'El equipo consulta las citas desde su panel.',
       width: 1280,

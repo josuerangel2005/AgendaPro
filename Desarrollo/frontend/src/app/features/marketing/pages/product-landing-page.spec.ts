@@ -107,6 +107,55 @@ describe('product landing page', () => {
     }
   });
 
+  it('shows one screenshot at a time, large, and switches with its buttons', () => {
+    const el = render();
+    const visible = () =>
+      Array.from(el.querySelectorAll<HTMLElement>('#funciones [data-screenshot]')).filter(
+        (panel) => !panel.hidden,
+      );
+    const buttons = Array.from(
+      el.querySelectorAll<HTMLButtonElement>('#funciones [data-screenshot-choice]'),
+    );
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual([
+      'Sitio de reservas',
+      'Elegir horario',
+      'Agenda del equipo',
+    ]);
+    expect(visible()).toHaveLength(1);
+    expect(visible()[0].querySelector('img')?.getAttribute('src')).toBe(
+      '/marketing/booking-site.webp',
+    );
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
+
+    buttons[2].click();
+    TestBed.tick();
+
+    expect(visible()).toHaveLength(1);
+    expect(visible()[0].querySelector('img')?.getAttribute('src')).toBe(
+      '/marketing/staff-agenda.webp',
+    );
+    expect(buttons[2].getAttribute('aria-pressed')).toBe('true');
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('opens the shown screenshot at full size', () => {
+    const el = render();
+    el.querySelectorAll<HTMLButtonElement>('#funciones [data-screenshot-choice]')[1].click();
+    TestBed.tick();
+    const open = el.querySelector<HTMLButtonElement>('#funciones [data-screenshot-zoom]');
+    expect(open?.textContent).toContain('Ver en grande');
+
+    open?.click();
+    TestBed.tick();
+
+    const dialog = el.querySelector('dialog');
+    expect(dialog?.hasAttribute('open')).toBe(true);
+    expect(dialog?.querySelector('img')?.getAttribute('src')).toBe(
+      '/marketing/appointment-slots.webp',
+    );
+    expect(dialog?.querySelector('button')?.getAttribute('aria-label')).toBe('Cerrar imagen');
+  });
+
   it('CP-RF14-38: links to Planes from the main navigation', () => {
     expect(render().querySelector('nav a[href="#planes"]')?.textContent?.trim()).toBe('Planes');
   });
@@ -141,15 +190,34 @@ describe('product landing page', () => {
     }
   });
 
+  it('starts dark when the visitor has not chosen a theme', () => {
+    render();
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    // Nothing is stored: the dark start is the page's default, not the visitor's choice.
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
+  });
+
+  it('keeps the theme the visitor already chose', () => {
+    localStorage.setItem(THEME_STORAGE_KEY, 'light');
+    render();
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+  });
+
+  it('gives the rest of the app back its light default when the visitor leaves without choosing', () => {
+    render();
+    TestBed.resetTestingModule();
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+  });
+
   it('offers the light/dark switch on the product surface too', () => {
     const el = render();
     const button = el.querySelector('button[aria-pressed]') as HTMLButtonElement | null;
-    expect(button?.getAttribute('aria-label')).toBe('Cambiar a tema oscuro');
+    expect(button?.getAttribute('aria-label')).toBe('Cambiar a tema claro');
 
     button?.click();
 
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
   });
 
   it('shows the product mark next to the name in the header', () => {

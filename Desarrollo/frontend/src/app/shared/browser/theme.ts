@@ -41,6 +41,17 @@ export function readTheme(store: Storage | null = storage()): Theme {
   }
 }
 
+/** The visitor's own choice, or `null` when they never picked one. */
+export function storedTheme(store: Storage | null = storage()): Theme | null {
+  migrateThemeKey(store);
+  try {
+    const value = store?.getItem(THEME_STORAGE_KEY);
+    return value === 'dark' || value === 'light' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * One-shot S5 migration, mirrored by the inline script of `index.html`: the pre-SaaS
  * choice moves to the neutral key and the old key is deleted, so nothing reads the old

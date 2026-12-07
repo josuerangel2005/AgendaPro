@@ -8,9 +8,13 @@ import {
   viewChild,
 } from '@angular/core';
 
-/** Two inks a figure can use: the page's ink, or the brand gradient of the logo's check. */
+/**
+ * Inks a figure can use: the page's ink, the ridge of an ink stroke (its nearest, brightest
+ * part, which gives the stroke volume) and the brand gradient of the logo's check.
+ */
 interface ShapeInks {
   readonly ink: string;
+  readonly core: string;
   readonly brand: string;
 }
 
@@ -24,28 +28,55 @@ type ShapeDrawer = (c: CanvasRenderingContext2D, inks: ShapeInks) => void;
 export type DotFigure = 'logo' | 'calendar' | 'check' | 'panel' | 'growth' | 'plans' | 'chat';
 
 const FIGURES: Record<DotFigure, ShapeDrawer> = {
-  // The AgendaPro mark: the A in ink, the check across it in the brand gradient.
-  logo: (c, { ink, brand }) => {
+  // The AgendaPro mark: a thick rounded A in ink, its ridge brighter, and the check across
+  // it in the brand gradient, thick and blue at the bottom, thin and violet at the tip.
+  logo: (c, { ink, core, brand }) => {
+    const a = new Path2D();
+    a.moveTo(84, 93);
+    a.lineTo(60, 25);
+    a.quadraticCurveTo(50, 2, 40, 25);
+    a.lineTo(17, 80);
+    a.quadraticCurveTo(12, 95, 27, 94);
+    a.quadraticCurveTo(35, 93, 41, 84);
     c.strokeStyle = ink;
-    c.lineWidth = 15;
-    c.beginPath();
-    c.moveTo(16, 90);
-    c.lineTo(41, 20);
-    c.quadraticCurveTo(48, 6, 55, 20);
-    c.lineTo(82, 90);
-    c.stroke();
+    c.lineWidth = 18;
+    c.stroke(a);
+    c.strokeStyle = core;
+    c.lineWidth = 7;
+    c.stroke(a);
     const check = new Path2D();
-    check.moveTo(18, 52);
-    check.lineTo(36, 73);
-    check.quadraticCurveTo(60, 40, 94, 8);
+    check.moveTo(22, 57);
+    check.lineTo(37, 72);
+    check.quadraticCurveTo(60, 38, 95, 7);
     // Cut a gap in the A around the check, as the logo's check stands in front of it.
     c.globalCompositeOperation = 'destination-out';
     c.lineWidth = 24;
     c.stroke(check);
     c.globalCompositeOperation = 'source-over';
     c.strokeStyle = brand;
-    c.lineWidth = 14;
-    c.stroke(check);
+    c.fillStyle = brand;
+    c.lineWidth = 15;
+    c.beginPath();
+    c.moveTo(22, 57);
+    c.lineTo(37, 72);
+    c.lineTo(50, 55);
+    c.stroke();
+    // The tail tapers: ever thinner strokes along the curve to the tip.
+    const tail: [number, number][] = [
+      [50, 55],
+      [60, 43],
+      [70, 32],
+      [80, 22],
+      [88, 14],
+      [95, 7],
+    ];
+    for (let k = 0; k < tail.length - 1; k++) {
+      c.lineWidth = 14 - k * 2.2;
+      c.beginPath();
+      c.moveTo(tail[k][0], tail[k][1]);
+      c.lineTo(tail[k + 1][0], tail[k + 1][1]);
+      c.stroke();
+    }
   },
   // A calendar sheet with its days.
   calendar: (c, { ink, brand }) => {
@@ -145,15 +176,19 @@ const FIGURES: Record<DotFigure, ShapeDrawer> = {
 const RASTER = 220;
 /** Radius, in CSS px, around the pointer where the dots open up. */
 const POINTER_RADIUS = 70;
-/** Share of the dots that float loose around a figure instead of drawing it. */
-const LOOSE = 0.08;
+/** Share of the dots that form the halo around a figure instead of drawing it. */
+const LOOSE = 0.12;
 /** Depth layers the dots are drawn in, far to near: radius and opacity grow with each. */
 const LAYERS = [0.5, 0.68, 0.84, 1];
 
-/** A sampled figure: x,y pairs in 0–1 and, per point, 1 when it takes the brand gradient. */
+/**
+ * A sampled figure: x,y pairs in 0–1 and, per point, 1 when it takes the brand gradient
+ * and 1 when it lies on the ridge of an ink stroke.
+ */
 interface Sample {
   readonly points: Float32Array;
   readonly brand: Uint8Array;
+  readonly core: Uint8Array;
 }
 
 /**
@@ -232,6 +267,7 @@ export class DotField {
     let orbit = new Float32Array(0);
     let reach = new Float32Array(0);
     let lane = new Float32Array(0);
+    let grain = new Float32Array(0);
     let seeded = false;
     let slots: HTMLElement[] = [];
     let ink = '#171717';
@@ -265,7 +301,7 @@ export class DotField {
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const next = width < 640 ? 1000 : 1600;
+      const next = width < 640 ? 1600 : 3600;
       if (next !== count) {
         count = next;
         px = new Float32Array(count);
@@ -280,6 +316,7 @@ export class DotField {
         orbit = new Float32Array(count);
         reach = new Float32Array(count);
         lane = new Float32Array(count);
+        grain = new Float32Array(count);
         let seed = 7;
         const random = () => {
           seed = (seed * 16807) % 2147483647;
@@ -291,6 +328,9 @@ export class DotField {
           orbit[i] = random() * Math.PI * 2;
           reach[i] = 0.42 + random() * 0.22;
           lane[i] = random() * 2 - 1;
+          // Grains of mixed size; a few large ones, like pebbles.
+          const roll = random();
+          grain[i] = roll > 0.96 ? 1.9 + random() * 0.8 : 0.65 + roll * 0.7;
         }
         seeded = false;
       }
@@ -335,20 +375,26 @@ export class DotField {
       let lx: number;
       let ly: number;
       let lz: number;
+      const s = (i * 7919) % sample.brand.length;
+      const fx = sample.points[s * 2] - 0.5;
+      const fy = sample.points[s * 2 + 1] - 0.5;
       if (loose[i]) {
-        // A loose dot circles the figure slowly, on its own orbit.
-        const angle = orbit[i] + (still ? 0 : time * 0.12 * (i % 2 ? 1 : -1));
-        const r = reach[i] * size;
-        lx = Math.cos(angle) * r;
-        ly = Math.sin(angle) * r * 0.75;
-        lz = depth[i] * size * 0.45;
-        out[2] = i % 3 === 0 ? 1 : 0;
+        // A halo dot hangs just outside the figure, on the line from its centre through a
+        // point of the figure, and drifts slowly in and out.
+        const swell = reach[i] * 0.3 + (still ? 0 : Math.sin(time * 0.5 + orbit[i]) * 0.04);
+        const push = 1.06 + swell;
+        lx = fx * size * push + Math.cos(orbit[i]) * size * 0.03;
+        ly = fy * size * push + Math.sin(orbit[i]) * size * 0.03;
+        lz = depth[i] * size * 0.3;
+        out[2] = sample.brand[s];
       } else {
-        const s = (i * 7919) % sample.brand.length;
-        lx = (sample.points[s * 2] - 0.5) * size;
-        ly = (sample.points[s * 2 + 1] - 0.5) * size;
-        // The figure is a slab, not a sheet: each dot sits at its own depth inside it.
-        lz = depth[i] * size * 0.14;
+        lx = fx * size;
+        ly = fy * size;
+        // The figure is a slab, not a sheet: each dot sits at its own depth inside it. The
+        // ridge of a stroke stands forward and its sides fall back, so the stroke looks
+        // round; the brand stands in front of the ink, as the check does in the logo.
+        const relief = sample.brand[s] ? 0.1 : sample.core[s] ? 0.05 : -0.04;
+        lz = (depth[i] * 0.1 + relief) * size;
         out[2] = sample.brand[s];
       }
       const x1 = lx * cosY + lz * sinY;
@@ -396,6 +442,8 @@ export class DotField {
      * flight fade a little, so they never compete with the text in front of them.
      */
     const draw = (left: number, top: number, size: number, flight: number) => {
+      // Larger figures get larger grains, within limits.
+      const grainSize = Math.min(1.35, Math.max(0.85, size / 320));
       g.clearRect(0, 0, width, height);
       const gradient = g.createLinearGradient(left, top + size, left + size, top);
       gradient.addColorStop(0, brandFrom);
@@ -408,7 +456,8 @@ export class DotField {
           g.beginPath();
           for (let i = 0; i < count; i++) {
             if (layer[i] !== level || (tone[i] >= 0.5 ? 1 : 0) !== brand) continue;
-            const r = (loose[i] ? 1 : 1.5) * scale[i] * scale[i];
+            const r =
+              (loose[i] ? 0.7 : brand ? 1.45 : 1.2) * grain[i] * grainSize * scale[i] * scale[i];
             g.moveTo(px[i] + r, py[i]);
             g.arc(px[i], py[i], r, 0, Math.PI * 2);
           }
@@ -539,25 +588,27 @@ function sampleFigure(drawFigure: ShapeDrawer): Sample {
   raster.width = RASTER;
   raster.height = RASTER;
   const c = raster.getContext('2d', { willReadFrequently: true });
-  if (!c) return { points: new Float32Array([0.5, 0.5]), brand: new Uint8Array([0]) };
+  if (!c) return emptySample();
   c.scale(RASTER / 100, RASTER / 100);
   c.lineWidth = 7;
   c.lineCap = 'round';
   c.lineJoin = 'round';
-  drawFigure(c, { ink: '#ff0000', brand: '#0000ff' });
+  drawFigure(c, { ink: '#ff0000', core: '#ffff00', brand: '#0000ff' });
 
   const { data } = c.getImageData(0, 0, RASTER, RASTER);
   const points: number[] = [];
   const brand: number[] = [];
+  const core: number[] = [];
   for (let y = 0; y < RASTER; y += 2) {
     for (let x = 0; x < RASTER; x += 2) {
       const at = (y * RASTER + x) * 4;
       if (data[at + 3] < 128) continue;
       points.push(x / RASTER, y / RASTER);
       brand.push(data[at + 2] > data[at] ? 1 : 0);
+      core.push(data[at] > 128 && data[at + 1] > 128 ? 1 : 0);
     }
   }
-  if (!brand.length) return { points: new Float32Array([0.5, 0.5]), brand: new Uint8Array([0]) };
+  if (!brand.length) return emptySample();
   // Shuffle once with a fixed seed, so every dot keeps the same place in the figure.
   let seed = 42;
   for (let i = brand.length - 1; i > 0; i--) {
@@ -566,6 +617,20 @@ function sampleFigure(drawFigure: ShapeDrawer): Sample {
     [points[i * 2], points[j * 2]] = [points[j * 2], points[i * 2]];
     [points[i * 2 + 1], points[j * 2 + 1]] = [points[j * 2 + 1], points[i * 2 + 1]];
     [brand[i], brand[j]] = [brand[j], brand[i]];
+    [core[i], core[j]] = [core[j], core[i]];
   }
-  return { points: Float32Array.from(points), brand: Uint8Array.from(brand) };
+  return {
+    points: Float32Array.from(points),
+    brand: Uint8Array.from(brand),
+    core: Uint8Array.from(core),
+  };
+}
+
+/** One dot in the middle, for a figure that drew nothing. */
+function emptySample(): Sample {
+  return {
+    points: new Float32Array([0.5, 0.5]),
+    brand: new Uint8Array([0]),
+    core: new Uint8Array([0]),
+  };
 }
