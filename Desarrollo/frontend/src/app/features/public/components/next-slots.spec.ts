@@ -72,9 +72,41 @@ describe('NextSlots', () => {
       { label: 'Jue', windows: WEEKDAY_WINDOWS },
       { label: 'Vie', windows: WEEKDAY_WINDOWS },
     ]);
-    const all = el.querySelector('a[href="/agendar"]') as HTMLAnchorElement;
-    expect(text(all)).toBe('Ver todos los horarios');
+    const open = Array.from(el.querySelectorAll<HTMLButtonElement>('button')).find(
+      (button) => text(button) === 'Ver todos los horarios',
+    );
+    expect(open).toBeDefined();
     expect(el.querySelector('a[target="_blank"]')).toBeNull();
+    open!.click();
+    fixture.detectChanges();
+    const dialog = el.querySelector('dialog') as HTMLDialogElement;
+    expect(dialog.hasAttribute('open')).toBe(true);
+    expect(text(dialog)).toContain('Horarios de atención');
+    const rows = [...dialog.querySelectorAll('li')].map((li) =>
+      [...li.querySelectorAll('span')].map((span) => text(span)),
+    );
+    expect(rows).toEqual([
+      ['Lunes', WEEKDAY_WINDOWS.join(' y ')],
+      ['Martes', WEEKDAY_WINDOWS.join(' y ')],
+      ['Miércoles', WEEKDAY_WINDOWS.join(' y ')],
+      ['Jueves', WEEKDAY_WINDOWS.join(' y ')],
+      ['Viernes', WEEKDAY_WINDOWS.join(' y ')],
+      ['Sábado', 'Cerrado'],
+      ['Domingo', SUNDAY_WINDOWS.join(' y ')],
+    ]);
+  });
+
+  it('stacks each day windows as equal full-width bars', async () => {
+    await render();
+    const group = el.querySelector('li div') as HTMLElement;
+    // `grid` makes every window take the full card width, so the column reads symmetric
+    // instead of leaving a ragged edge on a phone.
+    expect(group.className).toContain('grid');
+    const bars = [...group.querySelectorAll('span')];
+    expect(bars.length).toBeGreaterThan(1);
+    for (const bar of bars) {
+      expect(bar.className).toContain('text-center');
+    }
   });
 
   it('falls back to the clinic schedule when the agenda has no free slots', async () => {
@@ -103,9 +135,10 @@ describe('NextSlots', () => {
     expect(text(link)).toBe('Escríbenos por WhatsApp');
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toBe('noopener');
-    expect(text(el.querySelector('a[href="/agendar"]') as HTMLElement)).toBe(
-      'Ver todos los horarios',
+    const open = Array.from(el.querySelectorAll<HTMLButtonElement>('button')).find(
+      (button) => text(button) === 'Ver todos los horarios',
     );
+    expect(open).toBeDefined();
   });
 
   it('reports no free slots when the clinic has no schedule either', async () => {

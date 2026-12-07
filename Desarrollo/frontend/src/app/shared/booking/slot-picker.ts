@@ -84,47 +84,16 @@ const NO_CAPABLE_DENTIST_HINT = 'Ningún odontólogo activo realiza este procedi
             <svg lucideClock class="size-4" aria-hidden="true"></svg> {{ p.durationMinutes }} min
           </span>
         </div>
-      } @else if (compact()) {
+      } @else {
         <app-select-field
           fieldId="sp-proc-select"
           label="Procedimiento"
           [labelHidden]="true"
-          placeholder="Selecciona un procedimiento"
+          placeholder="Selecciona el procedimiento"
           [options]="procedureOptions()"
           [value]="value().procedureId"
           (valueChange)="patch({ procedureId: $event })"
         />
-      } @else {
-        <div role="radiogroup" aria-label="Procedimiento" class="grid gap-3 sm:grid-cols-2" (keydown)="onGroupKeydown($event)">
-          @for (p of procedures(); track p.id) {
-            @let active = value().procedureId === p.id;
-            <button
-              type="button"
-              role="radio"
-              [attr.aria-checked]="active"
-              [tabindex]="radioTabindex(value().procedureId, p.id, procedures()[0].id)"
-              [class.col-span-full]="procedures().length === 1"
-              (click)="patch({ procedureId: p.id })"
-              [class]="
-                cn(
-                  'flex min-h-14 items-center justify-between gap-3 rounded-md border bg-card px-4 py-3 text-left ' +
-                    cardFocus,
-                  active ? optionActive : optionIdle
-                )
-              "
-            >
-              <span class="text-sm font-medium">{{ p.name }}</span>
-              <span class="flex items-center gap-3">
-                <span class="flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
-                  <svg lucideClock class="size-4" aria-hidden="true"></svg> {{ p.durationMinutes }} min
-                </span>
-                @if (active) {
-                  <svg lucideCheck class="size-6 shrink-0 text-primary" aria-hidden="true"></svg>
-                }
-              </span>
-            </button>
-          }
-        </div>
       }
     </section>
 

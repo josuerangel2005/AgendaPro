@@ -103,6 +103,34 @@
   --color-warning-foreground: var(--warning-foreground);
   --color-whatsapp: var(--whatsapp);
   --color-whatsapp-foreground: var(--whatsapp-foreground);
+  /*
+   * Agenda reference palette (the user's latest reference, `agenda-theme` below and the
+   * status map in `core/data/status-styles.ts`): the clinic teal for the section's own
+   * action and the six status hues for its legend, card edges and pills.
+   */
+  --color-agenda-primary: var(--agenda-primary);
+  --color-agenda-primary-foreground: var(--agenda-primary-foreground);
+  --color-agenda-accent: var(--agenda-accent);
+  --color-agenda-accent-foreground: var(--agenda-accent-foreground);
+  --color-agenda-ring: var(--agenda-ring);
+  --color-agenda-pendiente: var(--agenda-pendiente);
+  --color-agenda-pendiente-ink: var(--agenda-pendiente-ink);
+  --color-agenda-confirmada: var(--agenda-confirmada);
+  --color-agenda-confirmada-ink: var(--agenda-confirmada-ink);
+  --color-agenda-reprogramada: var(--agenda-reprogramada);
+  --color-agenda-reprogramada-ink: var(--agenda-reprogramada-ink);
+  --color-agenda-atendida: var(--agenda-atendida);
+  --color-agenda-atendida-ink: var(--agenda-atendida-ink);
+  --color-agenda-no-asistio: var(--agenda-no-asistio);
+  --color-agenda-no-asistio-ink: var(--agenda-no-asistio-ink);
+  --color-agenda-cancelada: var(--agenda-cancelada);
+  --color-agenda-cancelada-ink: var(--agenda-cancelada-ink);
+  --color-agenda-avatar-1: var(--agenda-avatar-1);
+  --color-agenda-avatar-2: var(--agenda-avatar-2);
+  --color-agenda-avatar-3: var(--agenda-avatar-3);
+  --color-agenda-avatar-4: var(--agenda-avatar-4);
+  --color-agenda-avatar-5: var(--agenda-avatar-5);
+  --color-agenda-avatar-6: var(--agenda-avatar-6);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -270,6 +298,43 @@
   --chart-series-4: var(--clinic-chart-4, oklch(0.46 0 0));
   --chart-series-5: var(--clinic-chart-5, oklch(0.54 0 0));
   --chart-series-6: var(--clinic-chart-6, oklch(0.62 0 0));
+  /*
+   * Agenda reference palette. The Agenda view (only that view) reads a teal and the six
+   * status hues of the reference the user attached, instead of the monochrome ramp: the
+   * section keeps the colour it had before the taste retokenisation (L3 and L8 of
+   * `odd/tasks/estilo-referencia-tarjetas.md`) without restoring it anywhere else.
+   *
+   * Measured with the WCAG 2.x formula against the surfaces they paint:
+   *   --agenda-primary        white label 7.83:1; as text on the ground 7.83:1.
+   *   --agenda-accent         its own ink 10.98:1.
+   *   --agenda-<status>       dot and card edge on `card` >= 3.13:1 (WCAG 1.4.11).
+   *   --agenda-<status>-ink   pill label on its own 15% tint over the ground 7.14-8.34:1.
+   *   --agenda-avatar-*       the ink at 13.95:1 or more.
+   * Contract: `core/data/design-tokens.spec.ts`.
+   */
+  --agenda-primary: oklch(0.43 0.08 216);
+  --agenda-primary-foreground: oklch(1 0 0);
+  --agenda-accent: oklch(0.955 0.012 216);
+  --agenda-accent-foreground: oklch(0.32 0.05 216);
+  --agenda-ring: oklch(0.43 0.08 216);
+  --agenda-pendiente: oklch(0.63 0.16 68);
+  --agenda-pendiente-ink: oklch(0.42 0.09 66);
+  --agenda-confirmada: oklch(0.6 0.15 152);
+  --agenda-confirmada-ink: oklch(0.37 0.1 152);
+  --agenda-reprogramada: oklch(0.58 0.16 258);
+  --agenda-reprogramada-ink: oklch(0.39 0.13 260);
+  --agenda-atendida: oklch(0.62 0.11 195);
+  --agenda-atendida-ink: oklch(0.37 0.08 197);
+  --agenda-no-asistio: oklch(0.6 0.008 260);
+  --agenda-no-asistio-ink: oklch(0.41 0.008 260);
+  --agenda-cancelada: oklch(0.58 0.19 25);
+  --agenda-cancelada-ink: oklch(0.43 0.17 25);
+  --agenda-avatar-1: oklch(0.93 0.045 80);
+  --agenda-avatar-2: oklch(0.93 0.045 155);
+  --agenda-avatar-3: oklch(0.92 0.05 305);
+  --agenda-avatar-4: oklch(0.92 0.04 250);
+  --agenda-avatar-5: oklch(0.92 0.004 260);
+  --agenda-avatar-6: oklch(0.92 0.04 285);
   /* The sidebar tokens are monochrome too: the card grey, the ink and its hairlines. */
   --sidebar: oklch(0.9672 0 0);
   --sidebar-foreground: oklch(0.2046 0 0);
@@ -312,6 +377,20 @@
   --r-md: 12px;
   --r-lg: 20px;
   --r-btn: 8px;
+}
+
+/*
+ * Scope of the Agenda reference: applied on the `app-agenda-page` host, so the primary
+ * action, the selected day and the focus ring of that screen carry the clinic teal. The
+ * rest of the panel keeps the monochrome system. A clinic colour still wins (S7); the teal
+ * only replaces the ink fallback inside this subtree.
+ */
+.agenda-theme {
+  --primary: var(--clinic-primary, var(--agenda-primary));
+  --primary-foreground: var(--agenda-primary-foreground);
+  --accent: var(--agenda-accent);
+  --accent-foreground: var(--agenda-accent-foreground);
+  --ring: var(--agenda-ring);
 }
 
 /* taste lifts three steps from 1024 up (`system.css`); the utilities read them through the scale. */

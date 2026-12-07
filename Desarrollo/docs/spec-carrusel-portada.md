@@ -61,8 +61,8 @@ equipo», pie sin cambios. «¿Cómo funciona?» sale de la página.
 - **Carrusel** (`clinic-gallery.ts`): ocupa todo el ancho de la pantalla y va pegado al
   encabezado, sin contenedor ni marco redondeado; el resto de la página conserva su contenedor.
   El marco usa una proporción por punto de quiebre
-  (`4/3` en móvil, `16/10` desde 640 y `21/9` desde 1024) y un alto acotado
-  (`min-h-[14rem]`, `max-h-[min(70vh,34rem)]`), de modo que el zoom del navegador o una pantalla
+  (`3/2` en móvil, `16/9` desde 640 y `13/5` desde 1024) y un alto acotado
+  (`min-h-[12.6rem]`, `max-h-[min(63vh,30.6rem)]`), de modo que el zoom del navegador o una pantalla
   baja no conviertan el banner en una pared; la imagen lo cubre con `object-cover`. Avanza solo cada
   4 s y la fila de fotos se desliza 1 s hacia el lado del cambio, para que se vea una foto dar
   paso a la siguiente. La fila lleva una copia de la última antes de la primera y una copia de la

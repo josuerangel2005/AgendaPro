@@ -17,6 +17,19 @@ import { cn } from '../../../shared/ui/class-names';
 
 const DAY_START_FALLBACK = 8 * 60; // 8:00
 const DAY_END_FALLBACK = 18 * 60; // 18:00
+/**
+ * Tint of the dentist chip, by position in the loaded list, from the agenda reference
+ * palette: a pastel disc behind the ink initials. Written as literals so the Tailwind
+ * scanner emits them, and stable per dentist because the list order is the clinic's.
+ */
+const AVATAR_TINTS = [
+  'bg-agenda-avatar-1',
+  'bg-agenda-avatar-2',
+  'bg-agenda-avatar-3',
+  'bg-agenda-avatar-4',
+  'bg-agenda-avatar-5',
+  'bg-agenda-avatar-6',
+] as const;
 /** 30 min = 72px: enough for name + procedure without clipping. */
 const PX_PER_MINUTE = 2.4;
 /**
@@ -40,20 +53,21 @@ const NBSP = '\u00A0';
 /**
  * The block keeps its proportional height, but spends 6px on each side on an invisible
  * pseudo-element so even a 15-minute slot (32px) reaches the 44px touch target without
- * overlapping its neighbours visually. Elevation is the status hairline alone: one rule
- * on all four sides, never a coloured side bar, and the status fill stays the map's (S5).
+ * overlapping its neighbours visually. The plate is white and its status edge is the one
+ * colour: a 4px bar on the leading side plus the pill that prints the status in words,
+ * so the colour is a second cue and never the only one (S5, agenda reference).
  * Hover and press move the fill a step toward the ink; nothing moves the box, so the
  * neighbouring blocks never shift.
  */
 const BLOCK_BASE =
-  "absolute inset-x-1.5 rounded-md border text-left leading-tight outline-none transition-colors hover:brightness-95 active:brightness-90 after:absolute after:inset-x-0 after:-top-1.5 after:-bottom-1.5 after:content-[''] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card";
+  "absolute inset-x-1.5 rounded-md border bg-secondary text-left leading-tight outline-none transition-colors hover:brightness-95 active:brightness-90 after:absolute after:inset-x-0 after:-top-1.5 after:-bottom-1.5 after:content-[''] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card";
 const BLOCK_CONTENT = 'absolute inset-0 flex flex-col gap-0.5 overflow-hidden px-2 sm:px-2.5';
 /**
  * The same block in the compact table: it lives in the flow of its cell instead of being
- * positioned on a timeline, so the status hairline and fill are the only geometry it keeps.
+ * positioned on a timeline, so the status edge and fill are the only geometry it keeps.
  */
 const CARD_BASE =
-  'w-full rounded-md border px-2 py-1.5 text-left leading-tight outline-none transition-colors hover:brightness-95 active:brightness-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card';
+  'w-full rounded-md border bg-secondary px-2 py-1.5 text-left leading-tight outline-none transition-colors hover:brightness-95 active:brightness-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card';
 
 /** The hours a break removes from the scale: the clinic is closed between them. */
 interface LunchSpan {
@@ -95,6 +109,8 @@ interface Block {
   contentClass: string;
   /** The same block as a cell card of the compact table, with no absolute position. */
   cardClass: string;
+  /** Tint, ink and edge of the status pill printed inside the card. */
+  pillClass: string;
 }
 
 /** One row of the compact table: an hour with something in it. */
@@ -137,8 +153,8 @@ interface AgendaRow {
             <span
               [class]="
                 cn(
-                  'flex size-6 items-center justify-center rounded-full text-[11px] font-semibold',
-                  active ? 'bg-primary-foreground/20' : 'bg-accent text-accent-foreground'
+                  'flex size-6 items-center justify-center rounded-full text-[11px] font-semibold text-foreground',
+                  tintFor(d.id)
                 )
               "
               aria-hidden="true"
@@ -155,9 +171,11 @@ interface AgendaRow {
       The schedule is the one block where the reference's row/divider language is
       adapted instead of copied: a flush card (the padding of the card utility would
       break the lane geometry the two agendas rely on), hairline grid, tabular hours.
+      The table is the white plate of the reference; each appointment is its own card
+      with the status edge and pill.
     -->
     <div
-      class="w-full overflow-x-auto rounded-xl border border-border bg-card"
+      class="w-full overflow-x-auto rounded-xl border border-border bg-secondary"
       [style.max-width]="singletonFrameMaxWidth()"
     >
       @if (closed() && appointments().length === 0) {
@@ -192,14 +210,19 @@ interface AgendaRow {
           <!-- The compact table: one row per hour with something in it, plus the break.
                Empty cells stay so the columns keep their alignment. -->
           <div class="grid" [style.grid-template-columns]="compactGridColumns()" data-testid="agenda-compacta">
-            <div class="border-b border-border bg-card" aria-hidden="true"></div>
+            <div class="border-b border-border bg-secondary" aria-hidden="true"></div>
             @for (d of visibleDentists(); track d.id) {
               <div
                 data-testid="odontologo"
-                class="flex min-w-0 items-center gap-2.5 border-b border-l border-border bg-card px-3 py-2.5"
+                class="flex min-w-0 items-center gap-2.5 border-b border-l border-border bg-secondary px-3 py-2.5"
               >
                 <span
-                  class="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground"
+                  [class]="
+                    cn(
+                      'flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-foreground',
+                      tintFor(d.id)
+                    )
+                  "
                   aria-hidden="true"
                 >
                   {{ d.initials }}
@@ -236,12 +259,11 @@ interface AgendaRow {
                       >
                         <span class="flex items-center justify-between gap-2">
                           <span class="truncate text-sm font-semibold">{{ b.appointment.patientName }}</span>
-                          <span
-                            class="hidden shrink-0 text-[11px] font-semibold tracking-wide uppercase opacity-80 sm:inline"
-                            >{{ b.statusLabel }}</span
-                          >
+                          <span [class]="cn('badge shrink-0 whitespace-nowrap', b.pillClass)">{{
+                            b.statusLabel
+                          }}</span>
                         </span>
-                        <span class="block truncate text-xs tabular-nums">{{ b.procedureName }}</span>
+                        <span class="block truncate text-xs text-muted-foreground">{{ b.procedureName }}</span>
                       </button>
                     }
                   </div>
@@ -251,11 +273,16 @@ interface AgendaRow {
         } @else {
         <div class="relative grid" [style.grid-template-columns]="gridColumns()">
         <!-- Headers -->
-        <div class="border-b border-border bg-card" aria-hidden="true"></div>
+        <div class="border-b border-border bg-secondary" aria-hidden="true"></div>
         @for (d of visibleDentists(); track d.id) {
-          <div class="flex min-w-0 items-center gap-2.5 border-b border-l border-border bg-card px-3 py-2.5">
+          <div class="flex min-w-0 items-center gap-2.5 border-b border-l border-border bg-secondary px-3 py-2.5">
             <span
-              class="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground"
+              [class]="
+                cn(
+                  'flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-foreground',
+                  tintFor(d.id)
+                )
+              "
               aria-hidden="true"
             >
               {{ d.initials }}
@@ -312,20 +339,22 @@ interface AgendaRow {
                     <span class="flex items-center gap-2">
                       <span class="truncate text-sm font-semibold">{{ b.appointment.patientName }}</span>
                       <span class="truncate text-[11px] tabular-nums">{{ b.procedureName }} · {{ b.range }}</span>
-                      <span class="ml-auto shrink-0 text-[11px] font-semibold tracking-wide uppercase opacity-80">{{
+                      <span [class]="cn('badge ml-auto shrink-0 whitespace-nowrap', b.pillClass)">{{
                         b.statusLabel
                       }}</span>
                     </span>
                   } @else {
-                    <span class="flex items-center justify-between gap-2">
+                    <span class="flex items-start justify-between gap-2">
                       <span class="truncate text-sm font-semibold">{{ b.appointment.patientName }}</span>
-                      <span class="hidden shrink-0 text-[11px] font-semibold tracking-wide uppercase opacity-80 sm:inline">{{
+                      <span [class]="cn('badge shrink-0 whitespace-nowrap', b.pillClass)">{{
                         b.statusLabel
                       }}</span>
                     </span>
-                    <span class="truncate text-xs tabular-nums">{{ b.procedureName }} · {{ b.range }}</span>
+                    <span class="truncate text-xs text-muted-foreground tabular-nums">{{
+                      b.procedureName
+                    }} · {{ b.range }}</span>
                     @if (b.tall) {
-                      <span class="truncate text-[11px] tabular-nums opacity-80">{{ b.phone }}</span>
+                      <span class="truncate text-[11px] text-muted-foreground tabular-nums">{{ b.phone }}</span>
                     }
                   }
                 </span>
@@ -453,6 +482,22 @@ export class DayAgenda {
   );
 
   /**
+   * Tint of each dentist's chip, keyed by id and taken from the clinic's list order, so
+   * a dentist keeps the same disc in the tabs, in the headers and after filtering.
+   */
+  private readonly avatarTints = computed(() => {
+    const tints = new Map<string, string>();
+    this.dentists().forEach((dentist, index) => {
+      tints.set(dentist.id, AVATAR_TINTS[index % AVATAR_TINTS.length] ?? AVATAR_TINTS[0]);
+    });
+    return tints;
+  });
+
+  protected tintFor(dentistId: string): string {
+    return this.avatarTints().get(dentistId) ?? AVATAR_TINTS[0];
+  }
+
+  /**
    * The frame is capped including its two 1px borders: with `border-box` the cap is the
    * content width of the tracks plus the borders, so the frame never grows past the
    * column that holds it. A `content-box` cap added the borders on top of the cap and
@@ -553,5 +598,6 @@ function toBlock(appointment: Appointment, axisStart: number, lunch: LunchSpan |
     className: cn(BLOCK_BASE, STATUS_STYLES[appointment.status].block),
     contentClass: cn(BLOCK_CONTENT, compact ? 'items-stretch justify-center py-0' : 'justify-start py-1.5'),
     cardClass: cn(CARD_BASE, STATUS_STYLES[appointment.status].block),
+    pillClass: cn('border', STATUS_STYLES[appointment.status].pill),
   };
 }

@@ -61,6 +61,46 @@ describe('BigButton', () => {
     expect(button.className).not.toContain('min-h-14');
   });
 
+  it('draws the quiet destructive fill with its own tints, never the solid red', () => {
+    @Component({
+      imports: [BigButton],
+      template: `<button type="button" appBigButton variant="dangerQuiet">Desactivar</button>`,
+    })
+    class QuietHost {}
+    const fixture = TestBed.createComponent(QuietHost);
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+
+    expect(button.className).toContain('bg-destructive/10');
+    expect(button.className).toContain('text-destructive');
+    expect(button.className).toContain('border-destructive/40');
+    expect(button.className).not.toContain('bg-destructive ');
+  });
+
+  it('draws the text actions of a card footer without fill, tinted by meaning', () => {
+    @Component({
+      imports: [BigButton],
+      template: `
+        <button type="button" appBigButton variant="link">Editar</button>
+        <button type="button" appBigButton variant="dangerLink">Desactivar</button>
+      `,
+    })
+    class LinkHost {}
+    const fixture = TestBed.createComponent(LinkHost);
+    fixture.detectChanges();
+    const [edit, remove] = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    ) as HTMLButtonElement[];
+
+    expect(edit.className).toContain('bg-transparent');
+    expect(edit.className).toContain('text-primary');
+    expect(remove.className).toContain('bg-transparent');
+    expect(remove.className).toContain('text-destructive');
+    // Neither of them paints a fill plate.
+    expect(edit.className).not.toContain('bg-secondary');
+    expect(remove.className).not.toContain(' bg-destructive ');
+  });
+
   it('shows focus with a full-opacity 2px ring on buttons and links', () => {
     const { buttons, link } = render();
     for (const el of [...buttons, link]) {

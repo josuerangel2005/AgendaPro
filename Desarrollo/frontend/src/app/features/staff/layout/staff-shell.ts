@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  HostListener,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { LucideChartColumn, LucideCalendarDays, LucideClipboardList, LucideStethoscope, LucideUsers } from '@lucide/angular';
 import { AppStore } from '../../../core/services/app-store.service';
@@ -9,21 +20,31 @@ import { StaffUserMenu } from './staff-user-menu';
 
 /**
  * The section switcher is taste's software tab: the current section is the ink pill
- * with the ground as its label (the accent is the ink), and a quiet item answers the
- * pointer with a fill step and the press with taste's 1px step down.
+ * with the ground as its label (the accent is the ink) on the header bar, and the
+ * phone bar carries the same section with the brand ink over an underline, so the
+ * chip never eats the width a phone needs for its labels.
  */
 const DESKTOP_LINK =
   'flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium outline-none transition-colors select-none active:translate-y-px focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card';
 const DESKTOP_ACTIVE = 'bg-primary text-primary-foreground';
 const DESKTOP_INACTIVE = 'text-muted-foreground hover:bg-secondary hover:text-foreground';
-const MOBILE_ACTIVE = 'bg-primary text-primary-foreground';
-/**
- * A mobile item is sized from its own label and may start a second row: with
- * `flex: 1 1 0%` the row breaks on a zero base width and then keeps every item at its
- * min-content width, so the five sections of the auxiliary measured 471px at 360px wide.
- */
 const MOBILE_LINK =
-  'flex min-h-12 grow basis-auto items-center justify-center gap-2 rounded-md px-2 text-sm font-medium outline-none transition-colors select-none active:translate-y-px focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card';
+  'relative flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1.5 px-0.5 pt-3 pb-3.5 leading-tight outline-none transition-colors select-none active:translate-y-px focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset';
+const MOBILE_ACTIVE = 'text-primary';
+const MOBILE_INACTIVE = 'text-foreground hover:bg-secondary';
+/**
+ * Tab-bar label: the one place the 13px floor gives way, like any phone tab bar. Four
+ * equal cells of a 360px screen leave 82px each, and «Procedimientos» needs 98px at
+ * 13px: at 11px with the display tracking it fits without truncating.
+ */
+const MOBILE_LABEL = 'w-full min-w-0 truncate text-center text-[0.6875rem] font-medium tracking-tight';
+
+/** Below `lg` the phone bar is the one that paints; the header bar takes over from there. */
+const PHONE_QUERY = '(max-width: 1023px)';
+/** Pixels of travel before a scroll counts as a direction, so a shaky finger is ignored. */
+const SCROLL_STEP = 8;
+/** Near the top the bar is always shown: there is nothing to gain by hiding it. */
+const TOP_OFFSET = 16;
 
 /**
  * Staff panel layout (container): header with the role-based working sections and the
@@ -93,38 +114,69 @@ const MOBILE_LINK =
             <app-staff-user-menu />
           </div>
         </div>
-        <nav aria-label="Secciones del panel (móvil)" class="flex flex-wrap gap-1 border-t border-border p-1 lg:hidden">
+        <!-- Phone: one equal item per section, the icon over its label and the current
+             section in the brand ink over an underline (the pill stays on the header
+             bar, where there is room for it). Five sections no longer fit a 360px row,
+             so from five up the bar wraps in pairs instead of cutting a label. Each
+             class is bound on its own: a whole-string binding rewrites the class list
+             on every change detection and restarts the collapse mid-flight. -->
+        <nav
+          #mobileNav
+          aria-label="Secciones del panel (móvil)"
+          [attr.inert]="navHidden() ? '' : null"
+          class="max-md:[&>a:last-child:nth-child(odd)]:col-span-2 overflow-hidden transition-[max-height] duration-300 ease-out lg:hidden motion-reduce:transition-none"
+          [class.grid]="twoRows()"
+          [class.grid-cols-2]="twoRows()"
+          [class.gap-1]="twoRows()"
+          [class.p-1]="twoRows() && !navHidden()"
+          [class.flex]="!twoRows()"
+          [class.items-stretch]="!twoRows()"
+          [class.border-t]="!navHidden()"
+          [class.border-border]="!navHidden()"
+          [class.max-h-0]="navHidden()"
+          [class.max-h-20]="!navHidden() && !twoRows()"
+          [class.max-h-60]="!navHidden() && twoRows()"
+        >
           @for (s of sections(); track s.href) {
             <a
               [routerLink]="s.href"
               routerLinkActive=""
               ariaCurrentWhenActive="page"
               #mobile="routerLinkActive"
-              [class]="cn(mobileLink, mobile.isActive ? mobileActive : 'text-muted-foreground hover:bg-secondary hover:text-foreground')"
+              [class]="cn(mobileLink, mobile.isActive ? mobileActive : mobileInactive)"
             >
               @switch (s.id) {
                 @case ('agenda') {
-                  <svg lucideCalendarDays class="size-5" aria-hidden="true"></svg>
+                  <svg lucideCalendarDays class="size-6" aria-hidden="true"></svg>
                 }
                 @case ('mi-agenda') {
-                  <svg lucideClipboardList class="size-5" aria-hidden="true"></svg>
+                  <svg lucideClipboardList class="size-6" aria-hidden="true"></svg>
                 }
                 @case ('reportes') {
-                  <svg lucideChartColumn class="size-5" aria-hidden="true"></svg>
+                  <svg lucideChartColumn class="size-6" aria-hidden="true"></svg>
                 }
                 @case ('procedimientos') {
-                  <svg lucideStethoscope class="size-5" aria-hidden="true"></svg>
+                  <svg lucideStethoscope class="size-6" aria-hidden="true"></svg>
                 }
                 @case ('personal') {
-                  <svg lucideUsers class="size-5" aria-hidden="true"></svg>
+                  <svg lucideUsers class="size-6" aria-hidden="true"></svg>
                 }
               }
-              {{ s.label }}
+              <span [class]="mobileLabel">{{ s.label }}</span>
+              @if (mobile.isActive) {
+                <span
+                  class="absolute inset-x-4 bottom-0 h-0.5 rounded-full bg-primary"
+                  aria-hidden="true"
+                ></span>
+              }
             </a>
           }
         </nav>
       </header>
-      <main id="contenido" class="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
+      <main
+        id="contenido"
+        class="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 px-4 py-6 [overflow-anchor:none] sm:px-6"
+      >
         <router-outlet />
       </main>
     }
@@ -138,9 +190,92 @@ export class StaffShell {
   protected readonly desktopActive = DESKTOP_ACTIVE;
   protected readonly desktopInactive = DESKTOP_INACTIVE;
   protected readonly mobileLink = MOBILE_LINK;
+  protected readonly mobileLabel = MOBILE_LABEL;
+  /**
+   * Phone only: the bar tucks under the header while the page scrolls down and comes
+   * back as soon as the finger pulls up, so the list gets the height back without
+   * taking the section switcher away for good.
+   */
+  protected readonly navHidden = signal(false);
+  /** From five sections the bar needs two paired rows; four keep a single row. */
+  protected readonly twoRows = computed(() => this.sections().length > 4);
   protected readonly mobileActive = MOBILE_ACTIVE;
+  protected readonly mobileInactive = MOBILE_INACTIVE;
   protected readonly session = this.store.session;
 
   /** Working sections the current role may open; account actions live in the avatar menu. */
   protected readonly sections = computed(() => sectionsFor(this.session()?.permissions ?? [], 'nav'));
+
+  private readonly doc = inject(DOCUMENT);
+  private readonly mobileNav = viewChild<ElementRef<HTMLElement>>('mobileNav');
+  private lastScrollY = 0;
+  /**
+   * True while the bar is changing its own height. Collapsing it shortens the document,
+   * and a browser sitting near the bottom then pulls `scrollY` back: read as a scroll,
+   * that delta would reopen the bar and fold it again forever. The observer settles the
+   * flag right after the last size change, so the next real scroll is handled again.
+   */
+  private resizing = false;
+
+  constructor() {
+    effect((onCleanup) => {
+      const element = this.mobileNav()?.nativeElement;
+      const win = this.doc.defaultView;
+      // jsdom (the specs) has no ResizeObserver: there is no layout to resize either.
+      if (!element || !win || typeof win.ResizeObserver !== 'function') return;
+      let timer: number | undefined;
+      const observer = new win.ResizeObserver(() => {
+        this.resizing = true;
+        win.clearTimeout(timer);
+        timer = win.setTimeout(() => {
+          this.resizing = false;
+          this.lastScrollY = win.scrollY;
+        }, 140);
+      });
+      observer.observe(element);
+      onCleanup(() => {
+        observer.disconnect();
+        win.clearTimeout(timer);
+      });
+    });
+  }
+
+  /**
+   * Collapsing the bar is a phone gesture: the header bar of a desktop never moves, and
+   * a wide window resets the state so coming back to a phone starts with the bar shown.
+   */
+  @HostListener('window:scroll')
+  protected onWindowScroll(): void {
+    const win = this.doc.defaultView;
+    if (!win) return;
+    const y = win.scrollY;
+    if (this.resizing) {
+      this.lastScrollY = y;
+      return;
+    }
+    if (!this.isPhone(win)) {
+      this.navHidden.set(false);
+      this.lastScrollY = y;
+      return;
+    }
+    if (y <= TOP_OFFSET) {
+      this.navHidden.set(false);
+    } else if (y > this.lastScrollY + SCROLL_STEP) {
+      this.navHidden.set(true);
+    } else if (y < this.lastScrollY - SCROLL_STEP) {
+      this.navHidden.set(false);
+    }
+    this.lastScrollY = y;
+  }
+
+  @HostListener('window:resize')
+  protected onWindowResize(): void {
+    const win = this.doc.defaultView;
+    if (win && !this.isPhone(win)) this.navHidden.set(false);
+  }
+
+  private isPhone(win: Window): boolean {
+    const query = typeof win.matchMedia === 'function' ? win.matchMedia(PHONE_QUERY) : null;
+    return query ? query.matches : win.innerWidth < 1024;
+  }
 }

@@ -38,6 +38,16 @@ class Host {
 })
 class TwoModals {}
 
+@Component({
+  imports: [Modal],
+  template: `
+    <app-modal [open]="true" title="Confirmar" mobilePlacement="center">
+      <p>Contenido</p>
+    </app-modal>
+  `,
+})
+class CenteredModal {}
+
 describe('Modal', () => {
   it('closes when the backdrop (wrapper) is clicked', () => {
     const fixture = TestBed.createComponent(Host);
@@ -118,5 +128,17 @@ describe('Modal', () => {
         index === 0 ? 'Descripción uno' : 'Descripción dos',
       );
     });
+  });
+
+  it('centers a modal on a phone when its placement asks for it', () => {
+    const fixture = TestBed.createComponent(CenteredModal);
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLElement;
+    const wrapper = dialog.firstElementChild as HTMLElement;
+    expect(wrapper.className).toContain('items-center');
+    expect(wrapper.className).not.toContain('items-end');
+    const panel = dialog.querySelector('[role="document"]') as HTMLElement;
+    expect(panel.className).toContain('rounded-xl');
+    expect(panel.className).not.toContain('rounded-t-xl');
   });
 });

@@ -82,14 +82,14 @@ describe('LandingPage', () => {
     // S15: full-bleed and glued to the header, outside the page container.
     expect(first.className).toContain('w-full');
     expect(first.className).not.toContain('public-container');
-    // S12: one ratio per breakpoint, without a `max-height` that would break the ratio.
+    // S12: one ratio per breakpoint, 10 % shorter than the original frame.
     const frame = first.firstElementChild as HTMLElement;
-    expect(frame.className).toContain('aspect-[4/3]');
-    expect(frame.className).toContain('sm:aspect-[16/10]');
-    expect(frame.className).toContain('lg:aspect-[21/9]');
+    expect(frame.className).toContain('aspect-[3/2]');
+    expect(frame.className).toContain('sm:aspect-[16/9]');
+    expect(frame.className).toContain('lg:aspect-[13/5]');
     // S16: zoom or a short screen never turns the banner into a wall: the height is capped.
-    expect(frame.className).toContain('max-h-[min(70vh,34rem)]');
-    expect(frame.className).toContain('min-h-[14rem]');
+    expect(frame.className).toContain('max-h-[min(63vh,30.6rem)]');
+    expect(frame.className).toContain('min-h-[12.6rem]');
 
     /** The photo the visitor sees: the only one not hidden from assistive tech. */
     const visible = () =>
@@ -155,7 +155,9 @@ describe('LandingPage', () => {
     await render();
     const booking = el.querySelector('[aria-labelledby="agendar"]') as HTMLElement;
 
-    getByText<HTMLButtonElement>(booking, '[aria-label="Procedimiento"] button', 'Limpieza').click();
+    const procedure = booking.querySelector<HTMLSelectElement>('#sp-proc-select') as HTMLSelectElement;
+    procedure.value = 'p1';
+    procedure.dispatchEvent(new Event('change'));
     await fixture.whenStable();
     await settle();
     fixture.detectChanges();

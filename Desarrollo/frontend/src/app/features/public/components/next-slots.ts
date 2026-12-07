@@ -1,6 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { LucideCalendarCheck } from '@lucide/angular';
 import {
   addDays,
@@ -10,9 +9,10 @@ import {
   toDateKey,
 } from '../../../core/domain';
 import { ClinicConfig, ClinicConfigService } from '../../../core/clinic/clinic-config.service';
-import { shiftsForDate, whatsappLink } from '../../../core/config/clinic';
+import { shiftsForDate, weekSchedule, whatsappLink } from '../../../core/config/clinic';
 import { AppStore } from '../../../core/services/app-store.service';
 import { BigButton } from '../../../shared/ui/big-button';
+import { Modal } from '../../../shared/ui/modal';
 
 /** How many working days the panel advertises. */
 const PANEL_DAYS = 3;
@@ -46,7 +46,7 @@ function dayLabel(date: Date, todayKey: string): string {
  */
 @Component({
   selector: 'app-next-slots',
-  imports: [NgTemplateOutlet, RouterLink, BigButton, LucideCalendarCheck],
+  imports: [NgTemplateOutlet, BigButton, LucideCalendarCheck, Modal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -61,10 +61,10 @@ function dayLabel(date: Date, todayKey: string): string {
           @for (day of days; track day.key) {
             <li class="flex flex-col gap-2">
               <span class="text-xs font-medium text-muted-foreground">{{ day.label }}</span>
-              <div class="flex flex-wrap gap-2">
+              <div class="grid gap-2">
                 @for (window of day.windows; track window) {
                   <span
-                    class="rounded-md border border-border bg-muted px-3 py-1 text-sm font-medium tabular-nums text-foreground"
+                    class="rounded-md border border-border bg-muted px-3 py-1 text-center text-sm font-medium tabular-nums text-foreground"
                   >
                     {{ window }}
                   </span>
@@ -86,9 +86,16 @@ function dayLabel(date: Date, todayKey: string): string {
           [ngTemplateOutlet]="dayList"
           [ngTemplateOutletContext]="{ $implicit: panelDays() }"
         />
-        <a appBigButton variant="secondary" size="md" [full]="true" routerLink="/agendar">
+        <button
+          type="button"
+          appBigButton
+          variant="secondary"
+          size="md"
+          [full]="true"
+          (click)="scheduleOpen.set(true)"
+        >
           Ver todos los horarios
-        </a>
+        </button>
       } @else if (status() === 'error') {
         <p class="text-base leading-relaxed text-muted-foreground text-pretty">
           No pudimos cargar los horarios en este momento. Puedes agendar igual y elegir tu
@@ -97,9 +104,16 @@ function dayLabel(date: Date, todayKey: string): string {
         @if (whatsappUrl()) {
           <p class="text-base"><ng-container [ngTemplateOutlet]="whatsappLink" /></p>
         }
-        <a appBigButton variant="secondary" size="md" [full]="true" routerLink="/agendar">
+        <button
+          type="button"
+          appBigButton
+          variant="secondary"
+          size="md"
+          [full]="true"
+          (click)="scheduleOpen.set(true)"
+        >
           Ver todos los horarios
-        </a>
+        </button>
       } @else {
         <p class="text-base leading-relaxed text-muted-foreground text-pretty">
           No hay cupos en los próximos días.
@@ -119,6 +133,28 @@ function dayLabel(date: Date, todayKey: string): string {
           >Escríbenos por WhatsApp</a
         >
       </ng-template>
+
+      <!-- The whole weekly schedule of the clinic, not the free slots of the next days. -->
+      <app-modal
+        [open]="scheduleOpen()"
+        title="Horarios de atención"
+        description="Horario de apertura de la clínica. Los cupos libres se eligen al agendar."
+        (closed)="scheduleOpen.set(false)"
+      >
+        <ul class="flex flex-col divide-y divide-border">
+          @for (day of week(); track day.dayOfWeek) {
+            <li class="grid grid-cols-[6.5rem_1fr] items-baseline gap-3 py-2.5 first:pt-0 last:pb-0">
+              <span class="text-sm font-medium text-foreground">{{ day.label }}</span>
+              <span
+                class="text-sm text-muted-foreground"
+                [class.tabular-nums]="day.windows !== 'Cerrado'"
+              >
+                {{ day.windows }}
+              </span>
+            </li>
+          }
+        </ul>
+      </app-modal>
     </aside>
   `,
 })
@@ -128,6 +164,10 @@ export class NextSlots implements OnInit {
 
   protected readonly availability = signal<AvailabilityDay[]>([]);
   protected readonly status = signal<'loading' | 'loaded' | 'error'>('loading');
+  /** The weekly schedule modal, opened by «Ver todos los horarios». */
+  protected readonly scheduleOpen = signal(false);
+  /** The clinic's whole week, Monday first, read from the loaded configuration. */
+  protected readonly week = computed(() => weekSchedule(this.clinicConfig.clinic()));
   protected readonly whatsappUrl = computed(() => {
     const whatsapp = this.clinicConfig.clinic()?.whatsapp;
     return whatsapp ? whatsappLink(whatsapp) : '';

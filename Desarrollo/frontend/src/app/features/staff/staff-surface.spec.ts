@@ -75,15 +75,27 @@ describe('staff surface contract', () => {
    * ink. These are class assertions only; the behaviour is covered elsewhere.
    */
 
-  it('draws the current section as the ink pill', () => {
+  it('draws the current section as the ink pill on the header bar', () => {
     const shell = file('layout/staff-shell.ts');
-    const active = /const (?:DESKTOP|MOBILE)_ACTIVE = '[^']*\bbg-primary\b[^']*\btext-primary-foreground\b[^']*'/g;
-    expect(shell.match(active)).toHaveLength(2);
+    const active = /const DESKTOP_ACTIVE = '[^']*\bbg-primary\b[^']*\btext-primary-foreground\b[^']*'/g;
+    expect(shell.match(active)).toHaveLength(1);
+    // The phone bar spends no width on a fill: the current section is the brand ink
+    // plus its underline, which is what keeps four labels inside 360 px.
+    expect(shell).toMatch(/const MOBILE_ACTIVE = 'text-primary'/);
+    expect(shell).not.toMatch(/const MOBILE_ACTIVE = '[^']*bg-primary/);
   });
 
-  it('marks a schedule block with one hairline, never a coloured side bar', () => {
-    // The craft floor refuses a coloured `border-left`/`border-right` above 1px.
+  it('carries the status edge only on the agenda card, never as a side bar elsewhere', () => {
+    /*
+     * The agenda reference the user attached draws each appointment as a white card whose
+     * status is a 4px leading edge plus the pill that prints it in words. That is the one
+     * place a side bar is allowed, and it lives in the shared status map; every staff
+     * source keeps the hairline rule, so the exception cannot leak into the rest of the
+     * panel.
+     */
     expect(offenders(/\bborder-[lr]-[2-9]\b/)).toEqual([]);
+    const map = readFileSync(join(ROOT, 'src/app/core/data/status-styles.ts'), 'utf8');
+    expect(map.match(/\bborder-l-4\b/g)).toHaveLength(6);
   });
 
   it('never cancels a control boundary, so a quiet fill keeps its hairline', () => {

@@ -70,13 +70,6 @@ describe('SlotPicker', () => {
     return Array.from(el.querySelectorAll('[aria-label^="Horarios de la"] button')).map((b) => text(b));
   }
 
-  /** The primary-tinted mark a chosen card prints (the check), with its classes and glyph. */
-  function selectionMarks(card: HTMLElement): string[] {
-    return Array.from(card.querySelectorAll('svg[class*="text-primary"]')).map((svg) =>
-      svg.outerHTML.replace(/\s+/g, ' ').trim(),
-    );
-  }
-
   it('asks for the missing choices before showing hours', async () => {
     const el = await render({ dentistId: '', procedureId: '', date: '', time: '' });
     expect(text(el)).toContain(
@@ -303,25 +296,23 @@ describe('SlotPicker', () => {
     expect(emitted[0].time).not.toBe('10:00');
   });
 
-  // E7/#5: the dentist card already answered with a check; the procedure, the other half of
-  // the same choice, only changed its fill, so it read as a hover instead of a selection.
-  it('#5: marks the chosen procedure with the same check the chosen dentist carries', async () => {
-    const chosen = await render({ dentistId: 'd1', procedureId: 'p1', date: THURSDAY, time: '' });
-    const procedures = Array.from(
-      chosen.querySelectorAll<HTMLButtonElement>('[aria-label="Procedimiento"] button'),
-    );
-    const checked = procedures.filter((button) => button.getAttribute('aria-checked') === 'true');
-    expect(checked).toHaveLength(1);
-    // The card carries the check the dentist card carries, hidden from assistive technology
-    // because `aria-checked` already says it: the duration clock plus the check.
-    const ornaments = Array.from(checked[0].querySelectorAll('svg'));
-    expect(ornaments).toHaveLength(2);
-    expect(ornaments.every((svg) => svg.getAttribute('aria-hidden') === 'true')).toBe(true);
+  // The procedure is a single choice from a catalog that can grow: a dropdown lists every
+  // available procedure and starts on the placeholder instead of a preselected card.
+  it('offers the procedures in a dropdown that starts on the placeholder', async () => {
+    const el = await render({ dentistId: '', procedureId: '', date: '', time: '' });
+    const select = el.querySelector<HTMLSelectElement>('#sp-proc-select') as HTMLSelectElement;
+    expect(select).not.toBeNull();
+    expect(select.options[0].value).toBe('');
+    expect(select.options[0].textContent?.trim()).toBe('Selecciona el procedimiento');
+    const labels = Array.from(select.options)
+      .slice(1)
+      .map((option) => option.textContent?.trim());
+    expect(labels).toContain('Limpieza · 30 min');
+    expect(labels).toContain('Exodoncia · 60 min');
 
-    for (const unselected of procedures.filter((button) => button !== checked[0])) {
-      // The clock and its duration only: no check on a card that is not chosen.
-      expect(Array.from(unselected.querySelectorAll('svg'))).toHaveLength(1);
-    }
+    select.value = 'p3';
+    select.dispatchEvent(new Event('change'));
+    expect(emitted).toEqual([{ dentistId: '', procedureId: 'p3', date: '', time: '' }]);
   });
 
   // The chosen dentist card grew: printing the check took 24px + gap away from the name, so
@@ -394,18 +385,16 @@ describe('SlotPicker', () => {
     expect(emitted).toEqual([]);
   });
 
-  it('lets a lone dentist or procedure span the public choice grid', async () => {
+  it('lets a lone dentist span the public choice grid', async () => {
     const el = await render({ dentistId: 'd1', procedureId: 'p1', date: '', time: '' }, {
       dentists: store.dentists().slice(0, 1),
       procedures: store.procedures().slice(0, 1),
     });
-    for (const label of ['Odontólogo', 'Procedimiento']) {
-      const group = el.querySelector(`[role="radiogroup"][aria-label="${label}"]`)!;
-      const options = group.querySelectorAll('[role="radio"]');
-      expect(options).toHaveLength(1);
-      expect(options[0].classList.contains('col-span-full')).toBe(true);
-      expect(options[0].getAttribute('aria-checked')).toBe('true');
-    }
+    const group = el.querySelector('[role="radiogroup"][aria-label="Odontólogo"]')!;
+    const options = group.querySelectorAll('[role="radio"]');
+    expect(options).toHaveLength(1);
+    expect(options[0].classList.contains('col-span-full')).toBe(true);
+    expect(options[0].getAttribute('aria-checked')).toBe('true');
   });
 
   it('labels picker sections with h2 headings', async () => {
@@ -478,23 +467,10 @@ describe('SlotPicker', () => {
     expect(emitted).toEqual([{ dentistId: 'd3', procedureId: 'p1', date: THURSDAY, time: '' }]);
   });
 
-  // The chosen dentist printed a check on top of the tint; the chosen procedure only got
-  // the tint, so the visitor could not tell the two «selected» states apart.
-  it('marks the chosen procedure with the same explicit check as the chosen dentist', async () => {
-    const el = await render({ dentistId: 'd1', procedureId: 'p1', date: '', time: '' });
-    const dentist = getByText<HTMLButtonElement>(el, '[aria-label="Odontólogo"] button', 'Dra. Laura Villamizar');
-    const procedure = getByText<HTMLButtonElement>(el, '[aria-label="Procedimiento"] button', 'Limpieza');
-    const other = getByText<HTMLButtonElement>(el, '[aria-label="Procedimiento"] button', 'Exodoncia');
-
-    expect(dentist.getAttribute('aria-checked')).toBe('true');
-    expect(procedure.getAttribute('aria-checked')).toBe('true');
-    expect(selectionMarks(dentist)).toHaveLength(1);
-    // Same check glyph on both cards; the dentist's mark floats over the card edge, so its
-    // size and position classes differ on purpose.
-    const glyph = (card: HTMLButtonElement) =>
-      card.querySelector('svg.lucide-check path')?.getAttribute('d');
-    expect(glyph(procedure)).toBe(glyph(dentist));
-    expect(selectionMarks(other)).toEqual([]);
+  it('CP-RF11-10: keeps the chosen procedure selected in the dropdown', async () => {
+    const el = await render({ dentistId: '', procedureId: 'p4', date: '', time: '' });
+    const select = el.querySelector<HTMLSelectElement>('#sp-proc-select') as HTMLSelectElement;
+    expect(select.value).toBe('p4');
   });
 
   // With a 60-minute procedure the list kept offering 08:30 after 08:00 was chosen, an
@@ -527,7 +503,9 @@ describe('SlotPicker', () => {
 
     fixture.componentRef.setInput('value', emitted[0]);
     fixture.detectChanges();
-    getByText<HTMLButtonElement>(el, '[aria-label="Procedimiento"] button', 'Limpieza').click();
+    const procedure = el.querySelector<HTMLSelectElement>('#sp-proc-select') as HTMLSelectElement;
+    procedure.value = 'p1';
+    procedure.dispatchEvent(new Event('change'));
     expect(emitted[1]).toEqual({ dentistId: 'd1', procedureId: 'p1', date: '2026-10-16', time: '' });
   });
 
