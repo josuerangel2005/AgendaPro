@@ -233,7 +233,7 @@ describe('DayAgenda', () => {
     const cancelled = block('Luz Pérez');
     expect(cancelled).not.toBeNull();
     expect(cancelled.className).toContain('line-through');
-    expect(cancelled.className).toContain('bg-destructive/5');
+    expect(cancelled.className).toContain('border-l-agenda-cancelada');
     expect(text(cancelled)).toContain('Cancelada');
   });
 
