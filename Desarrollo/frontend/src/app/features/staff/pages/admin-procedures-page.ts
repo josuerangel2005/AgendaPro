@@ -1,6 +1,16 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { LucidePlus } from '@lucide/angular';
+import {
+  LucideChevronDown,
+  LucideClock,
+  LucideListFilter,
+  LucideLock,
+  LucideLockOpen,
+  LucidePencil,
+  LucidePlus,
+  LucideSearch,
+} from '@lucide/angular';
 import { AdminProcedureDto } from '../../../core/api/clinic-api';
+import { Dentist } from '../../../core/models';
 import {
   PROCEDURE_DURATION_RANGE_MESSAGE,
   PROCEDURE_MAX_MINUTES,
@@ -28,33 +38,47 @@ export function sanitizeMinutesInput(value: string): string {
 
 @Component({
   selector: 'app-admin-procedures-page',
-  imports: [AlertMessage, BigButton, DentistMultiSelect, TextField, Modal, LucidePlus],
+  imports: [
+    AlertMessage,
+    BigButton,
+    DentistMultiSelect,
+    TextField,
+    Modal,
+    LucideChevronDown,
+    LucideClock,
+    LucideListFilter,
+    LucideLock,
+    LucideLockOpen,
+    LucidePencil,
+    LucidePlus,
+    LucideSearch,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-6' },
   template: `
-    <div class="page-header flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-      <div>
-        <h1 class="page-title">Procedimientos</h1>
-        <p class="page-subtitle text-pretty">
-          Crea los procedimientos de la clínica y define qué odontólogos los realizan.
-        </p>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <button
-          type="button"
-          appBigButton
-          variant="ghost"
-          size="md"
-          [disabled]="loading()"
-          (click)="reload()"
-        >
-          Actualizar
-        </button>
+    <div class="page-header grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2">
+      <h1 class="page-title">Procedimientos</h1>
+      <div class="flex items-center gap-2 justify-self-end lg:row-span-2 lg:self-center">
+        <span class="hidden lg:inline-flex">
+          <button
+            type="button"
+            appBigButton
+            variant="ghost"
+            size="md"
+            [disabled]="loading()"
+            (click)="reload()"
+          >
+            Actualizar
+          </button>
+        </span>
         <button type="button" appBigButton size="md" (click)="openCreate()">
-          <svg lucidePlus class="size-5" aria-hidden="true"></svg>
-          Agregar procedimiento
+          <svg lucidePlus aria-hidden="true"></svg>
+          Agregar<span class="hidden sm:inline">procedimiento</span>
         </button>
       </div>
+      <p class="page-subtitle col-span-2 text-pretty lg:col-span-1">
+        Crea los procedimientos de la clínica y define qué odontólogos los realizan.
+      </p>
     </div>
 
     @if (error()) {
@@ -67,14 +91,60 @@ export function sanitizeMinutesInput(value: string): string {
       </p>
     }
 
-    <section class="card flex flex-col gap-4" aria-labelledby="procedimientos-lista">
-      <div>
-        <h2 id="procedimientos-lista" class="text-xl font-semibold text-foreground">
-          Procedimientos registrados
-        </h2>
-        <p class="mt-0.5 text-sm text-muted-foreground">
-          Ajusta los odontólogos de cada procedimiento y actívalo o desactívalo.
-        </p>
+    <section class="card flex flex-col gap-5" aria-labelledby="procedimientos-lista">
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h2 id="procedimientos-lista" class="card-title">Procedimientos registrados</h2>
+          <p class="card-subtitle hidden lg:block">
+            Ajusta los odontólogos de cada procedimiento y actívalo o desactívalo.
+          </p>
+        </div>
+
+        <!-- Search and filter are client-side: the panel already holds every procedure. -->
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div class="relative w-full sm:w-64">
+            <svg
+              lucideSearch
+              class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            ></svg>
+            <input
+              type="search"
+              data-testid="procedure-search"
+              class="field pr-3 pl-9"
+              placeholder="Buscar procedimiento…"
+              aria-label="Buscar procedimiento por nombre"
+              [value]="query()"
+              (input)="setQuery($event)"
+            />
+          </div>
+
+          <div class="relative w-full sm:w-52">
+            <svg
+              lucideListFilter
+              class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground lg:hidden"
+              aria-hidden="true"
+            ></svg>
+            <select
+              id="procedure-dentist-filter"
+              data-testid="procedure-dentist-filter"
+              class="field appearance-none pl-9 lg:pl-3"
+              aria-label="Filtrar por odontólogo"
+              [value]="dentistFilter()"
+              (change)="setDentistFilter($event)"
+            >
+              <option value="">Odontólogos</option>
+              @for (dentist of dentists(); track dentist.id) {
+                <option [value]="dentist.id">{{ dentist.name }}</option>
+              }
+            </select>
+            <svg
+              lucideChevronDown
+              class="pointer-events-none absolute top-1/2 right-3 hidden size-4 -translate-y-1/2 text-muted-foreground lg:block"
+              aria-hidden="true"
+            ></svg>
+          </div>
+        </div>
       </div>
 
       @if (loading()) {
@@ -82,64 +152,113 @@ export function sanitizeMinutesInput(value: string): string {
       } @else if (procedures().length === 0) {
         <p
           role="status"
-          class="rounded-md border border-border px-4 py-5 text-center text-sm text-muted-foreground"
+          class="rounded-md border border-border bg-background px-4 py-5 text-center text-sm text-muted-foreground"
         >
           Aún no hay procedimientos registrados.
         </p>
+      } @else if (filteredProcedures().length === 0) {
+        <p
+          role="status"
+          class="rounded-md border border-border bg-background px-4 py-5 text-center text-sm text-muted-foreground"
+        >
+          No hay procedimientos que coincidan con la búsqueda.
+        </p>
       } @else {
-        <ul class="flex flex-col gap-4">
-          @for (procedure of procedures(); track procedure.id) {
-            <li class="flex flex-col gap-3 rounded-md border border-border p-4">
-              <div class="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h3 class="text-base font-semibold text-foreground">{{ procedure.name }}</h3>
-                  <p class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                    <span>{{ procedure.durationMinutes }} min</span>
-                    <span
-                      class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold"
-                      [class]="procedure.active ? 'bg-success/15 text-success' : 'bg-muted text-muted-foreground'"
-                    >
-                      {{ procedure.active ? 'Activo' : 'Inactivo' }}
-                    </span>
-                  </p>
+        <ul class="flex flex-col gap-3">
+          @for (procedure of filteredProcedures(); track procedure.id) {
+            <li
+              class="flex flex-col gap-3 rounded-xl border border-border bg-background p-4"
+            >
+              <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div class="flex min-w-0 flex-col gap-2">
+                  <!-- Phones keep the duration and the state beside the name; from lg they
+                       drop under it, as the desktop mockup lays the row out. -->
+                  <div
+                    class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 lg:flex-col lg:items-start lg:gap-1"
+                  >
+                    <h3 class="text-base font-semibold text-foreground">{{ procedure.name }}</h3>
+                    <p class="flex items-center gap-2 text-sm text-muted-foreground">
+                      <svg lucideClock class="size-4 shrink-0" aria-hidden="true"></svg>
+                      <span>{{ procedure.durationMinutes }} min</span>
+                      <span
+                        class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold"
+                        [class]="
+                          procedure.active
+                            ? 'bg-success/15 text-success'
+                            : 'bg-muted-foreground/15 text-muted-foreground'
+                        "
+                      >
+                        {{ procedure.active ? 'Activo' : 'Inactivo' }}
+                      </span>
+                    </p>
+                  </div>
+
+                  @let assigned = procedureDentists(procedure);
+                  @if (assigned.length === 0) {
+                    <p class="text-sm text-muted-foreground">Todos los odontólogos activos</p>
+                  } @else {
+                    <ul class="flex flex-wrap items-center gap-1.5">
+                      @for (dentist of assigned; track dentist.id) {
+                        <li
+                          class="inline-flex items-center gap-1.5 rounded-full bg-muted-foreground/10 py-0.5 pr-3 pl-0.5 text-xs font-medium text-foreground"
+                        >
+                          <span
+                            class="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-muted-foreground/20 text-[0.65rem] font-semibold"
+                            aria-hidden="true"
+                          >
+                            {{ dentist.initials }}
+                          </span>
+                          {{ dentist.name }}
+                        </li>
+                      }
+                    </ul>
+                  }
                 </div>
-                <div class="flex flex-wrap gap-2">
+
+                <div
+                  class="flex flex-wrap gap-2 border-t border-border pt-2 lg:shrink-0 lg:border-0 lg:pt-0"
+                >
                   <button
                     type="button"
                     appBigButton
-                    variant="secondary"
+                    variant="link"
                     size="md"
+                    class="flex-1 px-3 text-sm whitespace-nowrap sm:text-base lg:flex-none"
                     (click)="startEditing(procedure)"
+                    [attr.aria-label]="'Editar odontólogos de ' + procedure.name"
                   >
-                    Editar odontólogos
+                    <svg lucidePencil aria-hidden="true"></svg>
+                    Editar
                   </button>
                   @if (procedure.active) {
                     <button
                       type="button"
                       appBigButton
-                      variant="ghost"
+                      variant="dangerLink"
                       size="md"
+                      class="shrink-0 px-3 text-sm whitespace-nowrap sm:text-base"
                       [disabled]="saving()"
                       (click)="askSetActive(procedure, false)"
                     >
+                      <svg lucideLock aria-hidden="true"></svg>
                       Desactivar
                     </button>
                   } @else {
                     <button
                       type="button"
                       appBigButton
-                      variant="ghost"
+                      variant="successLink"
                       size="md"
+                      class="shrink-0 px-3 text-sm whitespace-nowrap sm:text-base"
                       [disabled]="saving()"
                       (click)="askSetActive(procedure, true)"
                     >
+                      <svg lucideLockOpen aria-hidden="true"></svg>
                       Activar
                     </button>
                   }
                 </div>
               </div>
-
-              <p class="text-sm text-muted-foreground">{{ dentistNames(procedure) }}</p>
 
               @if (editingId() === procedure.id) {
                 <div class="flex flex-col gap-3 border-t border-border pt-3">
@@ -169,7 +288,7 @@ export function sanitizeMinutesInput(value: string): string {
                       [disabled]="saving()"
                       (click)="saveDentists(procedure)"
                     >
-                      Guardar odontólogos
+                      Guardar
                     </button>
                   </div>
                 </div>
@@ -302,6 +421,19 @@ export class AdminProceduresPage implements OnInit {
 
   protected readonly notice = signal<string | null>(null);
   protected readonly pendingToggle = signal<AdminProcedureDto | null>(null);
+  /** Free text of the search box: a fragment of the procedure name. */
+  protected readonly query = signal('');
+  /** Dentist the list is narrowed to; `''` shows the procedures of every dentist. */
+  protected readonly dentistFilter = signal('');
+  protected readonly filteredProcedures = computed(() => {
+    const search = this.query().trim().toLowerCase();
+    const dentistId = this.dentistFilter();
+    return this.procedures().filter((procedure) => {
+      if (search !== '' && !procedure.name.toLowerCase().includes(search)) return false;
+      if (dentistId !== '' && !procedure.dentistIds.map(String).includes(dentistId)) return false;
+      return true;
+    });
+  });
   /** Question the confirmation modal asks before deactivating a procedure. */
   protected readonly pendingToggleTitle = computed(() => {
     const procedure = this.pendingToggle();
@@ -311,6 +443,14 @@ export class AdminProceduresPage implements OnInit {
   ngOnInit(): void {
     void this.store.ensureCatalogs();
     void this.api.load();
+  }
+
+  protected setQuery(event: Event): void {
+    this.query.set((event.target as HTMLInputElement).value);
+  }
+
+  protected setDentistFilter(event: Event): void {
+    this.dentistFilter.set((event.target as HTMLSelectElement).value);
   }
 
   protected reload(): void {
@@ -398,13 +538,12 @@ export class AdminProceduresPage implements OnInit {
     return null;
   }
 
-  protected dentistNames(procedure: AdminProcedureDto): string {
+  /** Dentists of a procedure, resolved against the clinic catalog (initials included). */
+  protected procedureDentists(procedure: AdminProcedureDto): Dentist[] {
     const byId = new Map(this.dentists().map((dentist) => [String(dentist.id), dentist]));
-    const names = procedure.dentistIds
-      .map((id) => byId.get(String(id))?.name)
-      .filter((name): name is string => Boolean(name));
-    if (names.length === 0) return 'Todos los odontólogos activos';
-    return `Odontólogos: ${names.join(', ')}`;
+    return procedure.dentistIds
+      .map((id) => byId.get(String(id)))
+      .filter((dentist): dentist is Dentist => Boolean(dentist));
   }
 
   protected startEditing(procedure: AdminProcedureDto): void {
