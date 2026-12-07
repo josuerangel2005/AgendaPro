@@ -113,17 +113,17 @@ const STAFF_PAGE_SIZE = 10;
          border, radius, fill and padding as the shared card utility) only starts at xl,
          where the table takes over. -->
     <section
-      class="flex min-w-0 flex-col gap-4 xl:rounded-xl xl:border xl:border-border xl:bg-card xl:p-6"
+      class="flex min-w-0 flex-col gap-4 lg:rounded-xl lg:border lg:border-border lg:bg-card lg:p-6"
       aria-labelledby="staff-list-title"
     >
-        <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <!-- Phone: search and filter ride above the heading, as one bar. -->
-          <h2 id="staff-list-title" class="card-title order-2 xl:order-1">Equipo</h2>
+          <h2 id="staff-list-title" class="card-title order-2 lg:order-1">Equipo</h2>
 
-          <div class="order-1 flex flex-col gap-2 xl:order-2 xl:flex-row xl:items-center">
+          <div class="order-1 flex flex-col gap-2 lg:order-2 lg:flex-row lg:items-center">
             <!-- Search and filter are client-side: the panel already holds the whole team. -->
             <div class="flex items-center gap-2">
-              <div class="relative w-full xl:w-64">
+              <div class="relative w-full lg:w-64">
                 <svg
                   lucideSearch
                   class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -142,7 +142,7 @@ const STAFF_PAGE_SIZE = 10;
               <button
                 type="button"
                 data-testid="staff-filter-toggle"
-                class="inline-flex size-10 shrink-0 items-center justify-center rounded-md border border-input bg-muted text-foreground outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card xl:hidden"
+                class="inline-flex size-10 shrink-0 items-center justify-center rounded-md border border-input bg-muted text-foreground outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card lg:hidden"
                 aria-controls="staff-filters"
                 [attr.aria-expanded]="filtersOpen()"
                 aria-label="Filtrar por rol"
@@ -152,15 +152,21 @@ const STAFF_PAGE_SIZE = 10;
               </button>
             </div>
 
+            <!-- The label sits inside the control, as in the reference: the field reads
+                 «Filtrar por rol:» and then the role it is narrowed to. -->
             <div id="staff-filters" [class]="filtersClass()">
-              <label for="staff-role-filter" class="text-sm whitespace-nowrap text-muted-foreground">
-                Filtrar por rol
-              </label>
-              <div class="relative w-full xl:w-52">
+              <div class="relative w-full lg:w-72">
+                <span
+                  class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm whitespace-nowrap text-foreground"
+                  aria-hidden="true"
+                >
+                  Filtrar por rol:
+                </span>
                 <select
                   id="staff-role-filter"
                   data-testid="staff-role-filter"
-                  class="field appearance-none pr-9"
+                  class="field appearance-none pr-9 pl-[7.5rem] text-muted-foreground"
+                  aria-label="Filtrar por rol"
                   [value]="roleFilter()"
                   (change)="setRoleFilter($event)"
                 >
@@ -474,7 +480,7 @@ export class AdminStaffPage {
   protected readonly filtersClass = computed(() =>
     this.filtersOpen()
       ? 'flex items-center gap-2'
-      : 'hidden items-center gap-2 xl:flex',
+      : 'hidden items-center gap-2 lg:flex',
   );
   protected readonly filteredMembers = computed(() => {
     const search = this.query().trim().toLowerCase();

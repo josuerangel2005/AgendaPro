@@ -429,6 +429,30 @@ describe('AdminStaffPage', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('shows the search and the role filter in one row from lg, the label inside the field', async () => {
+    api.members = [VERIFIED];
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    // From lg (a laptop narrower than xl included) the filter is not behind a button.
+    const toggle = element.querySelector('[data-testid="staff-filter-toggle"]') as HTMLElement;
+    expect(toggle.className).toContain('lg:hidden');
+    const panel = element.querySelector('#staff-filters') as HTMLElement;
+    expect(panel.className).toContain('lg:flex');
+
+    const select = element.querySelector('[data-testid="staff-role-filter"]') as HTMLSelectElement;
+    const field = select.parentElement as HTMLElement;
+    expect(field.className).toContain('lg:w-72');
+    // The label rides inside the control, as in the reference, not beside it.
+    expect(text(field.querySelector('span') as HTMLElement)).toBe('Filtrar por rol:');
+    expect(select.className).toContain('pl-[7.5rem]');
+    // The chosen role is what the field shows.
+    expect(select.value).toBe('');
+    expect(text(select.selectedOptions[0])).toBe('Todos');
+  });
+
   it('shows the role, the specialty and the state as pills on the card', async () => {
     api.members = [VERIFIED];
     const fixture = TestBed.createComponent(AdminStaffPage);
