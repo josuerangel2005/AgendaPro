@@ -179,12 +179,7 @@ const PHOTO_FAILURE = 'No pudimos subir la imagen. Intenta de nuevo.';
             }
 
             <section class="flex flex-col gap-4" aria-labelledby="perfil-identidad">
-              <div>
-                <h2 id="perfil-identidad" class="text-base font-semibold text-foreground">Identidad</h2>
-                <p class="mt-0.5 text-sm text-muted-foreground">
-                  Tu nombre como aparece en la agenda pública.
-                </p>
-              </div>
+              <h2 id="perfil-identidad" class="text-base font-semibold text-foreground">Identidad</h2>
               <div class="grid gap-4 sm:grid-cols-2">
                 <app-text-field
                   fieldId="perfil-primer-nombre"
@@ -233,9 +228,6 @@ const PHOTO_FAILURE = 'No pudimos subir la imagen. Intenta de nuevo.';
                 <h2 id="perfil-foto-titulo" class="text-base font-semibold text-foreground">
                   Foto de perfil
                 </h2>
-                <p class="mt-0.5 text-sm text-muted-foreground">
-                  Una foto reciente ayuda a que te reconozcan en la agenda.
-                </p>
               </div>
               <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
                 @if (photoPreview() || photoUrl()) {
@@ -298,7 +290,7 @@ const PHOTO_FAILURE = 'No pudimos subir la imagen. Intenta de nuevo.';
                   Formación
                 </h2>
                 <p class="mt-0.5 text-sm text-muted-foreground">
-                  Títulos y especialidades que verán tus pacientes. Al menos uno es obligatorio.
+                  Al menos un título es obligatorio.
                 </p>
               </div>
               <fieldset class="flex flex-col gap-3">
@@ -342,14 +334,9 @@ const PHOTO_FAILURE = 'No pudimos subir la imagen. Intenta de nuevo.';
               class="flex flex-col gap-4 border-t border-border pt-6"
               aria-labelledby="perfil-presentacion"
             >
-              <div>
-                <h2 id="perfil-presentacion" class="text-base font-semibold text-foreground">
-                  Presentación
-                </h2>
-                <p class="mt-0.5 text-sm text-muted-foreground">
-                  Cuéntales cómo trabajas; es lo primero que leen tus pacientes.
-                </p>
-              </div>
+              <h2 id="perfil-presentacion" class="text-base font-semibold text-foreground">
+                Presentación
+              </h2>
               <app-textarea-field
                 fieldId="perfil-descripcion"
                 label="Breve descripción"
@@ -379,7 +366,7 @@ const PHOTO_FAILURE = 'No pudimos subir la imagen. Intenta de nuevo.';
             }
 
             <div
-              class="-mx-5 -mb-5 flex flex-col gap-3 border-t border-border bg-card px-5 pb-5 pt-4 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6 lg:mx-0 lg:mb-0 lg:px-0 lg:pb-0"
+              class="sticky bottom-0 z-10 -mx-5 -mb-5 flex flex-col gap-3 border-t border-border bg-card px-5 pb-5 pt-4 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6 lg:mx-0 lg:mb-0 lg:px-0 lg:pb-0"
             >
               <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <p class="flex items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
@@ -390,7 +377,7 @@ const PHOTO_FAILURE = 'No pudimos subir la imagen. Intenta de nuevo.';
                     Todo guardado.
                   }
                 </p>
-                <button type="submit" appBigButton size="md" [disabled]="saving()">
+                <button type="submit" appBigButton size="md" [disabled]="saving() || !dirty()">
                   {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
                 </button>
               </div>
@@ -432,12 +419,6 @@ const PHOTO_FAILURE = 'No pudimos subir la imagen. Intenta de nuevo.';
               }
             </div>
           </div>
-
-          @if (!previewDescription()) {
-            <p class="text-xs text-muted-foreground text-pretty">
-              Sin presentación, la ficha pública solo muestra tus datos básicos.
-            </p>
-          }
 
           <p class="border-t border-border pt-3 text-xs text-muted-foreground text-pretty">
             La foto se publica al subirla. El resto de los cambios se publica al guardar.

@@ -179,12 +179,7 @@ const PHOTO_FAILURE = 'No pudimos subir la imagen. Intenta de nuevo.';
             }
 
             <section class="flex flex-col gap-4" aria-labelledby="perfil-identidad">
-              <div>
-                <h2 id="perfil-identidad" class="text-base font-semibold text-foreground">Identidad</h2>
-                <p class="mt-0.5 text-sm text-muted-foreground">
-                  Tu nombre como aparece en «Nuestro equipo».
-                </p>
-              </div>
+              <h2 id="perfil-identidad" class="text-base font-semibold text-foreground">Identidad</h2>
               <div class="grid gap-4 sm:grid-cols-2">
                 <app-text-field
                   fieldId="perfil-primer-nombre"
@@ -233,9 +228,6 @@ const PHOTO_FAILURE = 'No pudimos subir la imagen. Intenta de nuevo.';
                 <h2 id="perfil-foto-titulo" class="text-base font-semibold text-foreground">
                   Foto de perfil
                 </h2>
-                <p class="mt-0.5 text-sm text-muted-foreground">
-                  Una foto reciente ayuda a que te reconozcan en el sitio.
-                </p>
               </div>
               <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
                 @if (photoPreview() || photoUrl()) {
@@ -293,14 +285,9 @@ const PHOTO_FAILURE = 'No pudimos subir la imagen. Intenta de nuevo.';
               class="flex flex-col gap-4 border-t border-border pt-6"
               aria-labelledby="perfil-presentacion"
             >
-              <div>
-                <h2 id="perfil-presentacion" class="text-base font-semibold text-foreground">
-                  Presentación
-                </h2>
-                <p class="mt-0.5 text-sm text-muted-foreground">
-                  Cuéntale a la gente qué haces en la clínica; es lo que leerá en el sitio.
-                </p>
-              </div>
+              <h2 id="perfil-presentacion" class="text-base font-semibold text-foreground">
+                Presentación
+              </h2>
               <app-text-field
                 fieldId="perfil-cargo"
                 label="Cargo"
@@ -324,11 +311,6 @@ const PHOTO_FAILURE = 'No pudimos subir la imagen. Intenta de nuevo.';
                 [counter]="descriptionLength(form().description) + '/500 caracteres'"
                 (valueChange)="patch('description', $event)"
               />
-              @if (!form().description.trim()) {
-                <p class="text-xs text-muted-foreground text-pretty">
-                  Tu presentación está vacía. La tarjeta del sitio solo mostrará tu nombre y tu foto.
-                </p>
-              }
             </section>
 
             @if (submitError()) {
@@ -342,7 +324,7 @@ const PHOTO_FAILURE = 'No pudimos subir la imagen. Intenta de nuevo.';
             }
 
             <div
-              class="-mx-5 -mb-5 flex flex-col gap-3 border-t border-border bg-card px-5 pb-5 pt-4 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6 lg:mx-0 lg:mb-0 lg:px-0 lg:pb-0"
+              class="sticky bottom-0 z-10 -mx-5 -mb-5 flex flex-col gap-3 border-t border-border bg-card px-5 pb-5 pt-4 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-6 lg:mx-0 lg:mb-0 lg:px-0 lg:pb-0"
             >
               <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <p class="flex items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
@@ -353,7 +335,7 @@ const PHOTO_FAILURE = 'No pudimos subir la imagen. Intenta de nuevo.';
                     Todo guardado.
                   }
                 </p>
-                <button type="submit" appBigButton size="md" [disabled]="saving()">
+                <button type="submit" appBigButton size="md" [disabled]="saving() || !dirty()">
                   {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
                 </button>
               </div>
@@ -394,12 +376,6 @@ const PHOTO_FAILURE = 'No pudimos subir la imagen. Intenta de nuevo.';
               </span>
             </span>
           </div>
-
-          @if (!previewDescription()) {
-            <p class="text-xs text-muted-foreground text-pretty">
-              Sin presentación, tu tarjeta del sitio solo muestra tu nombre y tu foto.
-            </p>
-          }
 
           <p class="border-t border-border pt-3 text-xs text-muted-foreground text-pretty">
             La foto se publica al subirla. El resto de los cambios se publica al guardar.

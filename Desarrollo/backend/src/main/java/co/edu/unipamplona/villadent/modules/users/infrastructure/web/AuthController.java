@@ -2,10 +2,12 @@ package co.edu.unipamplona.villadent.modules.users.infrastructure.web;
 
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.ActivateMfaUseCase;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.ChangePasswordUseCase;
+import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.ConfirmPasswordChangeCodeUseCase;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.DeactivateMfaUseCase;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.EnrollMfaUseCase;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.LoginUseCase;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.LoginUseCase.LoginCommand;
+import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.RequestPasswordChangeCodeUseCase;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.RequestPasswordResetUseCase;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.ResetPasswordUseCase;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.VerifyEmailUseCase;
@@ -35,6 +37,8 @@ public class AuthController {
     private final RequestPasswordResetUseCase requestPasswordResetUseCase;
     private final ResetPasswordUseCase resetPasswordUseCase;
     private final ChangePasswordUseCase changePasswordUseCase;
+    private final RequestPasswordChangeCodeUseCase requestPasswordChangeCodeUseCase;
+    private final ConfirmPasswordChangeCodeUseCase confirmPasswordChangeCodeUseCase;
     private final UserWebMapper mapper;
     private final CurrentUser currentUser;
 
@@ -48,6 +52,8 @@ public class AuthController {
             RequestPasswordResetUseCase requestPasswordResetUseCase,
             ResetPasswordUseCase resetPasswordUseCase,
             ChangePasswordUseCase changePasswordUseCase,
+            RequestPasswordChangeCodeUseCase requestPasswordChangeCodeUseCase,
+            ConfirmPasswordChangeCodeUseCase confirmPasswordChangeCodeUseCase,
             UserWebMapper mapper,
             CurrentUser currentUser) {
         this.loginUseCase = loginUseCase;
@@ -59,6 +65,8 @@ public class AuthController {
         this.requestPasswordResetUseCase = requestPasswordResetUseCase;
         this.resetPasswordUseCase = resetPasswordUseCase;
         this.changePasswordUseCase = changePasswordUseCase;
+        this.requestPasswordChangeCodeUseCase = requestPasswordChangeCodeUseCase;
+        this.confirmPasswordChangeCodeUseCase = confirmPasswordChangeCodeUseCase;
         this.mapper = mapper;
         this.currentUser = currentUser;
     }
@@ -154,6 +162,29 @@ public class AuthController {
     public ChangePasswordResponse changePassword(@Valid @RequestBody ChangePasswordRequest request) {
         var token = changePasswordUseCase.change(
                 currentUser.clinicId(), currentUser.userId(), request.currentPassword(), request.newPassword());
+        return new ChangePasswordResponse(token.token());
+    }
+
+    /**
+     * First step of the email-code change: with the session open, the current password and
+     * an available mailbox, a six-digit code reaches the account by mail.
+     */
+    @PostMapping("/password/code")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void requestPasswordChangeCode(@Valid @RequestBody PasswordChangeCodeRequest request) {
+        requestPasswordChangeCodeUseCase.request(
+                currentUser.clinicId(), currentUser.userId(), request.currentPassword());
+    }
+
+    /**
+     * Second step: the mailed code and the new password. It answers the replacement session
+     * token, exactly like the change with the session open.
+     */
+    @PostMapping("/password/code/confirm")
+    public ChangePasswordResponse confirmPasswordChangeCode(
+            @Valid @RequestBody ConfirmPasswordChangeCodeRequest request) {
+        var token = confirmPasswordChangeCodeUseCase.confirm(
+                currentUser.clinicId(), currentUser.userId(), request.code(), request.newPassword());
         return new ChangePasswordResponse(token.token());
     }
 }

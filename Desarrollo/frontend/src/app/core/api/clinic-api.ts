@@ -169,6 +169,37 @@ export class ClinicApi {
     }
   }
 
+  /**
+   * First half of the email-code password change: checks the current password and asks
+   * the backend to mail a six-digit code. The session bearer travels, so the backend
+   * knows whose password changes.
+   */
+  requestPasswordChangeCode(currentPassword: string): Promise<void> {
+    return this.request(
+      this.http.post<void>(
+        '/api/v1/auth/password/code',
+        { currentPassword },
+        { headers: this.auth() },
+      ),
+    );
+  }
+
+  /**
+   * Second half: confirms the mailed code with the new password and stores the
+   * replacement token, because the backend invalidates the old session bearer.
+   */
+  async confirmPasswordChangeCode(code: string, newPassword: string): Promise<void> {
+    const { token } = await this.request(
+      this.http.post<{ token: string }>(
+        '/api/v1/auth/password/code/confirm',
+        { code, newPassword },
+        { headers: this.auth() },
+      ),
+    );
+    this.setToken(token);
+    this.sessionTokenReplacedHandler?.(token);
+  }
+
   platformStaff(clinicId: number): Promise<PlatformStaffDto[]> {
     return this.request(
       this.http.get<PlatformStaffDto[]>(`/api/v1/platform/clinics/${clinicId}/staff`, {

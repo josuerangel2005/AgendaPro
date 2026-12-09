@@ -144,6 +144,32 @@ describe('ClinicApi', () => {
     expect(JSON.parse(storage.getItem(key)!)).toMatchObject({ token: 'jwt-replacement', userId: '10' });
   });
 
+  it('requests an email code for the signed-in staff member', async () => {
+    const pending = api.requestPasswordChangeCode('current-password');
+    const request = http.expectOne('/api/v1/auth/password/code');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ currentPassword: 'current-password' });
+    expect(request.request.headers.get('Authorization')).toBe('Bearer jwt-staff');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await pending;
+  });
+
+  it('confirms the email code and uses the replacement bearer afterwards', async () => {
+    const pending = api.confirmPasswordChangeCode('123456', 'new-password');
+    const request = http.expectOne('/api/v1/auth/password/code/confirm');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ code: '123456', newPassword: 'new-password' });
+    expect(request.request.headers.get('Authorization')).toBe('Bearer jwt-staff');
+    request.flush({ token: 'jwt-after-code' });
+    await pending;
+
+    const next = api.agenda('2026-10-26');
+    const agenda = http.expectOne((r) => r.url === '/api/v1/appointments');
+    agenda.flush([]);
+    await next;
+    expect(agenda.request.headers.get('Authorization')).toBe('Bearer jwt-after-code');
+  });
+
   it('CP-RF15-10: covers 403 from the separate staff admin client', async () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const client = TestBed.inject(HttpClient);

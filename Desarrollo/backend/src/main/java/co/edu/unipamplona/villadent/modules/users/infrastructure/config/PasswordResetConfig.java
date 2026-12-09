@@ -1,10 +1,14 @@
 package co.edu.unipamplona.villadent.modules.users.infrastructure.config;
 
 import co.edu.unipamplona.villadent.modules.users.application.ChangePasswordService;
+import co.edu.unipamplona.villadent.modules.users.application.ConfirmPasswordChangeCodeService;
 import co.edu.unipamplona.villadent.modules.users.application.PlatformStaffPasswordResetService;
+import co.edu.unipamplona.villadent.modules.users.application.RequestPasswordChangeCodeService;
 import co.edu.unipamplona.villadent.modules.users.application.RequestPasswordResetService;
 import co.edu.unipamplona.villadent.modules.users.application.ResetPasswordService;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.ChangePasswordUseCase;
+import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.ConfirmPasswordChangeCodeUseCase;
+import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.RequestPasswordChangeCodeUseCase;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.RequestPasswordResetUseCase;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.ResetPasswordUseCase;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.ResetPlatformStaffPasswordUseCase;
@@ -12,6 +16,8 @@ import co.edu.unipamplona.villadent.modules.users.domain.ports.drivens.AfterComm
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivens.EmailVerificationSecrets;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivens.PasswordHasher;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivens.PasswordUpdate;
+import co.edu.unipamplona.villadent.modules.users.domain.ports.drivens.PasswordChangeCodeRepository;
+import co.edu.unipamplona.villadent.modules.users.domain.ports.drivens.PasswordChangeCodeSender;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivens.TokenGenerator;
 import co.edu.unipamplona.villadent.shared.error.ProblemDetailAuthenticationEntryPoint;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivens.PasswordResetSender;
@@ -21,6 +27,7 @@ import co.edu.unipamplona.villadent.modules.users.domain.ports.drivens.Temporary
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivens.UserRepository;
 import co.edu.unipamplona.villadent.modules.users.infrastructure.clinics.EffectiveMailbox;
 import co.edu.unipamplona.villadent.modules.users.infrastructure.email.EmailBrands;
+import co.edu.unipamplona.villadent.modules.users.infrastructure.email.SmtpPasswordChangeCodeSender;
 import co.edu.unipamplona.villadent.modules.users.infrastructure.email.SmtpPasswordResetSender;
 import co.edu.unipamplona.villadent.modules.users.infrastructure.security.MustChangePasswordFilter;
 import co.edu.unipamplona.villadent.modules.users.infrastructure.security.SecureTemporaryPasswordFactory;
@@ -60,6 +67,39 @@ public class PasswordResetConfig {
     public ChangePasswordUseCase changePasswordUseCase(
             UserRepository users, PasswordHasher passwordHasher, PasswordUpdate passwords, TokenGenerator tokens) {
         return new ChangePasswordService(users, passwordHasher, passwords, tokens);
+    }
+
+    /** First step of the email-code change: current password, rate limit, mailed code. */
+    @Bean
+    public RequestPasswordChangeCodeUseCase requestPasswordChangeCodeUseCase(
+            UserRepository users,
+            PasswordHasher passwordHasher,
+            PasswordChangeCodeRepository codes,
+            PasswordChangeCodeSender sender,
+            Clock clock) {
+        return new RequestPasswordChangeCodeService(
+                users, passwordHasher, codes, sender, clock);
+    }
+
+    /** Second step of the email-code change: consume the code and replace the password. */
+    @Bean
+    public ConfirmPasswordChangeCodeUseCase confirmPasswordChangeCodeUseCase(
+            UserRepository users,
+            PasswordHasher passwordHasher,
+            PasswordUpdate passwords,
+            PasswordChangeCodeRepository codes,
+            TokenGenerator tokens,
+            Clock clock) {
+        return new ConfirmPasswordChangeCodeService(
+                users, passwordHasher, passwords, codes, tokens, clock);
+    }
+
+    @Bean
+    public PasswordChangeCodeSender passwordChangeCodeSender(
+            SmtpEmailClient smtpEmailClient,
+            EffectiveMailbox effectiveMailbox,
+            EmailBrands emailBrands) {
+        return new SmtpPasswordChangeCodeSender(smtpEmailClient, effectiveMailbox, emailBrands);
     }
 
     @Bean
