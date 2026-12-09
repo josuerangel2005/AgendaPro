@@ -1,0 +1,17 @@
+# Validación estructural de YAML (PyYAML 6.0.4)
+# Fecha (UTC): 2026-12-09T02:50:38Z
+
+# 1) CloudFormation usa etiquetas intrínsecas (!Or, etc.): se requiere un constructor para '!'.
+OK   Desarrollo/deploy/aws/agendapro-free-tier.yaml             claves=['AWSTemplateFormatVersion', 'Description', 'Parameters', 'Conditions', 'Resources', 'Outputs']
+     Resources: ['Vpc', 'PublicSubnet', 'InternetGateway', 'GatewayAttachment', 'PublicRouteTable', 'InternetRoute', 'PublicSubnetRouteTable', 'WebSecurityGroup', 'ApiInstance', 'PublicIp', 'PublicIpAssociation']
+     Parameters: ['KeyPairName', 'SshCidr', 'ImageId', 'InstanceType']
+     Outputs: ['PublicIp', 'InstanceId', 'SshCommand']
+
+# 2) Workflows de GitHub Actions.
+OK   .github/workflows/ci.yml                                   claves=['name', True, 'permissions', 'concurrency', 'jobs']
+
+OK   .github/workflows/deploy.yml                               claves=['name', True, 'permissions', 'concurrency', 'jobs']
+
+# 3) Existencia de security.yml: False
+
+# Nota: validación estructural solamente; no se ejecutó cfn-lint ni actionlint (no instalados).

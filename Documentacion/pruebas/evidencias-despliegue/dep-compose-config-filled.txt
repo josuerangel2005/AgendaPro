@@ -1,0 +1,190 @@
+# Validación de configuración de docker-compose.prod.yml con valores de ejemplo rellenados
+# Fecha (UTC): 2026-12-09T02:50:59Z
+# Directorio temporal: /tmp/tmp.UQPZJaDKEY
+# Comando: docker compose --env-file .env -f docker-compose.prod.yml config
+
+name: agendapro
+services:
+  api:
+    restart: unless-stopped
+    environment:
+      APP_CLOUDINARY_API_KEY: ""
+      APP_CLOUDINARY_API_SECRET: ""
+      APP_CLOUDINARY_CLOUD_NAME: ""
+      APP_CREDENTIALS_KEY: ""
+      APP_DEFAULT_CLINIC_SLUG: ""
+      APP_EMAIL_PASSWORD_RESET_URL: ""
+      APP_EMAIL_PLATFORM_HOST: ""
+      APP_EMAIL_PLATFORM_PASSWORD: ""
+      APP_EMAIL_PLATFORM_PORT: ""
+      APP_EMAIL_PLATFORM_SENDER: ""
+      APP_EMAIL_PLATFORM_SENDER_NAME: ""
+      APP_EMAIL_PLATFORM_USER: ""
+      APP_EMAIL_VERIFICATION_URL: ""
+      APP_MANAGE_LINK_BASE: ""
+      APP_MFA_ENFORCED: ""
+      APP_PLATFORM_ADMIN_DOMAIN: ""
+      APP_PLATFORM_DOMAIN: ""
+      APP_PLATFORM_RESERVED_HOSTS: ""
+      APP_RATE_LIMIT_APPOINTMENTS_PER_HOUR: "10"
+      APP_RATE_LIMIT_AVAILABILITY_PER_HOUR: "120"
+      APP_RATE_LIMIT_ENABLED: "true"
+      APP_RATE_LIMIT_MFA_CHALLENGE_PER_MINUTE: "10"
+      APP_REMINDERS_POLL_INTERVAL_MS: "60000"
+      APP_REMINDERS_SCHEDULER_ENABLED: "true"
+      APP_REQUIRE_RLS_ROLES: "true"
+      APP_VERIFICATION_CLIENT_IP_HEADER: ""
+      APP_VERIFICATION_MAX_CODES_PER_IP_PER_HOUR: "10"
+      APP_VERIFICATION_MAX_CODES_PER_PHONE_PER_HOUR: "3"
+      APP_WHATSAPP_API_URL: ""
+      APP_WHATSAPP_APP_SECRET: ""
+      APP_WHATSAPP_WEBHOOK_VERIFY_TOKEN: ""
+      BOOTSTRAP_ADMIN_EMAIL: ""
+      BOOTSTRAP_ADMIN_NAME: ""
+      BOOTSTRAP_ADMIN_PASSWORD: ""
+      BOOTSTRAP_PLATFORM_EMAIL: ""
+      BOOTSTRAP_PLATFORM_NAME: ""
+      BOOTSTRAP_PLATFORM_PASSWORD: ""
+      DB_OWNER_PASSWORD: dummy-db-pass
+      DB_OWNER_USER: agendapro
+      DB_PASSWORD: dummy-app-pass
+      DB_URL: jdbc:postgresql://db:5432/agendapro
+      DB_USER: agendapro_app
+      FLYWAY_URL: jdbc:postgresql://db:5432/agendapro
+      JWT_SECRET: ""
+      META_APP_ID: ""
+      META_CONFIG_ID: ""
+      META_GRAPH_VERSION: ""
+      PLATFORM_DB_PASSWORD: dummy-platform-pass
+      PLATFORM_DB_URL: jdbc:postgresql://db:5432/agendapro
+      PLATFORM_DB_USER: agendapro_platform
+      SENTRY_DSN: ""
+      SENTRY_ENVIRONMENT: production
+      SENTRY_RELEASE: agendapro-api@sha-0000000
+      SENTRY_TRACES_SAMPLE_RATE: "0.1"
+    image: ghcr.io/josuerangel2005/agendapro/api:sha-0000000
+    logging:
+      driver: json-file
+      options:
+        max-file: "3"
+        max-size: 10m
+    mem_limit: "1073741824"
+    networks:
+      edge: null
+      internal: null
+    depends_on:
+      db:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - -fsS
+        - http://127.0.0.1:8080/actuator/health
+      timeout: 5s
+      interval: 30s
+      retries: 3
+      start_period: 2m0s
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 8080
+        published: "8080"
+        protocol: tcp
+  caddy:
+    restart: unless-stopped
+    environment:
+      API_DOMAIN: api.example.test
+    image: caddy:2-alpine
+    logging:
+      driver: json-file
+      options:
+        max-file: "3"
+        max-size: 10m
+    mem_limit: "134217728"
+    networks:
+      edge: null
+    volumes:
+      - type: bind
+        source: /tmp/tmp.UQPZJaDKEY/Caddyfile
+        target: /etc/caddy/Caddyfile
+        read_only: true
+        bind: {}
+      - type: volume
+        source: caddy_data
+        target: /data
+        volume: {}
+      - type: volume
+        source: caddy_config
+        target: /config
+        volume: {}
+    depends_on:
+      api:
+        condition: service_started
+        required: true
+    ports:
+      - mode: ingress
+        target: 80
+        published: "80"
+        protocol: tcp
+      - mode: ingress
+        target: 443
+        published: "443"
+        protocol: tcp
+  db:
+    restart: unless-stopped
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - max_connections=30
+    environment:
+      APP_DB_PASSWORD: dummy-app-pass
+      PLATFORM_DB_PASSWORD: dummy-platform-pass
+      POSTGRES_DB: agendapro
+      POSTGRES_PASSWORD: dummy-db-pass
+      POSTGRES_USER: agendapro
+    image: postgres:16
+    logging:
+      driver: json-file
+      options:
+        max-file: "3"
+        max-size: 10m
+    mem_limit: "536870912"
+    networks:
+      internal: null
+    volumes:
+      - type: volume
+        source: db_data
+        target: /var/lib/postgresql/data
+        volume: {}
+      - type: bind
+        source: /tmp/tmp.UQPZJaDKEY/init-db.sh
+        target: /docker-entrypoint-initdb.d/10-init-db.sh
+        read_only: true
+        bind: {}
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      timeout: 5s
+      interval: 10s
+      retries: 10
+      start_period: 30s
+networks:
+  edge:
+    name: agendapro_edge
+  internal:
+    name: agendapro_internal
+    internal: true
+volumes:
+  caddy_config:
+    name: agendapro_caddy_config
+  caddy_data:
+    name: agendapro_caddy_data
+  db_data:
+    name: agendapro_db_data
+
+# Resultado: exit 0

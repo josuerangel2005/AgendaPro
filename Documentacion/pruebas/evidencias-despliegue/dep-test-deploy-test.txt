@@ -1,0 +1,16 @@
+# Prueba: Desarrollo/deploy/tests/deploy-test.sh
+# Fecha (UTC): 2026-12-09T02:51:21Z
+# Comando: bash Desarrollo/deploy/tests/deploy-test.sh
+
+Test scratch: /tmp/tmp.8T2Pv8Fw2k
+PASS pull
+PASS wrong-image
+PASS up
+PASS dump
+PASS happy
+PASS first
+PASS rollback
+PASS local-missing
+PASS local-present
+
+# Resultado: exit 0

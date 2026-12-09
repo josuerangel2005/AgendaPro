@@ -1,169 +1,207 @@
-# Propuesta de pruebas en la nube
+# Investigación y propuesta para pruebas de aplicación o plataformas en la nube
 
-Este documento responde a la evidencia «investigación y propuesta para pruebas
-de aplicación o plataformas en la nube». Propone qué probar en la nube, con qué
-herramientas y en qué orden, reutilizando lo que ya existe en el repositorio.
-No sustituye al plan de pruebas: lo complementa.
+**Proyecto:** Villadent — Sistema Web de Agendamiento y Recordatorio de Citas
+**Curso:** Ingeniería de Software II
+**Integrantes:** Yenderson Josué Rangel Martínez (1127045112), Diego Andrés Becerra Bonilla (1127046551), Jesús David Leal Espinel (1094047490)
+**Fecha:** 2026-12-08
+**Versión:** 2.0
 
-## Conclusión
+> Este documento responde a la evidencia «investigación y propuesta para pruebas de aplicación o plataformas en la nube» del curso. Propone qué probar en la nube, con qué herramientas, en qué orden y reutilizando lo que ya existe en el repositorio. Complementa el plan de pruebas; no lo reemplaza ni modifica la matriz ni el reporte de resultados.
 
-Para este proyecto alcanza con tres capas: un **smoke test** no destructivo tras
-cada despliegue, la **suite E2E de Playwright** contra un entorno de pruebas
-aislado y las **pruebas de carga k6** que ya existen para RNF04. Las herramientas
-gratuitas cubren el curso; los servicios de pago (Azure Load Testing, navegadores
-en la nube, Playwright Workspaces) son opcionales y quedan fuera del alcance
-mientras no se active el crédito de estudiante de Azure.
+## 1. Conclusión
 
-El destino elegido es **AWS EC2 t4g.small en el Free plan**, sujeto a verificar
-el plan de la cuenta. Oracle Cloud no tenía capacidad Ampere A1 y Azure for
-Students no se pudo activar. Las pruebas destructivas se ejecutan en un entorno
-separado de producción.
+El sistema se puede probar en la nube dentro de la capa gratuita de AWS con tres capas:
 
-Nunca se ejecutan pruebas de carga, estrés, volumen o soak contra producción: el
-plan las ubica en el entorno de pruebas y prohíbe pruebas destructivas en
-producción (secciones 4.2 y 8 del plan).
+1. **Smoke test no destructivo** después de cada despliegue (`Desarrollo/deploy/smoke-test.sh`), contra la API y el frontend publicados.
+2. **Pruebas funcionales E2E** con Playwright contra un ambiente aislado, nunca contra producción con datos reales.
+3. **Pruebas de carga con k6** para los requisitos de rendimiento `CP-RNF04-*`, también contra un ambiente aislado.
 
-## Qué significa probar en la nube
+Las herramientas gratuitas cubren los objetivos del curso. Los servicios pagos (Azure Load Testing, navegadores en la nube, Playwright Workspaces) son opcionales y quedan fuera del alcance mientras no haya crédito de estudiante y autorización explícita. **Restricción vigente del equipo, textual: «todo deb ser en la capa gratuita de AWS».**
 
-| Tipo | Qué valida | Ejemplo en este proyecto |
-| --- | --- | --- |
-| Despliegue y smoke | Que el sistema quedó arriba y responde lo básico | `Desarrollo/deploy/smoke-test.sh` |
-| Funcional E2E | Flujos completos contra una URL desplegada | Playwright en `Desarrollo/frontend/e2e` |
-| Carga, estrés y picos | Comportamiento bajo concurrencia | k6 CP-RNF04-02, 03 y 04 |
-| Volumen | Rendimiento con muchos datos | k6 CP-RNF04-05 |
-| Soak | Estabilidad en el tiempo | k6 CP-RNF04-06 |
-| Seguridad dinámica (DAST) | Cabeceras, CORS, configuraciones expuestas | OWASP ZAP baseline |
-| Seguridad estática (SAST) | Código y dependencias | Semgrep, Dependency-Check, `pnpm audit` |
-| Compatibilidad | Navegadores y tamaños | Playwright + servicios de navegadores |
-| Resiliencia | Copias, restauración y caídas | Prueba de restauración de PostgreSQL |
-| Observabilidad y costo | Salud, errores, recordatorios, gasto | OCI Monitoring, logs de Docker y Caddy |
+La plataforma de despliegue es AWS EC2 `t4g.small` (ARM64) con Docker Compose, PostgreSQL 16 y Caddy, condicionada a confirmar que la cuenta está en la capa gratuita; eso se detalla en la sección 3.
 
-## Plataforma de despliegue elegida
+## 2. Qué significa probar en la nube
 
-| Plataforma | Qué ofrece | Por qué se eligió o no |
-| --- | --- | --- |
-| **AWS EC2 Free plan** | t4g.small, ARM64, 2 GiB, PostgreSQL en Docker | **Elegida**, condicionada a verificar Free plan y créditos vigentes. |
-| Oracle Cloud Always Free | Ampere A1, PostgreSQL en Docker | Sin capacidad en la región evaluada. |
-| Azure for Students | 100 USD por 12 meses y servicios gratuitos | No se pudo activar la suscripción. Queda como alternativa evaluada (`Desarrollo/docs/despliegue-produccion.md`, anexo). |
-| Heroku Student Pack + Neon | 13 USD/mes durante 24 meses | Postgres Essential solo entrega la credencial `owner`; sin roles adicionales no se puede montar la RLS ([credenciales](https://devcenter.heroku.com/articles/heroku-postgresql-credentials), [planes](https://devcenter.heroku.com/articles/heroku-postgres-plans)). |
-| Render gratuito | Servicio web y Postgres gratuitos | El servicio se duerme a los 15 minutos sin tráfico ([render.com/docs/free](https://render.com/docs/free)); el recordatorio de las 18:00 (RF05) no se ejecutaría. |
-| Google Compute Engine e2-micro | Instancia gratuita en regiones limitadas | 1 GB de RAM compartida para JVM, PostgreSQL y Caddy; la cuota depende de la región y del disco. No se evaluó a fondo. |
-| Raspberry Pi + Tailscale | Hardware propio actual | Depende de la red doméstica y de un túnel; el objetivo es dejar de depender de ella. |
+| Tipo de prueba | Qué valida | Dónde aplica en este proyecto |
+|---|---|---|
+| Despliegue y smoke | Que el artefacto desplegado arranca, responde y respeta cabeceras y CORS | `smoke-test.sh` contra API y frontend publicados |
+| Funcional E2E | Flujos completos de usuario en un navegador real | Playwright sobre un ambiente aislado |
+| Carga, estrés y picos | Tiempo de respuesta y estabilidad bajo concurrencia | k6 sobre el ambiente aislado; casos `CP-RNF04-02`, `CP-RNF04-03`, `CP-RNF04-04` |
+| Volumen | Rendimiento con muchos datos históricos | k6 con datos ficticios; `CP-RNF04-05` |
+| Soak | Estabilidad en una ventana larga | k6 de 2 horas; `CP-RNF04-06` |
+| DAST | Vulnerabilidades web en ejecución | OWASP ZAP baseline |
+| SAST y dependencias | Vulnerabilidades en código y librerías | Semgrep, Dependency-Check, `pnpm audit` |
+| Compatibilidad | Navegadores y resoluciones | Playwright multi-navegador; `CP-RNF01-02` |
+| Resiliencia | Caídas de dependencias y recuperación | Pruebas controladas contra el ambiente aislado |
+| Observabilidad y costo | Salud y gasto del ambiente | Métricas básicas de EC2, logs de Docker/Caddy y presupuesto de AWS |
 
-## Comparativa de herramientas
+Regla de oro: **las pruebas que crean citas, inician sesión o escriben datos no se ejecutan contra producción**. El smoke test puede correr contra producción porque solo lee y comprueba rechazos; las pruebas de carga, volumen, soak y E2E que crean datos van contra un ambiente aislado que se destruye al terminar.
+
+## 3. Restricción de costo: solo capa gratuita de AWS
+
+### 3.1 Cambio de la capa gratuita de AWS
+
+AWS cambió su modelo de capa gratuita: **desde el 15 de julio de 2025, las cuentas nuevas reciben un plan gratuito basado en créditos**, no el esquema anterior de 12 meses por servicio. Por eso el equipo **debe verificar el tipo de cuenta y el saldo de créditos antes de crear cualquier recurso**. Si la cuenta es de pago, está fuera del plan gratuito o no se puede verificar, **no se despliega**.
+
+Fuentes: <https://aws.amazon.com/free/> y <https://aws.amazon.com/blogs/aws/aws-free-tier-update-new-customers-can-get-started-with-aws-and-earn-credits/>.
+
+### 3.2 Verificación previa obligatoria
+
+1. Entrar a **Billing and Cost Management → Free Tier / Credits** y confirmar el plan y los créditos.
+2. Crear un **presupuesto de gasto cero** (Zero spend budget) y activar alertas de capa gratuita. Las alertas **no bloquean** el gasto ni garantizan costo cero; solo avisan.
+3. Confirmar la región `us-east-2` y el tipo de instancia `t4g.small`.
+4. No unir la cuenta a AWS Organizations: la documentación advierte que eso puede convertir el plan a pago.
+
+### 3.3 Servicios que podrían costar dinero (banderas)
+
+| Servicio o consumo | Riesgo de costo | Mitigación |
+|---|---|---|
+| IPv4 pública de EC2 | Se cobra por hora según tarifa (~USD 0.005/h de lista) | Una sola IP, una sola instancia; revisar tarifa vigente |
+| Almacenamiento EBS | Se cobra por GiB-mes fuera del paquete gratuito | Un solo volumen gp3 de 20 GiB |
+| Transferencia de datos de salida | Se cobra por GB fuera del paquete | Bajo tráfico de pruebas; no descargar artefactos grandes |
+| Créditos de CPU de `t4g` | Al agotarse, la instancia se limita; el modo Unlimited cobra extra | Usar el modo estándar, no Unlimited |
+| NAT Gateway, Load Balancer, RDS, VPC endpoints | Se cobran aparte | No usarlos; la arquitectura es una sola VM sin esos servicios |
+| Monitoreo detallado de CloudWatch | Se cobra por métrica | Métricas básicas solamente |
+| Snapshots y volúmenes adicionales | Se cobran | No crear snapshots ni volúmenes extra |
+| Azure Load Testing | Consumo por VUh; mínimo de 10 VUs y 10 minutos facturados | Solo si hay crédito de estudiante y autorización |
+| Grafana Cloud k6 | 500 VUh/mes gratis; después se cobra | Mantener las pruebas dentro del límite |
+| Playwright Workspaces | 30 días / 100 minutos de navegador y luego por minuto | No usarlo; Playwright local es gratuito |
+| BrowserStack / LambdaTest | Gratis solo durante el primer año con Student Pack | Verificar vigencia antes de usarlo |
+| Microsoft Playwright Testing | Retirado el 2026-03-08 | No planearlo |
+
+## 4. Plataforma de despliegue elegida
+
+| Opción | Estado | Motivo |
+|---|---|---|
+| **AWS EC2 `t4g.small` (capa gratuita)** | **Elegida, condicionada** | ARM64, 2 GiB, Docker Compose + PostgreSQL + Caddy; costo objetivo USD 0 si la cuenta está en el plan gratuito |
+| Oracle Cloud Always Free (Ampere A1) | Descartada | Sin capacidad A1 disponible en la región |
+| Azure for Students | Descartada | La suscripción no se pudo activar |
+| Heroku Student Pack + Neon | Descartada | El plan de PostgreSQL no ofrece roles adicionales para RLS |
+| Render (plan gratuito) | Descartada | Se suspende a los 15 minutos y rompe el recordatorio de RF05 |
+| Google Compute Engine `e2-micro` | Descartada | RAM compartida de 1 GB insuficiente |
+| Raspberry Pi + Tailscale | Descartada | Depende de la red doméstica y no es un ambiente de nube |
+
+Detalle de la arquitectura en `Desarrollo/docs/despliegue-produccion.md`.
+
+## 5. Comparativa de herramientas
 
 | Herramienta | Qué hace | Costo y plan gratuito | Encaje |
-| --- | --- | --- | --- |
-| k6 (OSS) | Carga con scripts JavaScript | Software libre, licencia AGPL-3.0; se ejecuta local o en CI sin costo ([github.com/grafana/k6](https://github.com/grafana/k6)) | Alto: los scripts de `Desarrollo/perf` ya existen |
-| Grafana Cloud k6 | k6 gestionado con dashboards | 500 horas de usuario virtual al mes sin tarjeta; Pro desde 19 USD/mes; fórmula `(VUs máximos × minutos) / 60` ([precios](https://grafana.com/pricing/), [medición](https://grafana.com/docs/grafana-cloud/platform/pricing-and-usage/performance-testing/)) | Medio: útil si se quiere historial sin montar infraestructura |
-| Azure Load Testing | Carga gestionada en Azure | Consumo por hora de usuario virtual; sin cargo mensual de recurso desde marzo de 2025; mínimo de 10 VUs por motor y, si la prueba dura menos de 10 minutos, se cobran 10 minutos ([precios](https://azure.microsoft.com/en-us/pricing/details/app-testing/), [anuncio](https://techcommunity.microsoft.com/blog/appsonazureblog/azure-load-testing-price-drop-and-usage-limits-to-supercharge-your-testing/4388534)) | Medio: se paga con el crédito; los importes de la página no se citan aquí |
-| Playwright (OSS) | E2E en Chromium, Firefox y WebKit | Software libre; los navegadores se instalan localmente ([playwright.dev](https://playwright.dev/)) | Alto: la suite ya está en el repositorio |
-| Playwright Workspaces (Azure App Testing) | Navegadores gestionados | Prueba de 30 días con 100 minutos de navegador y un workspace; después se paga por minuto ([prueba gratuita](https://learn.microsoft.com/en-us/azure/app-testing/playwright-workspaces/how-to-try-playwright-workspaces-free), [precios](https://azure.microsoft.com/en-us/pricing/details/app-testing/)) | Bajo: opcional. Microsoft Playwright Testing fue retirado el 8 de marzo de 2026 ([API](https://learn.microsoft.com/en-us/rest/api/playwright/)) |
-| OWASP ZAP | DAST; el repositorio usa el baseline pasivo | Software libre ([zaproxy.org](https://www.zaproxy.org/)) | Alto: `Desarrollo/security/zap` ya lo usa |
-| Semgrep, Dependency-Check, `pnpm audit` | SAST y dependencias | Gratuitos para el uso del repositorio ([semgrep.dev](https://semgrep.dev/), [owasp.org](https://owasp.org/www-project-dependency-check/)) | Alto: `Desarrollo/security/sast` ya lo usa |
-| BrowserStack | Navegadores reales en la nube | Plan Automate Mobile gratis por un año con el Student Developer Pack ([browserstack.com/github-students](https://www.browserstack.com/github-students), [education.github.com/pack](https://education.github.com/pack)) | Medio: útil para CP-RNF01-02 si se quiere ampliar |
-| LambdaTest / TestMu AI | Navegadores reales en la nube | Plan Live gratis por un año con el pack ([testmuai.com/github-students](https://www.testmuai.com/github-students/), [education.github.com/pack](https://education.github.com/pack)) | Medio: alternativa a BrowserStack |
-| GitHub Actions | Ejecuta smoke, E2E, SAST y k6 en CI | Gratis para repositorios públicos y para runners autoalojados ([facturación](https://docs.github.com/en/actions/concepts/billing-and-usage), [uso incluido](https://docs.github.com/en/billing/reference/product-usage-included)) | Alto: automatiza la evidencia |
-| Métricas básicas de EC2 y logs de Docker/Caddy | Métricas y registros | Sin habilitar monitorización detallada ni enviar logs a servicios de pago | Alto: evidencia operativa de despliegue |
+|---|---|---|---|
+| **k6 (OSS)** | Pruebas de carga y estrés con scripts JavaScript | Gratuito, licencia AGPL-3.0 | Scripts en `Desarrollo/perf`; cubre `CP-RNF04-*` |
+| Grafana Cloud k6 | k6 administrado con reportes | 500 VUh/mes sin tarjeta; Pro desde USD 19/mes | Opcional; útil si se necesita historial |
+| Azure Load Testing | Carga administrada en Azure | Consumo por VUh; sin cargo mensual de recurso desde marzo de 2025; mínimo 10 VUs y 10 minutos facturados si dura menos | Opcional; depende de crédito de estudiante |
+| **Playwright (OSS)** | E2E en Chromium, Firefox y WebKit | Gratuito | Suite E2E en `Desarrollo/e2e`; cubre `CP-RNF01-02` |
+| Playwright Workspaces | Navegadores administrados | 30 días / 100 minutos y luego por minuto | No necesario; Playwright local basta |
+| **OWASP ZAP** | DAST pasivo y activo | Gratuito | `Desarrollo/security/zap`; complementa `CP-RNF03-03` |
+| **Semgrep / Dependency-Check / `pnpm audit`** | SAST y dependencias | Gratuitos | `Desarrollo/security/sast` |
+| BrowserStack | Navegadores y dispositivos reales | Gratis 1 año (Automate Mobile) con Student Pack | Opcional; verificar vigencia |
+| LambdaTest / TestMu AI | Navegadores en la nube | Gratis 1 año (Live) con Student Pack | Opcional; verificar vigencia |
+| **GitHub Actions** | CI y artefactos | Gratis en repositorios públicos y con runners autoalojados | Ya se usa en `ci.yml` y `deploy.yml` |
+| Métricas de EC2 + logs de Docker/Caddy | Observabilidad básica | Incluida en la capa gratuita | Suficiente para el curso; sin monitoreo pago |
 
-## Entorno de pruebas en la nube
+Fuentes principales: <https://github.com/grafana/k6>, <https://grafana.com/pricing/>, <https://azure.microsoft.com/pricing/details/load-testing/>, <https://playwright.dev/>, <https://learn.microsoft.com/azure/playwright-testing/>, <https://www.zaproxy.org/>, <https://semgrep.dev/>, <https://education.github.com/pack>, <https://docs.github.com/billing/managing-billing-for-github-actions>.
 
-No se prueba contra producción. Usa un entorno aislado con su propio
-PostgreSQL y un frontend de vista previa de Vercel. Para pruebas en AWS, crea
-un stack temporal solo si Free plan y el crédito de la cuenta lo permiten;
-si no, usa el entorno E2E local. Reglas:
+## 6. Entorno de pruebas en la nube
 
-- Solo datos ficticios y teléfonos del equipo; nunca datos de pacientes reales.
-- El perfil `demo,e2e` solo se activa en este entorno aislado y con acceso
-  restringido, porque habilita endpoints de prueba y reemplaza WhatsApp por un
-  emisor en memoria (`Desarrollo/e2e/README.md`). **Nunca en producción.**
-- El smoke test es no destructivo y puede correr también contra producción; las
-  pruebas de carga y los escenarios E2E que crean citas, no.
-- La instancia de pruebas se destruye al terminar para no consumir créditos fuera de la ventana de pruebas.
+- **Nunca producción para pruebas que escriben.** Se usa un ambiente aislado: PostgreSQL temporal, imagen de la API con perfil `e2e` y un frontend de vista previa en Vercel.
+- **Pila temporal de AWS** solo si la cuenta está confirmada en la capa gratuita y con créditos; si no, las pruebas E2E y de carga se ejecutan en local con Docker Compose.
+- **Datos ficticios y teléfonos del equipo.** Nunca datos reales de pacientes.
+- **Perfiles `demo` y `e2e`** solo en el ambiente aislado y restringidos; **jamás en producción** (ver `Desarrollo/e2e/README.md`).
+- **El smoke test sí puede correr contra producción** porque es de solo lectura y comprueba rechazos.
+- **Destruir la instancia temporal** al terminar para no consumir créditos.
+- La clínica viaja en `X-Clinic-Slug`; el paciente no inicia sesión y gestiona su cita por el enlace personal enviado por WhatsApp (decisión de cambio de control 1.3).
 
-## Cómo ejecutar cada prueba
+## 7. Cómo ejecutar cada prueba
 
-### Smoke test
+### 7.1 Smoke test de despliegue
 
 ```bash
 Desarrollo/deploy/smoke-test.sh \
-  https://api.staging.agendapro.co \
-  https://staging.agendapro.co \
-  "/tmp/smoke-$(date +%Y%m%dT%H%M%S).txt"
+  --profile deployed \
+  --api https://api.agendapro.co \
+  --web https://agendapro.co \
+  --report evidencias/smoke-report.txt
 ```
 
-### E2E con Playwright
+Comprueba: API viva, clínica conocida (`CP-RF14-01`), clínica desconocida 404 (`CP-RF14-02`), host de plataforma sin clínica (`CP-RF14-21`), endpoint protegido sin sesión 401 (`CP-RF09-04`), webhook con token incorrecto 403 (`CP-RF02-11`), CORS con origen desconocido 403 y cabeceras de seguridad (`CP-RNF03-03`), y redirección HTTPS. En local, el perfil `local` omite las comprobaciones que dependen del servidor.
 
-La suite lee `E2E_BASE_URL` (`Desarrollo/frontend/e2e/support`). Contra staging:
+### 7.2 E2E con Playwright
 
 ```bash
-cd Desarrollo/frontend
-E2E_BASE_URL=https://staging.agendapro.co npx playwright test --project=chromium-desktop
+E2E_BASE_URL=https://staging.agendapro.co \
+  pnpm exec playwright test --project=chromium-desktop
 ```
 
-Los escenarios que dependen del perfil `e2e` (enlaces de gestión, correo de
-Mailpit) solo funcionan en el entorno aislado con ese perfil. Para CP-RNF01-02
-se ejecutan los cuatro proyectos de navegador en escritorio y móvil, como pide
-el plan.
+Los escenarios que crean citas corren solo en el ambiente aislado. `CP-RNF01-02` se ejecuta en los cuatro proyectos de navegador (escritorio y móvil).
 
-### Carga con k6
+### 7.3 Carga con k6
 
-Los scripts de `Desarrollo/perf` fijan `http://127.0.0.1:8092/api/v1` y
-`http://127.0.0.1:4292` en `common.js`. Para lanzarlos contra staging sin tocar
-código, abrir un túnel SSH que publique la API de staging en el puerto 8092 y
-servir el frontend de staging en 4292; si se prefiere evitar esa fragilidad, la
-mejora pendiente es parametrizar `common.js` con variables de entorno.
-
-```bash
-ssh -N -L 8092:127.0.0.1:8080 ubuntu@<IP_STAGING>
-Desarrollo/perf/run.sh CP-RNF04-02
-```
-
-Los criterios medibles salen del plan (sección 12):
+Los scripts de `Desarrollo/perf` apuntan por defecto a `http://127.0.0.1:8092/api/v1` y al frontend en `http://127.0.0.1:4292`. Contra un ambiente aislado se usa un túnel SSH o se parametriza la URL base (pendiente de parametrizar). Criterios medibles:
 
 | Caso | Criterio |
-| --- | --- |
-| CP-RNF04-02 | 20 usuarios concurrentes durante 10 minutos consultando disponibilidad y reservando; **p95 < 2 s y cero peticiones fallidas**. |
-| CP-RNF04-03 | Rampa de 20 a 200 usuarios en 5 minutos; se busca el punto donde se superan los 2 s, sin citas duplicadas ni perdidas; un minuto después la respuesta vuelve a < 2 s. |
-| CP-RNF04-04 | De 1 a 45 usuarios en 10 segundos abriendo el enlace de gestión y confirmando, como el pico de recordatorios de las 18:00; cero fallos y p95 < 2 s. |
-| CP-RNF04-05 | 4.000 citas ficticias en el año, 15 por día; agenda del día e informe anual < 2 s. |
-| CP-RNF04-06 | 5 usuarios concurrentes durante 2 horas; p95 del último bloque de 10 minutos ≤ primer bloque + 20 %, sin errores y sin crecimiento sostenido de memoria. |
+|---|---|
+| CP-RNF04-02 | 20 usuarios concurrentes durante 10 minutos, p95 < 2 s y cero fallos |
+| CP-RNF04-03 | Rampa de 20 a 200 usuarios en 5 minutos; identificar el punto donde p95 supera 2 s, sin citas duplicadas ni perdidas, y volver a < 2 s un minuto después |
+| CP-RNF04-04 | De 1 a 45 usuarios en 10 segundos abriendo el enlace de gestión y confirmando, como el pico de las 18:00; cero fallos y p95 < 2 s |
+| CP-RNF04-05 | 4000 citas ficticias en un año y 15 citas por día; agenda diaria y reporte anual < 2 s |
+| CP-RNF04-06 | 5 usuarios concurrentes durante 2 horas; p95 de los últimos 10 minutos ≤ p95 inicial + 20 %, sin errores y sin crecimiento sostenido de memoria |
 
-### Seguridad
+### 7.4 Seguridad
 
 ```bash
-Desarrollo/security/sast/run.sh          # Semgrep, Dependency-Check, pnpm audit
-Desarrollo/security/zap/run.sh           # baseline pasivo contra un stack aislado
+Desarrollo/security/sast/run.sh
+Desarrollo/security/zap/run.sh
 ```
 
-El baseline de ZAP no es un escaneo activo y por sí solo no cierra
-CP-RNF03-03; se complementa con las cabeceras y el CORS del smoke test y con la
-revisión de `actuator`.
+ZAP en modo baseline es pasivo y **no cierra por sí solo** `CP-RNF03-03`; complementa el smoke test de cabeceras y CORS y la revisión de endpoints de actuator. El análisis SAST puede tardar hasta 60 minutos si actualiza la base de datos de NVD; conviene `NVD_API_KEY`.
 
-## Cronograma
+## 8. Propuesta para este proyecto
 
-| Semana | Actividad | Evidencia |
-| --- | --- | --- |
-| 1 | Levantar staging y ejecutar smoke | Reporte del script |
-| 2 | E2E funcional y compatibilidad | Salida de Playwright por navegador |
-| 3 | Carga CP-RNF04-02 y 03 | JSON y texto de k6 |
-| 4 | Pico CP-RNF04-04, volumen 05 y soak 06 | Reportes de k6 |
-| 5 | SAST, ZAP y restauración de copia | Reportes de seguridad y de restauración |
+1. **Fase 1 — Ambiente y smoke.** Confirmar la cuenta de AWS, crear la pila, preparar el ambiente aislado y dejar el smoke test en verde.
+2. **Fase 2 — E2E y compatibilidad.** Ejecutar la suite Playwright y `CP-RNF01-02` en escritorio y móvil.
+3. **Fase 3 — Carga.** Ejecutar `CP-RNF04-02` y `CP-RNF04-03`.
+4. **Fase 4 — Picos, volumen y soak.** Ejecutar `CP-RNF04-04`, `CP-RNF04-05` y `CP-RNF04-06`.
+5. **Fase 5 — Seguridad y cierre.** Ejecutar SAST y ZAP baseline, restaurar el ambiente y documentar los hallazgos en el proceso de defectos.
 
-## Plantilla de evidencia
+| Semana | Actividad |
+|---|---|
+| 1 | Verificar capa gratuita, crear ambiente aislado y smoke |
+| 2 | E2E y compatibilidad de navegadores |
+| 3 | Carga `CP-RNF04-02` y `CP-RNF04-03` |
+| 4 | Picos `CP-RNF04-04`, volumen `CP-RNF04-05` y soak `CP-RNF04-06` |
+| 5 | SAST, ZAP, restauración y cierre de evidencias |
+
+Ninguna de estas pruebas sustituye la ejecución en el servidor; todas requieren autorización previa y, cuando aplique, créditos disponibles.
+
+## 9. Plantilla de evidencia
 
 | Fecha | Ambiente | Commit | Prueba | Resultado | Evidencia |
-| --- | --- | --- | --- | --- | --- |
+|---|---|---|---|---|---|
 | | | | | | |
 
-## Puntos por verificar
+Los resultados deben incluir el comando exacto, la fecha, el ambiente y el archivo o enlace de la evidencia. No se registran resultados que no se hayan ejecutado.
 
-- Los importes de Azure Load Testing se publican en la página de precios y no se
-  copian aquí; confirmarlos antes de presupuestar.
-- La vigencia exacta de los planes gratuitos de BrowserStack y LambdaTest se
-  confirma en `education.github.com/pack`.
-- Verificar el plan y saldo en AWS Billing y el precio de Vercel Pro si
-  se evalúa un uso comercial. No asumir que la presencia de créditos evita cargos.
-- La fecha de retiro de Microsoft Playwright Testing se verificó en la
-  documentación de la API; conviene revisarla antes de adoptar Playwright
-  Workspaces.
+## 10. Puntos por verificar
+
+- Confirmar el plan y los créditos de AWS en Billing antes de crear la pila; un plan de pago o no verificable impide desplegar.
+- Confirmar que la cuenta no está unida a AWS Organizations.
+- Verificar la tarifa vigente de IPv4 pública y de EBS.
+- Verificar la vigencia de BrowserStack y LambdaTest en <https://education.github.com/pack>.
+- Revisar el precio de Vercel Pro; los créditos no garantizan costo cero.
+- Reconfirmar la fecha de retiro de Microsoft Playwright Testing.
+- Parametrizar la URL base de los scripts k6 antes de usarlos contra un ambiente remoto.
+- Confirmar que los montos de Azure no se copiaron a la propuesta y que cualquier uso depende de crédito de estudiante.
+
+## 11. Fuentes
+
+- AWS Free Tier: <https://aws.amazon.com/free/>
+- Cambio de la capa gratuita (15 de julio de 2025): <https://aws.amazon.com/blogs/aws/aws-free-tier-update-new-customers-can-get-started-with-aws-and-earn-credits/>
+- Precio de IPv4 pública: <https://aws.amazon.com/vpc/pricing/>
+- k6: <https://github.com/grafana/k6> y <https://grafana.com/pricing/>
+- Azure Load Testing: <https://azure.microsoft.com/pricing/details/load-testing/>
+- Playwright: <https://playwright.dev/>
+- Microsoft Playwright Testing: <https://learn.microsoft.com/azure/playwright-testing/>
+- OWASP ZAP: <https://www.zaproxy.org/>
+- Semgrep: <https://semgrep.dev/>
+- GitHub Student Pack: <https://education.github.com/pack>
+- GitHub Actions: <https://docs.github.com/billing/managing-billing-for-github-actions>

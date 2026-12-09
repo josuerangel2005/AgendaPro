@@ -1,64 +1,55 @@
 <mxfile host="Electron">
-  <diagram name="Página-1" id="cu11-diagram">
-    <mxGraphModel dx="900" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="800" math="0" shadow="0">
+  <diagram name="Página-1" id="cu-11-diagram">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="850" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="c11-boundary" parent="1" style="swimlane;whiteSpace=wrap;html=1;" value="CU-11: Administrar la plataforma multi-clínica" vertex="1">
-          <mxGeometry height="620" width="500" x="260" y="60" as="geometry" />
+        <mxCell id="bnd" parent="1" style="swimlane;whiteSpace=wrap;html=1;" value="CU-11: Administrar la plataforma multi-clínica" vertex="1">
+          <mxGeometry x="260" y="60" width="660" height="710" as="geometry" />
         </mxCell>
-        <mxCell id="c11-main" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-11: Administrar la plataforma multi-clínica" vertex="1">
-          <mxGeometry height="80" width="220" x="400" y="110" as="geometry" />
+        <mxCell id="m" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-11: Administrar la plataforma multi-clínica" vertex="1">
+          <mxGeometry x="300" y="120" width="260" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="c11-admin" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Administrador de plataforma" vertex="1">
-          <mxGeometry height="60" width="30" x="150" y="120" as="geometry" />
+        <mxCell id="s0" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Gestionar las clínicas" vertex="1">
+          <mxGeometry x="700" y="120" width="180" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="c11-meta" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Meta/WhatsApp" vertex="1">
-          <mxGeometry height="60" width="30" x="810" y="300" as="geometry" />
+        <mxCell id="s1" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Gestionar los dominios propios" vertex="1">
+          <mxGeometry x="700" y="250" width="180" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="c11-uc-clinics" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Gestionar clínicas" vertex="1">
-          <mxGeometry height="80" width="170" x="300" y="240" as="geometry" />
+        <mxCell id="s2" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Dar de alta el primer auxiliar" vertex="1">
+          <mxGeometry x="700" y="380" width="180" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="c11-uc-domains" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Gestionar dominios propios" vertex="1">
-          <mxGeometry height="80" width="170" x="300" y="360" as="geometry" />
+        <mxCell id="s3" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Configurar el correo de la clínica" vertex="1">
+          <mxGeometry x="700" y="510" width="180" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="c11-uc-whatsapp" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Conectar el WhatsApp de la clínica (embedded signup)" vertex="1">
-          <mxGeometry height="80" width="170" x="530" y="240" as="geometry" />
+        <mxCell id="s4" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Gestionar el personal de plataforma" vertex="1">
+          <mxGeometry x="700" y="640" width="180" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="c11-uc-email" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Configurar el correo de la clínica" vertex="1">
-          <mxGeometry height="80" width="170" x="530" y="360" as="geometry" />
+        <mxCell id="a-administrador-de-plataforma" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Administrador de plataforma" vertex="1">
+          <mxGeometry x="140" y="385" width="30" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="c11-uc-staff" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Dar de alta el primer auxiliar" vertex="1">
-          <mxGeometry height="80" width="170" x="530" y="490" as="geometry" />
+        <mxCell id="a-correo-electrónico" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Correo electrónico" vertex="1">
+          <mxGeometry x="990" y="385" width="30" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="c11-uc-branding" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Configurar la marca de la clínica" vertex="1">
-          <mxGeometry height="80" width="170" x="300" y="490" as="geometry" />
-        </mxCell>
-        <mxCell id="c11-a-main" edge="1" parent="1" source="c11-admin" style="endArrow=none;html=1;" target="c11-main">
+        <mxCell id="e1" edge="1" parent="1" source="a-administrador-de-plataforma" style="endArrow=none;html=1;" target="m">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c11-a-clinics" edge="1" parent="1" source="c11-admin" style="endArrow=none;html=1;" target="c11-uc-clinics">
+        <mxCell id="e2" edge="1" parent="1" source="a-correo-electrónico" style="endArrow=none;html=1;" target="s3">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c11-i-clinics" edge="1" parent="1" source="c11-main" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="c11-uc-clinics" value="«include»">
-          <mxGeometry x="-0.72" relative="1" as="geometry" />
+        <mxCell id="e3" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s0" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c11-i-domains" edge="1" parent="1" source="c11-main" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="c11-uc-domains" value="«include»">
-          <mxGeometry x="-0.72" relative="1" as="geometry" />
+        <mxCell id="e4" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s1" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c11-i-whatsapp" edge="1" parent="1" source="c11-main" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="c11-uc-whatsapp" value="«include»">
-          <mxGeometry x="-0.72" relative="1" as="geometry" />
+        <mxCell id="e5" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s2" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c11-i-email" edge="1" parent="1" source="c11-main" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="c11-uc-email" value="«include»">
-          <mxGeometry x="-0.72" relative="1" as="geometry" />
+        <mxCell id="e6" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s3" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c11-i-staff" edge="1" parent="1" source="c11-main" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="c11-uc-staff" value="«include»">
-          <mxGeometry x="-0.72" relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="c11-i-branding" edge="1" parent="1" source="c11-main" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="c11-uc-branding" value="«include»">
-          <mxGeometry x="-0.72" relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="c11-a-meta" edge="1" parent="1" source="c11-meta" style="endArrow=none;html=1;" target="c11-uc-whatsapp">
+        <mxCell id="e7" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s4" value="«include»">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>

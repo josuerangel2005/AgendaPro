@@ -1,155 +1,266 @@
 <mxfile host="Electron">
-  <diagram name="Página-1" id="cu-general-diagram">
-    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="2150" math="0" shadow="0">
+  <diagram name="Página-1" id="cu_general-diagram">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2240" pageHeight="1680" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="g-boundary" parent="1" style="swimlane;whiteSpace=wrap;html=1;" value="AgendaPro: sistema de agendamiento multi-clínica" vertex="1">
-          <mxGeometry height="2000" width="640" x="260" y="40" as="geometry" />
+        <mxCell id="boundary0" parent="1" style="swimlane;whiteSpace=wrap;html=1;" value="AgendaPro · Citas y datos del paciente" vertex="1">
+          <mxGeometry x="320" y="80" width="460" height="646" as="geometry" />
         </mxCell>
-        <mxCell id="g-cu01" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-01: Consultar disponibilidad de horarios" vertex="1">
-          <mxGeometry height="80" width="240" x="440" y="90" as="geometry" />
+        <mxCell id="cu03" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-03: Agendar cita de forma autónoma" vertex="1">
+          <mxGeometry x="420" y="130" width="260" height="66" as="geometry" />
         </mxCell>
-        <mxCell id="g-cu02" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-02: Registrar la información del paciente" vertex="1">
-          <mxGeometry height="80" width="240" x="440" y="205" as="geometry" />
+        <mxCell id="cu06" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-06: Confirmar, cancelar o reprogramar cita" vertex="1">
+          <mxGeometry x="420" y="221" width="260" height="66" as="geometry" />
         </mxCell>
-        <mxCell id="g-cu03" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-03: Agendar cita de forma autónoma" vertex="1">
-          <mxGeometry height="80" width="240" x="440" y="320" as="geometry" />
+        <mxCell id="cu14" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-14: Verificar el celular del paciente" vertex="1">
+          <mxGeometry x="420" y="312" width="260" height="66" as="geometry" />
         </mxCell>
-        <mxCell id="g-cu04" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-04: Registrar cita manualmente" vertex="1">
-          <mxGeometry height="80" width="240" x="440" y="435" as="geometry" />
+        <mxCell id="cu01" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-01: Consultar disponibilidad de horarios" vertex="1">
+          <mxGeometry x="420" y="403" width="260" height="66" as="geometry" />
         </mxCell>
-        <mxCell id="g-cu05" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-05: Enviar recordatorio automático" vertex="1">
-          <mxGeometry height="80" width="240" x="440" y="550" as="geometry" />
+        <mxCell id="cu02" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-02: Registrar la información del paciente" vertex="1">
+          <mxGeometry x="420" y="494" width="260" height="66" as="geometry" />
         </mxCell>
-        <mxCell id="g-cu06" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-06: Confirmar, cancelar o reprogramar cita" vertex="1">
-          <mxGeometry height="80" width="240" x="440" y="665" as="geometry" />
+        <mxCell id="cu18" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-18: Proteger los datos personales (RF16)" vertex="1">
+          <mxGeometry x="420" y="585" width="260" height="66" as="geometry" />
         </mxCell>
-        <mxCell id="g-cu07" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-07: Iniciar sesión y controlar el acceso por rol" vertex="1">
-          <mxGeometry height="80" width="240" x="440" y="780" as="geometry" />
+        <mxCell id="a-paciente-no-autenticado0" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Paciente (no autenticado)" vertex="1">
+          <mxGeometry x="160" y="335" width="30" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="g-cu08" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-08: Gestionar agendas por profesional" vertex="1">
-          <mxGeometry height="80" width="240" x="440" y="895" as="geometry" />
+        <mxCell id="link1" parent="1" edge="1" source="a-paciente-no-autenticado0" target="cu01" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-cu09" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-09: Configurar la duración por procedimiento" vertex="1">
-          <mxGeometry height="80" width="240" x="440" y="1010" as="geometry" />
+        <mxCell id="link2" parent="1" edge="1" source="a-paciente-no-autenticado0" target="cu02" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-cu10" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-10: Generar reportes administrativos" vertex="1">
-          <mxGeometry height="80" width="240" x="440" y="1125" as="geometry" />
+        <mxCell id="link3" parent="1" edge="1" source="a-paciente-no-autenticado0" target="cu03" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-cu11" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-11: Administrar la plataforma multi-clínica" vertex="1">
-          <mxGeometry height="80" width="240" x="440" y="1240" as="geometry" />
+        <mxCell id="link4" parent="1" edge="1" source="a-paciente-no-autenticado0" target="cu06" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-cu12" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-12: Recuperar contraseña y gestionar MFA" vertex="1">
-          <mxGeometry height="80" width="240" x="440" y="1355" as="geometry" />
+        <mxCell id="link5" parent="1" edge="1" source="a-paciente-no-autenticado0" target="cu14" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-cu13" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-13: Consultar el estado de entrega de WhatsApp" vertex="1">
-          <mxGeometry height="80" width="240" x="440" y="1470" as="geometry" />
+        <mxCell id="link6" parent="1" edge="1" source="a-paciente-no-autenticado0" target="cu18" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-cu14" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-14: Verificar el celular del paciente" vertex="1">
-          <mxGeometry height="80" width="240" x="440" y="1585" as="geometry" />
+        <mxCell id="a-auxiliar0" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=right;align=left;spacing=6;" value="Auxiliar" vertex="1">
+          <mxGeometry x="910" y="458" width="30" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="g-cu15" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-15: Gestionar el perfil del personal" vertex="1">
-          <mxGeometry height="80" width="240" x="440" y="1700" as="geometry" />
+        <mxCell id="link7" parent="1" edge="1" source="a-auxiliar0" target="cu01" style="endArrow=none;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-cu16" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-16: Gestionar los procedimientos" vertex="1">
-          <mxGeometry height="80" width="240" x="440" y="1815" as="geometry" />
+        <mxCell id="link8" parent="1" edge="1" source="a-auxiliar0" target="cu02" style="endArrow=none;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-cu17" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-17: Gestionar el personal de la clínica" vertex="1">
-          <mxGeometry height="80" width="240" x="440" y="1930" as="geometry" />
+        <mxCell id="a-administrador-de-la-clínica-admin0" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=right;align=left;spacing=6;" value="Administrador de la clínica (ADMIN)" vertex="1">
+          <mxGeometry x="910" y="590" width="30" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="g-paciente" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Paciente" vertex="1">
-          <mxGeometry height="60" width="30" x="140" y="340" as="geometry" />
+        <mxCell id="link9" parent="1" edge="1" source="a-administrador-de-la-clínica-admin0" target="cu18" style="endArrow=none;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-auxiliar" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Auxiliar" vertex="1">
-          <mxGeometry height="60" width="30" x="140" y="900" as="geometry" />
+        <mxCell id="a-meta-whatsapp0" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=right;align=left;spacing=6;" value="Meta/WhatsApp" vertex="1">
+          <mxGeometry x="910" y="303" width="30" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="g-odontologo" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Odontólogo" vertex="1">
-          <mxGeometry height="60" width="30" x="140" y="1440" as="geometry" />
+        <mxCell id="link10" parent="1" edge="1" source="a-meta-whatsapp0" target="cu14" style="endArrow=none;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-sistema" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Sistema" vertex="1">
-          <mxGeometry height="60" width="30" x="980" y="560" as="geometry" />
+        <mxCell id="boundary1" parent="1" style="swimlane;whiteSpace=wrap;html=1;" value="AgendaPro · Operación de la clínica" vertex="1">
+          <mxGeometry x="1440" y="80" width="460" height="828" as="geometry" />
         </mxCell>
-        <mxCell id="g-admin" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Administrador de plataforma" vertex="1">
-          <mxGeometry height="60" width="30" x="980" y="1240" as="geometry" />
+        <mxCell id="cu04" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-04: Registrar cita manualmente" vertex="1">
+          <mxGeometry x="1540" y="130" width="260" height="66" as="geometry" />
         </mxCell>
-        <mxCell id="g-meta" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Meta/WhatsApp" vertex="1">
-          <mxGeometry height="60" width="30" x="980" y="1550" as="geometry" />
+        <mxCell id="extrapacientes" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Gestionar pacientes" vertex="1">
+          <mxGeometry x="1540" y="221" width="260" height="66" as="geometry" />
         </mxCell>
-        <mxCell id="g-a-sistema" edge="1" parent="1" source="g-sistema" style="endArrow=none;html=1;" target="g-cu05">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="cu09" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-09: Configurar la duración por procedimiento" vertex="1">
+          <mxGeometry x="1540" y="312" width="260" height="66" as="geometry" />
         </mxCell>
-        <mxCell id="g-a-pac01" edge="1" parent="1" source="g-paciente" style="endArrow=none;html=1;" target="g-cu01">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="cu16" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-16: Gestionar los procedimientos" vertex="1">
+          <mxGeometry x="1540" y="403" width="260" height="66" as="geometry" />
         </mxCell>
-        <mxCell id="g-a-pac02" edge="1" parent="1" source="g-paciente" style="endArrow=none;html=1;" target="g-cu02">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="cu19" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-19: Configurar la clínica" vertex="1">
+          <mxGeometry x="1540" y="494" width="260" height="66" as="geometry" />
         </mxCell>
-        <mxCell id="g-a-pac03" edge="1" parent="1" source="g-paciente" style="endArrow=none;html=1;" target="g-cu03">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="cu20" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-20: Conectar el WhatsApp de la clínica" vertex="1">
+          <mxGeometry x="1540" y="585" width="260" height="66" as="geometry" />
         </mxCell>
-        <mxCell id="g-a-pac06" edge="1" parent="1" source="g-paciente" style="endArrow=none;html=1;" target="g-cu06">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="cu17" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-17: Gestionar el personal de la clínica" vertex="1">
+          <mxGeometry x="1540" y="676" width="260" height="66" as="geometry" />
         </mxCell>
-        <mxCell id="g-a-pac14" edge="1" parent="1" source="g-paciente" style="endArrow=none;html=1;" target="g-cu14">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="cu10" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-10: Generar reportes administrativos" vertex="1">
+          <mxGeometry x="1540" y="767" width="260" height="66" as="geometry" />
         </mxCell>
-        <mxCell id="g-a-aux01" edge="1" parent="1" source="g-auxiliar" style="endArrow=none;html=1;" target="g-cu01">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="a-auxiliar1" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Auxiliar" vertex="1">
+          <mxGeometry x="1280" y="422" width="30" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="g-a-aux02" edge="1" parent="1" source="g-auxiliar" style="endArrow=none;html=1;" target="g-cu02">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="link11" parent="1" edge="1" source="a-auxiliar1" target="cu04" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-a-aux04" edge="1" parent="1" source="g-auxiliar" style="endArrow=none;html=1;" target="g-cu04">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="link12" parent="1" edge="1" source="a-auxiliar1" target="extrapacientes" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-a-aux07" edge="1" parent="1" source="g-auxiliar" style="endArrow=none;html=1;" target="g-cu07">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="link13" parent="1" edge="1" source="a-auxiliar1" target="cu09" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-a-aux08" edge="1" parent="1" source="g-auxiliar" style="endArrow=none;html=1;" target="g-cu08">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="link14" parent="1" edge="1" source="a-auxiliar1" target="cu16" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-a-aux09" edge="1" parent="1" source="g-auxiliar" style="endArrow=none;html=1;" target="g-cu09">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="link15" parent="1" edge="1" source="a-auxiliar1" target="cu19" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-a-aux10" edge="1" parent="1" source="g-auxiliar" style="endArrow=none;html=1;" target="g-cu10">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="link16" parent="1" edge="1" source="a-auxiliar1" target="cu20" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-a-aux12" edge="1" parent="1" source="g-auxiliar" style="endArrow=none;html=1;" target="g-cu12">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="link17" parent="1" edge="1" source="a-auxiliar1" target="cu17" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.43;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-a-aux15" edge="1" parent="1" source="g-auxiliar" style="endArrow=none;html=1;" target="g-cu15">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="a-administrador-de-la-clínica-admin1" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Administrador de la clínica (ADMIN)" vertex="1">
+          <mxGeometry x="1280" y="745" width="30" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="g-a-aux16" edge="1" parent="1" source="g-auxiliar" style="endArrow=none;html=1;" target="g-cu16">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="link18" parent="1" edge="1" source="a-administrador-de-la-clínica-admin1" target="cu17" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.57;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-a-aux17" edge="1" parent="1" source="g-auxiliar" style="endArrow=none;html=1;" target="g-cu17">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="link19" parent="1" edge="1" source="a-administrador-de-la-clínica-admin1" target="cu10" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-a-odo07" edge="1" parent="1" source="g-odontologo" style="endArrow=none;html=1;" target="g-cu07">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="a-meta-whatsapp1" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=right;align=left;spacing=6;" value="Meta/WhatsApp" vertex="1">
+          <mxGeometry x="2030" y="590" width="30" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="g-a-odo08" edge="1" parent="1" source="g-odontologo" style="endArrow=none;html=1;" target="g-cu08">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="link20" parent="1" edge="1" source="a-meta-whatsapp1" target="cu20" style="endArrow=none;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-a-odo12" edge="1" parent="1" source="g-odontologo" style="endArrow=none;html=1;" target="g-cu12">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="a-correo-electrónico1" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=right;align=left;spacing=6;" value="Correo electrónico" vertex="1">
+          <mxGeometry x="2030" y="708" width="30" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="g-a-odo15" edge="1" parent="1" source="g-odontologo" style="endArrow=none;html=1;" target="g-cu15">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="link21" parent="1" edge="1" source="a-correo-electrónico1" target="cu17" style="endArrow=none;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-a-admin11" edge="1" parent="1" source="g-admin" style="endArrow=none;html=1;" target="g-cu11">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="link22" parent="1" edge="1" source="a-administrador-de-la-clínica-admin1" target="a-auxiliar1" style="endArrow=block;endFill=0;html=1;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
-        <mxCell id="g-a-meta11" edge="1" parent="1" source="g-meta" style="endArrow=none;html=1;" target="g-cu11">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="boundary2" parent="1" style="swimlane;whiteSpace=wrap;html=1;" value="AgendaPro · Acceso, plataforma y perfiles" vertex="1">
+          <mxGeometry x="320" y="970" width="460" height="646" as="geometry" />
         </mxCell>
-        <mxCell id="g-a-meta13" edge="1" parent="1" source="g-meta" style="endArrow=none;html=1;" target="g-cu13">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="cu11" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-11: Administrar la plataforma multi-clínica" vertex="1">
+          <mxGeometry x="420" y="1020" width="260" height="66" as="geometry" />
         </mxCell>
-        <mxCell id="g-a-meta14" edge="1" parent="1" source="g-meta" style="endArrow=none;html=1;" target="g-cu14">
-          <mxGeometry relative="1" as="geometry" />
+        <mxCell id="extrapropio" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Gestionar el MFA propio" vertex="1">
+          <mxGeometry x="420" y="1111" width="260" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="cu07" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-07: Iniciar sesión y controlar el acceso por rol" vertex="1">
+          <mxGeometry x="420" y="1202" width="260" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="cu12" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-12: Recuperar contraseña y gestionar MFA" vertex="1">
+          <mxGeometry x="420" y="1293" width="260" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="cu08" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-08: Gestionar agendas por profesional" vertex="1">
+          <mxGeometry x="420" y="1384" width="260" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="cu15" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-15: Gestionar el perfil del personal" vertex="1">
+          <mxGeometry x="420" y="1475" width="260" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="a-administrador-de-plataforma2" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Administrador de plataforma" vertex="1">
+          <mxGeometry x="160" y="1084" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="link23" parent="1" edge="1" source="a-administrador-de-plataforma2" target="cu11" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link24" parent="1" edge="1" source="a-administrador-de-plataforma2" target="extrapropio" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.43;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link25" parent="1" edge="1" source="a-administrador-de-plataforma2" target="cu07" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.43;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link26" parent="1" edge="1" source="a-administrador-de-plataforma2" target="cu12" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.43;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="a-auxiliar2" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Auxiliar" vertex="1">
+          <mxGeometry x="160" y="1353" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="link27" parent="1" edge="1" source="a-auxiliar2" target="extrapropio" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.57;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link28" parent="1" edge="1" source="a-auxiliar2" target="cu07" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.57;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link29" parent="1" edge="1" source="a-auxiliar2" target="cu12" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.57;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link30" parent="1" edge="1" source="a-auxiliar2" target="cu08" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link31" parent="1" edge="1" source="a-auxiliar2" target="cu15" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="a-odontólogo2" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=right;align=left;spacing=6;" value="Odontólogo" vertex="1">
+          <mxGeometry x="910" y="1344" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="link32" parent="1" edge="1" source="a-odontólogo2" target="cu07" style="endArrow=none;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link33" parent="1" edge="1" source="a-odontólogo2" target="cu12" style="endArrow=none;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.43;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link34" parent="1" edge="1" source="a-odontólogo2" target="cu08" style="endArrow=none;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.50;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link35" parent="1" edge="1" source="a-odontólogo2" target="cu15" style="endArrow=none;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.43;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="a-correo-electrónico2" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=right;align=left;spacing=6;" value="Correo electrónico" vertex="1">
+          <mxGeometry x="910" y="1230" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="link36" parent="1" edge="1" source="a-correo-electrónico2" target="cu12" style="endArrow=none;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.57;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="a-paciente-no-autenticado2" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=right;align=left;spacing=6;" value="Paciente (no autenticado)" vertex="1">
+          <mxGeometry x="910" y="1498" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="link37" parent="1" edge="1" source="a-paciente-no-autenticado2" target="cu15" style="endArrow=none;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.57;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="boundary3" parent="1" style="swimlane;whiteSpace=wrap;html=1;" value="AgendaPro · Notificaciones y entrega" vertex="1">
+          <mxGeometry x="1440" y="970" width="460" height="282" as="geometry" />
+        </mxCell>
+        <mxCell id="cu05" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-05: Enviar recordatorio automático" vertex="1">
+          <mxGeometry x="1540" y="1020" width="260" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="cu13" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-13: Consultar el estado de entrega de WhatsApp" vertex="1">
+          <mxGeometry x="1540" y="1111" width="260" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="a-sistema3" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=right;align=left;spacing=6;" value="Sistema" vertex="1">
+          <mxGeometry x="2030" y="1007" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="link38" parent="1" edge="1" source="a-sistema3" target="cu05" style="endArrow=none;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.43;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link39" parent="1" edge="1" source="a-sistema3" target="cu13" style="endArrow=none;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.43;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="a-meta-whatsapp3" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=right;align=left;spacing=6;" value="Meta/WhatsApp" vertex="1">
+          <mxGeometry x="2030" y="1125" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="link40" parent="1" edge="1" source="a-meta-whatsapp3" target="cu05" style="endArrow=none;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.57;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="link41" parent="1" edge="1" source="a-meta-whatsapp3" target="cu13" style="endArrow=none;html=1;exitX=0;exitY=0.5;entryX=1;entryY=0.57;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="a-auxiliar3" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Auxiliar" vertex="1">
+          <mxGeometry x="1280" y="1030" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="link42" parent="1" edge="1" source="a-auxiliar3" target="cu13" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.43;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="a-odontólogo3" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Odontólogo" vertex="1">
+          <mxGeometry x="1280" y="1139" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="link43" parent="1" edge="1" source="a-odontólogo3" target="cu13" style="endArrow=none;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.57;">
+          <mxGeometry as="geometry" relative="1" />
         </mxCell>
       </root>
     </mxGraphModel>

@@ -1,43 +1,61 @@
 <mxfile host="Electron">
-  <diagram name="Página-1" id="cu13-diagram">
-    <mxGraphModel dx="900" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="800" math="0" shadow="0">
+  <diagram name="Página-1" id="cu-13-diagram">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="590" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="c13-boundary" parent="1" style="swimlane;whiteSpace=wrap;html=1;" value="CU-13: Consultar el estado de entrega de los mensajes de WhatsApp" vertex="1">
-          <mxGeometry height="560" width="560" x="260" y="60" as="geometry" />
+        <mxCell id="bnd" parent="1" style="swimlane;whiteSpace=wrap;html=1;" value="CU-13: Consultar el estado de entrega de los mensajes de WhatsApp" vertex="1">
+          <mxGeometry x="260" y="60" width="660" height="450" as="geometry" />
         </mxCell>
-        <mxCell id="c13-main" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-13: Consultar el estado de entrega de los mensajes de WhatsApp" vertex="1">
-          <mxGeometry height="80" width="240" x="400" y="110" as="geometry" />
+        <mxCell id="m" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-13: Consultar el estado de entrega de los mensajes de WhatsApp" vertex="1">
+          <mxGeometry x="300" y="120" width="260" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="c13-system" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Sistema" vertex="1">
-          <mxGeometry height="60" width="30" x="150" y="130" as="geometry" />
+        <mxCell id="s0" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Recibir el webhook de estado" vertex="1">
+          <mxGeometry x="700" y="120" width="180" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="c13-meta" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Meta/WhatsApp" vertex="1">
-          <mxGeometry height="60" width="30" x="860" y="250" as="geometry" />
+        <mxCell id="s1" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Registrar el mensaje como entregado o fallido" vertex="1">
+          <mxGeometry x="700" y="250" width="180" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="c13-uc-webhook" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Recibir el webhook de estado" vertex="1">
-          <mxGeometry height="80" width="180" x="300" y="240" as="geometry" />
+        <mxCell id="s2" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Mostrar el estado en la agenda" vertex="1">
+          <mxGeometry x="700" y="380" width="180" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="c13-uc-record" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Registrar entregado o fallido" vertex="1">
-          <mxGeometry height="80" width="180" x="300" y="370" as="geometry" />
+        <mxCell id="a-sistema" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Sistema" vertex="1">
+          <mxGeometry x="140" y="150" width="30" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="c13-uc-show" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Mostrar el estado en la agenda" vertex="1">
-          <mxGeometry height="80" width="180" x="560" y="300" as="geometry" />
+        <mxCell id="a-odontólogo" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Odontólogo" vertex="1">
+          <mxGeometry x="140" y="240" width="30" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="c13-a-main" edge="1" parent="1" source="c13-system" style="endArrow=none;html=1;" target="c13-main">
+        <mxCell id="a-auxiliar" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Auxiliar" vertex="1">
+          <mxGeometry x="140" y="330" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="a-administrador-de-la-clínica-admin" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Administrador de la clínica (ADMIN)" vertex="1">
+          <mxGeometry x="140" y="420" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="a-meta-whatsapp" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=right;align=left;spacing=6;" value="Meta/WhatsApp" vertex="1">
+          <mxGeometry x="990" y="255" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="a-sistema" style="endArrow=none;html=1;" target="m">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c13-i-webhook" edge="1" parent="1" source="c13-main" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="c13-uc-webhook" value="«include»">
-          <mxGeometry x="-0.72" relative="1" as="geometry" />
+        <mxCell id="e2" edge="1" parent="1" source="a-auxiliar" style="endArrow=none;html=1;" target="m">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c13-i-record" edge="1" parent="1" source="c13-main" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="c13-uc-record" value="«include»">
-          <mxGeometry x="-0.72" relative="1" as="geometry" />
+        <mxCell id="e3" edge="1" parent="1" source="a-odontólogo" style="endArrow=none;html=1;" target="m">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c13-i-show" edge="1" parent="1" source="c13-main" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="c13-uc-show" value="«include»">
-          <mxGeometry x="-0.72" relative="1" as="geometry" />
+        <mxCell id="e4" edge="1" parent="1" source="a-meta-whatsapp" style="endArrow=none;html=1;" target="s0">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c13-a-meta" edge="1" parent="1" source="c13-meta" style="endArrow=none;html=1;" target="c13-uc-webhook">
+        <mxCell id="e5" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s0" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s1" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s2" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="a-administrador-de-la-clínica-admin" style="endArrow=block;endFill=0;html=1;" target="a-auxiliar">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
