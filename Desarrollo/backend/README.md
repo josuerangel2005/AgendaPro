@@ -315,9 +315,9 @@ La primera migración es `V1__initial_schema.sql`: crea todas las tablas del mod
 
 ### Recordatorios y enlace de gestión
 
-Al agendar o reprogramar, el [servicio de recordatorios](src/main/java/co/edu/unipamplona/villadent/modules/reminders/application/ScheduleReminderService.java) prepara una confirmación inmediata sin enlace y programa el recordatorio según la política de la clínica. Si ya pasó la hora del recordatorio, solo se envía la confirmación. El enlace personal viaja en el recordatorio.
+Al agendar o reprogramar, el [servicio de recordatorios](src/main/java/co/edu/unipamplona/villadent/modules/reminders/application/ScheduleReminderService.java) prepara una confirmación inmediata con su propio enlace de gestión y programa el recordatorio según la política de la clínica. Si ya pasó la hora del recordatorio, solo se envía la confirmación. Tanto la confirmación como el recordatorio llevan un enlace personal.
 
-El mensaje sale por WhatsApp mediante un cliente detrás de una interfaz (`ReminderSender`). El token del enlace se genera al enviar (32 bytes aleatorios en base64url); en la base solo se guarda su hash SHA-256, y cada recordatorio nuevo reemplaza el anterior, así que un enlace viejo deja de servir.
+El mensaje sale por WhatsApp mediante un cliente detrás de una interfaz (`ReminderSender`). Cada token se genera al enviar (32 bytes aleatorios en base64url) y en la base solo se guarda su hash SHA-256. La confirmación y el recordatorio usan columnas distintas, así que el recordatorio posterior no invalida el enlace de la confirmación; un recordatorio nuevo sí reemplaza al anterior.
 
 El número emisor, el token, la plantilla y el idioma del recordatorio salen de las credenciales de la clínica en `credenciales_whatsapp`; si la clínica no tiene credenciales o le falta la plantilla, el envío queda registrado como fallido. La tabla siguiente solo lista la configuración de plataforma y de la aplicación:
 
@@ -341,10 +341,10 @@ El número emisor, el token, la plantilla y el idioma del recordatorio salen de 
 
 `APP_CREDENTIALS_KEY` también es obligatoria en local: agrégala al archivo `.env` de `Desarrollo/backend` (ignorado por git) con un valor largo y aleatorio, por ejemplo `APP_CREDENTIALS_KEY=$(openssl rand -base64 32)`. Cambiarla deja ilegibles las credenciales ya cifradas, así que conserva la misma mientras dure la base de datos local.
 
-**La plantilla de WhatsApp** se crea y se aprueba en Meta (categoría *utility*, en el idioma configurado para la clínica). El backend le envía:
+**Las plantillas de WhatsApp** se crean y se aprueban en Meta (categoría *utility*, en el idioma configurado para la clínica). Hay dos: la de recordatorio y la de confirmación. El backend envía a cada una:
 
 - **Cuerpo, 5 variables en este orden:** `{{1}}` nombre del paciente, `{{2}}` fecha (`26/10/2026`), `{{3}}` hora (`2:30 PM`), `{{4}}` odontólogo, `{{5}}` procedimiento. Son los mismos formatos de la vista previa del mensaje en la aplicación.
-- **Un botón de enlace dinámico:** en la plantilla se define la parte fija, por ejemplo `https://<dominio-del-frontend>/cita/{{1}}`, y el backend envía solo el código del enlace como `{{1}}`. El prefijo tiene que ser una dirección pública: con `localhost` el celular del paciente no puede abrir el enlace.
+- **Un botón de enlace dinámico:** en cada plantilla se define la parte fija, por ejemplo `https://<dominio-del-frontend>/cita/{{1}}`, y el backend envía solo el código del enlace como `{{1}}`. El prefijo tiene que ser una dirección pública: con `localhost` el celular del paciente no puede abrir el enlace. La confirmación usa un token distinto al del recordatorio, así que el recordatorio no invalida el enlace ya enviado.
 
 ### Verificación del correo del personal
 

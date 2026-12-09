@@ -19,11 +19,10 @@ sent immediately; otherwise it waits for the scheduler. The clinic wants the pat
 also receive an immediate confirmation that the appointment was just booked, so the
 patient does not have to wait until the day before for the first contact.
 
-The confirmation is **informational only** ("acabas de agendar tu cita"). It carries no
-manage link and no management button: the manage link still travels only in the day-before
-reminder, as `CP-RF06-05` requires. Keeping the link out of the confirmation also avoids
-rotating the manage token (see `ManageLinkIssuer.issue()`), which would invalidate the link
-the other message already delivered.
+The confirmation is a booking notice ("acabas de agendar tu cita") **with its own manage
+link and management button**, so the patient can act immediately. The reminder keeps its own
+link as well. Each kind stores a separate token hash, so issuing the confirmation link does
+not rotate or invalidate the link the later reminder delivers.
 
 ## Behavior
 
@@ -70,11 +69,12 @@ Cancelling, marking attended or no-show cancels both kinds through the existing
   `findProgrammedByAppointmentId` with a list of pending reminders per appointment (or a
   per-kind lookup), since two kinds can be pending at once.
 - `ReminderDeliveryService` branches on `kind`:
-  - `CONFIRMACION`: no `ManageLinkIssuer.issue()`, no URL button; uses the confirmation
-    template.
-  - `RECORDATORIO`: unchanged — issues the manage link and uses the reminder template.
-- `ReminderMessage` carries the kind (and may carry nullable link fields) so the sender
-  picks the template and decides whether to include the button.
+  - `CONFIRMACION`: issues a confirmation manage token via `issueConfirmation()` and uses
+    the confirmation template with its URL button.
+  - `RECORDATORIO`: issues the reminder manage token via `issue()` and uses the reminder
+    template with its URL button.
+- `ReminderMessage` carries the kind and link fields so the sender picks the template and
+  includes the button whenever the message carries a token.
 
 ## Persistence (Flyway V24 — next free version)
 
@@ -103,7 +103,8 @@ The per-clinic template selection now covers a third template:
   `CredencialesWhatsappJpaEntity`, `ClinicPersistenceMapper.updateCredentials`.
 - `DemoClinicSeeder`: seed a confirmation template (for example `confirmacion_demo`).
 - `WhatsAppReminderSender.send(...)`: choose `confirmationTemplate` for `CONFIRMACION` and
-  `reminderTemplate` for `RECORDATORIO`. The confirmation payload has no URL button.
+  `reminderTemplate` for `RECORDATORIO`. Both templates define a dynamic URL button; the
+  payload includes it whenever the message carries a manage token.
 
 ## Frontend
 
@@ -125,8 +126,8 @@ Backend unit (JUnit 5 + Mockito):
   right kinds; reschedule recreates both; a passed reminder window creates only the
   confirmation; the confirmation is dispatched after commit.
 - `SimpleReminderServicesTest` (CancelReminder): cancels both pending kinds.
-- `ReminderDeliveryServiceTest`: confirmation skips the manage-link issue and uses the
-  confirmation template; reminder keeps the link.
+- `ReminderDeliveryServiceTest`: confirmation issues its own manage token and uses the
+  confirmation template; reminder keeps its independent link.
 - `ClinicReminderTimesTest`: reminder times per clinic timezone still hold.
 
 Backend integration (Spring Boot Test + MockMvc + Testcontainers, never H2):
@@ -157,5 +158,6 @@ Exit criteria: at least 70 % branch coverage on reminder rules; only fictitious 
 | --- | --- | --- |
 | `CP-RF05-05` (rewrite) | U | 11:30 appt gets a confirmation at booking and the day-before reminder at 18:00; a 14:00 appt gets a confirmation at booking and the same-day reminder at 08:00. Reword so the "twice" prohibition refers to the same message type, not to the two distinct messages. |
 | `CP-RF05-06` (rewrite) | I | When the reminder time already passed, the confirmation is sent immediately and no day-before reminder is scheduled. |
-| `CP-RF05-07` (new) | U/I | Booking sends an informational confirmation immediately, with no manage link. |
+| `CP-RF05-07` (new) | U/I | Booking sends an immediate confirmation with its own manage link and button. |
 | `CP-RF05-08` (new) | U/I | Rescheduling sends a new confirmation and a new day-before reminder; both old pending reminders are cancelled first. |
+| `CP-RF06-08` (new) | I/E2E | A patient can manage a future appointment from the confirmation button before the reminder arrives; the confirmation token remains valid after the reminder is sent. |

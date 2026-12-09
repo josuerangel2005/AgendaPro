@@ -57,9 +57,9 @@ public class ScheduleReminderService implements ScheduleReminderUseCase {
         ReminderAppointment view = appointment.get();
         cancelPending(appointmentId);
         // The confirmation goes out as soon as the appointment is booked or
-        // rescheduled, but only for clinics that configured its template. It
-        // carries no manage link: issuing one here would rotate (invalidate)
-        // the link the day-before reminder will send later.
+        // rescheduled, but only for clinics that configured its template. Each
+        // kind stores its own manage token, so issuing the confirmation link
+        // here does not invalidate the link the day-before reminder sends later.
         if (policy.isActive() && policy.hasConfirmationTemplate()) {
             Reminder confirmation = reminders.save(
                     Reminder.scheduled(appointmentId, ReminderKind.CONFIRMACION, now));

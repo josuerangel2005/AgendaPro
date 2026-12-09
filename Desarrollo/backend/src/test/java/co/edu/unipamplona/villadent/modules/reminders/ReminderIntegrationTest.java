@@ -244,8 +244,8 @@ class ReminderIntegrationTest {
                     appointment.id(), ReminderKind.RECORDATORIO)).isEmpty();
             assertThat(sender.messages()).singleElement().satisfies(message -> {
                 assertThat(message.kind()).isEqualTo(ReminderKind.CONFIRMACION);
-                assertThat(message.manageUrl()).isNull();
-                assertThat(message.manageToken()).isNull();
+                assertThat(message.manageUrl()).isNotBlank();
+                assertThat(message.manageToken()).isNotBlank();
             });
         } finally {
             deleteCredentials(clinicId);
@@ -253,8 +253,8 @@ class ReminderIntegrationTest {
     }
 
     @Test
-    @DisplayName("CP-RF05-07: booking persists a confirmation and a reminder, and the confirmation carries no link")
-    void bookingPersistsConfirmationAndReminderWithoutLink() {
+    @DisplayName("CP-RF05-07: booking persists a confirmation and a reminder, and the confirmation carries its own link")
+    void bookingPersistsConfirmationAndReminderWithItsOwnLink() {
         long clinicId = TenantContext.DEFAULT_CLINIC_ID;
         saveConfirmationCredentials(clinicId);
         try {
@@ -276,8 +276,8 @@ class ReminderIntegrationTest {
                     .containsExactly("CONFIRMACION", "RECORDATORIO");
             assertThat(sender.messages()).singleElement().satisfies(message -> {
                 assertThat(message.kind()).isEqualTo(ReminderKind.CONFIRMACION);
-                assertThat(message.manageUrl()).isNull();
-                assertThat(message.manageToken()).isNull();
+                assertThat(message.manageUrl()).isNotBlank();
+                assertThat(message.manageToken()).isNotBlank();
             });
         } finally {
             deleteCredentials(clinicId);

@@ -92,6 +92,14 @@ class WhatsAppReminderSenderTest {
                 CLINIC_ID, phoneNumberId, "573001234567", token, template, null, null, language, true)));
     }
 
+    private static FakeCredentials credentialsWithConfirmation(
+            String token, String phoneNumberId, String reminderTemplate,
+            String confirmationTemplate, String language) {
+        return new FakeCredentials(Optional.of(new ClinicWhatsAppCredentials(
+                CLINIC_ID, phoneNumberId, "573001234567", token, reminderTemplate, null,
+                confirmationTemplate, language, true)));
+    }
+
     /** A sender wired with a no-op reconnection marker; these tests never hit Meta auth errors. */
     private static WhatsAppReminderSender sender(
             String url, GetClinicWhatsAppCredentialsUseCase credentials) {
@@ -184,6 +192,28 @@ class WhatsAppReminderSenderTest {
         // The approved template holds the fixed prefix (https://.../cita/); WhatsApp appends this suffix.
         List<String> button = JsonPath.read(body.get(), "$.template.components[?(@.type == 'button')].parameters[0].text");
         assertThat(button).containsExactly("token-abc");
+        assertThat(body.get()).doesNotContain("/cita/");
+    }
+
+    @Test
+    @DisplayName("CP-RF06-08: the confirmation template also carries the manage button")
+    void theConfirmationCarriesTheManageButton() throws Exception {
+        AtomicReference<String> body = new AtomicReference<>();
+        var sender = sender(
+                startServer(body),
+                credentialsWithConfirmation("token", "123", "reminder", "confirmacion", "es"));
+        var confirmation = new ReminderMessage(
+                ReminderKind.CONFIRMACION,
+                "Ana María Rueda", "3001234567", LocalDate.of(2026, 10, 26),
+                LocalTime.of(10, 0), "Dra. Laura Villamizar", "Limpieza",
+                "https://villadent.example/cita/conf-token", "conf-token");
+
+        sender.send(confirmation);
+
+        assertThat((String) JsonPath.read(body.get(), "$.template.name")).isEqualTo("confirmacion");
+        List<String> button = JsonPath.read(
+                body.get(), "$.template.components[?(@.type == 'button')].parameters[0].text");
+        assertThat(button).containsExactly("conf-token");
         assertThat(body.get()).doesNotContain("/cita/");
     }
 

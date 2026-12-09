@@ -59,6 +59,9 @@ public class AppointmentJpaEntity {
     @Column(name = "token_gestion_hash", unique = true)
     private String tokenHash;
 
+    @Column(name = "token_confirmacion_hash", unique = true)
+    private String confirmationTokenHash;
+
     @Version
     @Column(name = "version", nullable = false)
     private int version;
@@ -115,6 +118,10 @@ public class AppointmentJpaEntity {
         return tokenHash;
     }
 
+    public String getConfirmationTokenHash() {
+        return confirmationTokenHash;
+    }
+
     public int getVersion() {
         return version;
     }
@@ -169,6 +176,10 @@ public class AppointmentJpaEntity {
 
     public void setTokenHash(String tokenHash) {
         this.tokenHash = tokenHash;
+    }
+
+    public void setConfirmationTokenHash(String confirmationTokenHash) {
+        this.confirmationTokenHash = confirmationTokenHash;
     }
     // Tenant discriminator managed by Hibernate (@TenantId). No accessors on purpose:
     // Hibernate sets it on persist and filters every query by the current tenant.
