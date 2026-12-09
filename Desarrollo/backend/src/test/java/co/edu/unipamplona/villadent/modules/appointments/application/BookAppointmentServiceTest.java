@@ -1,5 +1,6 @@
 package co.edu.unipamplona.villadent.modules.appointments.application;
 
+import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryUseCase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -88,6 +89,9 @@ class BookAppointmentServiceTest {
     @Mock
     private GetClinicScheduleUseCase clinicSchedules;
 
+    @Mock
+    private RecordAuditEntryUseCase audit;
+
     private static final long CLINIC_ID = 1L;
 
     private final ClinicZonePort zones = () -> ZoneId.of("America/Bogota");
@@ -99,7 +103,8 @@ class BookAppointmentServiceTest {
         service = new BookAppointmentService(
                 dentists, procedures, patients, appointments, scheduleReminder, verificationTokens,
                 consentRecorder, CLOCK, zones,
-                new EffectiveAvailability(schedules, clinicSchedules, () -> CLINIC_ID));
+                new EffectiveAvailability(schedules, clinicSchedules, () -> CLINIC_ID),
+                audit);
     }
 
     private void activeDentistAndProcedure(int durationMinutes) {

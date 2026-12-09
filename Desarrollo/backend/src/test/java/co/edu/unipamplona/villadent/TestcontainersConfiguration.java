@@ -13,6 +13,8 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
@@ -80,6 +82,12 @@ public class TestcontainersConfiguration {
     public JdbcTemplate platformJdbcTemplate(
             @Qualifier("platformDataSource") DataSource platformDataSource) {
         return new JdbcTemplate(platformDataSource);
+    }
+
+    @Bean
+    public PlatformTransactionManager platformTransactionManager(
+            @Qualifier("platformDataSource") DataSource platformDataSource) {
+        return new DataSourceTransactionManager(platformDataSource);
     }
 
     /**

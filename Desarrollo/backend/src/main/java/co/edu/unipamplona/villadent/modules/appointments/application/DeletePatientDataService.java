@@ -4,6 +4,10 @@ import co.edu.unipamplona.villadent.modules.appointments.domain.model.Appointmen
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.DeletePatientDataUseCase;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivens.AppointmentRepository;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivens.ClinicZonePort;
+import co.edu.unipamplona.villadent.modules.audit.domain.model.AuditAction;
+import co.edu.unipamplona.villadent.modules.audit.domain.model.AuditTargetType;
+import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryCommand;
+import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryUseCase;
 import co.edu.unipamplona.villadent.modules.patients.domain.ports.drivers.AnonymizePatientUseCase;
 import co.edu.unipamplona.villadent.modules.reminders.domain.ports.drivers.CancelReminderUseCase;
 import co.edu.unipamplona.villadent.modules.reminders.domain.ports.drivens.ManageTokenGenerator;
@@ -29,6 +33,7 @@ public class DeletePatientDataService implements DeletePatientDataUseCase {
     private final CancelReminderUseCase cancelReminder;
     private final Clock clock;
     private final ClinicZonePort zones;
+    private final RecordAuditEntryUseCase audit;
 
     public DeletePatientDataService(
             AppointmentRepository appointments,
@@ -36,13 +41,15 @@ public class DeletePatientDataService implements DeletePatientDataUseCase {
             AnonymizePatientUseCase anonymizePatient,
             CancelReminderUseCase cancelReminder,
             Clock clock,
-            ClinicZonePort zones) {
+            ClinicZonePort zones,
+            RecordAuditEntryUseCase audit) {
         this.appointments = appointments;
         this.tokenGenerator = tokenGenerator;
         this.anonymizePatient = anonymizePatient;
         this.cancelReminder = cancelReminder;
         this.clock = clock;
         this.zones = zones;
+        this.audit = audit;
     }
 
     @Override
@@ -63,6 +70,10 @@ public class DeletePatientDataService implements DeletePatientDataUseCase {
             }
         }
         anonymizePatient.anonymize(anchor.patientId());
+        audit.record(RecordAuditEntryCommand.patient(
+                AuditAction.ELIMINAR_DATOS_PACIENTE,
+                AuditTargetType.PACIENTE,
+                String.valueOf(anchor.patientId())));
         return new DeletePatientDataResult(true);
     }
 

@@ -11,6 +11,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.PlatformTransactionManager;
 
 /**
  * Declares both database pools explicitly.
@@ -112,6 +114,17 @@ public class DataSourceConfiguration {
     public JdbcTemplate platformJdbcTemplate(
             @Qualifier("platformDataSource") DataSource platformDataSource) {
         return new JdbcTemplate(platformDataSource);
+    }
+
+    /**
+     * Transaction manager for the operations that run on the platform pool and must
+     * be atomic with their audit entry (suspend/reactivate/export a clinic). It is
+     * named so it never replaces the primary JPA transaction manager.
+     */
+    @Bean
+    public PlatformTransactionManager platformTransactionManager(
+            @Qualifier("platformDataSource") DataSource platformDataSource) {
+        return new DataSourceTransactionManager(platformDataSource);
     }
 
     @Bean
