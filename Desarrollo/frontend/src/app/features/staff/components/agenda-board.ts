@@ -120,6 +120,8 @@ interface ClosedBand {
               @for (column of columns(); track column.dentist.id) {
                 <div
                   class="grid-lines relative min-w-0 flex-1 border-l border-ink/10"
+                  role="group"
+                  [attr.aria-label]="'Citas de ' + column.dentist.name"
                   [style.--hour]="hourHeight() + 'px'"
                 >
                   @for (band of closedBands(); track band.top) {

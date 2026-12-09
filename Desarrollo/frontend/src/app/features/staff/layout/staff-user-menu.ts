@@ -45,6 +45,7 @@ const MENU_ITEM_DANGER = `${MENU_ITEM_BASE} text-destructive hover:bg-destructiv
     @if (session(); as user) {
       <button
         type="button"
+        ngPreserveWhitespaces
         aria-haspopup="menu"
         [attr.aria-expanded]="open()"
         [attr.aria-label]="triggerLabel()"
@@ -125,15 +126,16 @@ export class StaffUserMenu {
 
   protected readonly menuSections = computed(() => sectionsFor(this.session()?.permissions ?? [], 'menu'));
   /**
-   * The initials are painted inside the button, so WCAG 2.5.3 wants them inside its
-   * accessible name as well (`label-content-name-mismatch`); the role keeps the
-   * information the old static block carried.
+   * The initials, the name and the role are painted inside the button, so WCAG 2.5.3
+   * (`label-content-name-mismatch`) wants that visible text inside its accessible name
+   * as one uninterrupted run: the sentence that describes the action comes after it, so
+   * the label starts with exactly what the eye reads.
    */
   protected readonly triggerLabel = computed(() => {
     const session = this.session();
     if (!session) return 'Cuenta';
     const initials = this.initials();
-    return `${initials ? `${initials}, ` : ''}cuenta de ${session.name}, ${session.role}`;
+    return `${initials ? `${initials}, ` : ''}${session.name}, ${session.role}. Abrir menú de cuenta`;
   });
   /** Initials of the first two names, without the `Dr./Dra.` title, while no photo answers. */
   protected readonly initials = computed(() =>

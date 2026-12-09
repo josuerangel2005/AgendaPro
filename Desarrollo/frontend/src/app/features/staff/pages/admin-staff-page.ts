@@ -172,7 +172,7 @@ const PERMISSION_MATRIX: readonly PermissionRow[] = [
                     [class]="
                       roleFilter() === segment.value
                         ? 'bg-white font-medium elev'
-                        : 'text-ink/60 hover:text-ink'
+                        : 'text-ink/70 hover:text-ink'
                     "
                     [attr.aria-pressed]="roleFilter() === segment.value"
                     (click)="selectRole(segment.value)"
@@ -242,7 +242,7 @@ const PERMISSION_MATRIX: readonly PermissionRow[] = [
                           </span>
                         }
                       </p>
-                      <p class="truncate text-sm text-ink/60" [title]="member.email">{{ member.email }}</p>
+                      <p class="truncate text-sm text-ink/70" [title]="member.email">{{ member.email }}</p>
                       @if (!member.emailVerified) {
                         <div class="mt-1 flex flex-wrap items-center gap-2">
                           <span class="inline-flex whitespace-nowrap rounded-full bg-warning/15 px-2.5 py-1 text-xs font-semibold text-warning">

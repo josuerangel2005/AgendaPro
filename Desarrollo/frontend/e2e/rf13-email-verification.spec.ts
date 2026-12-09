@@ -54,9 +54,9 @@ test('CP-RF13-09/10: staff confirm their email from the link delivered by mail',
   const resend = page.getByRole('button', { name: 'Reenviar verificación a Auxiliar Verificación' });
   await expect(resend).toBeVisible();
   await resend.click();
-  await expect(page.getByRole('status')).toContainText(
-    `Reenviamos la verificación a ${email}.`,
-  );
+  await expect(
+    page.getByRole('status').filter({ hasText: `Reenviamos la verificación a ${email}.` }),
+  ).toBeVisible();
 
   const link = await linkFromMailbox(request, email, 'Verifica tu correo', '/verificar-correo');
   await page.goto(link.href);

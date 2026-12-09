@@ -39,7 +39,7 @@ test('CP-RF07-01: books a public appointment in at most three steps and shows it
 
   await loginAsAuxiliar(page);
   await openAgendaAtDate(page, target.date);
-  await selectDentistFilter(page, target.dentist.id);
+  await selectDentistFilter(page, target.dentist.name);
   await expect(agendaAppointment(page, target.dentist.name, patient.name)).toBeVisible();
 });
 
