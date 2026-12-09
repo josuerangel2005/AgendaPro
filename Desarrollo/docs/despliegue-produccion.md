@@ -128,16 +128,22 @@ Comprueba el consumo con `docker stats` antes de transferir tráfico.
 
 ### 9. Respaldos y restauración
 
-El timer de `bootstrap-vm.sh` ejecuta `backup-db.sh` a diario. Descarga los
-respaldos fuera de la instancia y prueba la restauración en una base
-aislada. Consulta los [comandos de restauración](pipeline-ci-cd.md#backups-y-restauración).
+El timer de `bootstrap-vm.sh` ejecuta `backup-db.sh` a diario. Con
+`BACKUP_S3_BUCKET` configurado, cada respaldo local se cifra con la clave
+pública GPG y se sube al bucket privado del stack: la copia sale de la VM de
+forma automática, sin claves de acceso en archivos y sin KMS (SSE-S3). La clave
+privada se guarda fuera del servidor. La restauración se hace con
+`restore-db.sh`, que descarga la copia, la descifra y la aplica a una base
+desechable; restaurar sobre producción exige `--target production --yes`.
+Consulta los [comandos de restauración](pipeline-ci-cd.md#backups-y-restauración).
 
-`backup-db.sh` conserva los respaldos `KEEP_DAYS` días (7 por defecto). Cuando la
-plataforma elimina una clínica (RF16), la purga de sus datos es inmediata y solo
-queda una fila «lápida» con el slug reservado; los respaldos diarios anteriores a
-la baja conservan esos datos hasta que la rotación los borra, como máximo
-**7 días**. Ese plazo es el que debe reflejarse en la política de privacidad y en
-las respuestas a solicitudes de supresión.
+`backup-db.sh` conserva los respaldos locales `KEEP_DAYS` días (7 por defecto) y
+el bucket expira las copias cifradas a los 30 días. Cuando la plataforma elimina
+una clínica (RF16), la purga de sus datos es inmediata y solo queda una fila
+«lápida» con el slug reservado; los respaldos diarios anteriores a la baja
+conservan esos datos hasta que la rotación los borra, como máximo **30 días**
+(7 en la VM y 30 en S3). Ese plazo es el que debe reflejarse en la política de
+privacidad y en las respuestas a solicitudes de supresión.
 
 ### 10. Cortar Vercel y Meta hacia el nuevo backend
 
