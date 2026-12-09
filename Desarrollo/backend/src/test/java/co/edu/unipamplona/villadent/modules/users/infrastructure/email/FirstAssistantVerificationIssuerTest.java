@@ -197,6 +197,10 @@ class FirstAssistantVerificationIssuerTest {
             public User save(User user) {
                 return user;
             }
+
+            @Override
+            public void recordSuccessfulLogin(Long clinicId, Long userId, java.time.Instant at) {
+            }
         };
     }
 }

@@ -35,4 +35,8 @@ public interface UserJpaRepository extends JpaRepository<UserJpaEntity, Long> {
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("update UserJpaEntity u set u.sessionVersion = u.sessionVersion + 1 where u.id = :id")
     int bumpSessionVersion(@Param("id") Long id);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update UserJpaEntity u set u.lastLoginAt = :at where u.id = :id")
+    int recordLastLogin(@Param("id") Long id, @Param("at") java.time.Instant at);
 }

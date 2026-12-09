@@ -124,6 +124,12 @@ public class PlatformUserJdbcAdapter {
         }
     }
 
+    public void recordSuccessfulLogin(Long userId, java.time.Instant at) {
+        platformJdbc.update(
+                "update usuarios set ultimo_acceso_en = ? where id_usuario = ? and id_clinica is null",
+                timestamp(at), userId);
+    }
+
     private static java.sql.Timestamp timestamp(java.time.Instant instant) {
         return instant == null ? null : java.sql.Timestamp.from(instant);
     }
