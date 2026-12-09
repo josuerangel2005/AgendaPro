@@ -15,7 +15,7 @@ import {
 } from '../api/adapters';
 import { ApiError } from '../api/api-error';
 import { ClinicApi, SessionRejection } from '../api/clinic-api';
-import { ApiRole, AssistantProfilePayload, DentistProfilePayload } from '../api/api.types';
+import { ApiRole, AssistantProfilePayload, AuditQuery, DentistProfilePayload } from '../api/api.types';
 import { ClinicConfigService } from '../clinic/clinic-config.service';
 import {
   Appointment,
@@ -493,6 +493,22 @@ export class AppStore {
 
   async exportPatient(id: number) {
     return this.api.exportPatient(id);
+  }
+
+  async audit(query: AuditQuery) {
+    return this.api.audit(query);
+  }
+
+  async auditActions() {
+    return this.api.auditActions();
+  }
+
+  async auditUsers() {
+    return this.api.auditUsers();
+  }
+
+  async exportAuditCsv(query: AuditQuery) {
+    return this.api.exportAuditCsv(query);
   }
 
   private upsert(appointment: Appointment): void {

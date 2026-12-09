@@ -17,7 +17,8 @@ export type Permission =
   | 'personal:crear'
   | 'personal:desactivar'
   | 'perfil:editar'
-  | 'reportes:ver';
+  | 'reportes:ver'
+  | 'auditoria:ver';
 
 export interface User {
   email: string;

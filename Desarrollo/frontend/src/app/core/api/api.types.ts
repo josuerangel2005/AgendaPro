@@ -237,6 +237,51 @@ export interface ReportHistoryDto {
   generatedBy: string;
 }
 
+export type AuditActorType = 'STAFF' | 'PACIENTE' | 'SISTEMA';
+
+/** One append-only audit entry (RF17). `userName` is staff-only, never a patient name. */
+export interface AuditEntryDto {
+  id: number;
+  occurredAt: string;
+  actorType: AuditActorType;
+  userId: number | null;
+  userName: string | null;
+  roles: string[];
+  action: string;
+  targetType: string;
+  targetId: string | null;
+  ip: string | null;
+}
+
+export interface AuditPageDto {
+  items: AuditEntryDto[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+/** Action code and its Spanish label for the filter. */
+export interface AuditActionDto {
+  code: string;
+  label: string;
+}
+
+/** Staff member that can be filtered by userId. */
+export interface AuditUserDto {
+  id: number;
+  name: string;
+}
+
+export interface AuditQuery {
+  from: string;
+  to: string;
+  userId?: string;
+  action?: string;
+  page?: number;
+  size?: number;
+}
+
 /** One opening window of the clinic settings; `start`/`end` are `HH:mm` text, `end` exclusive. */
 export interface ClinicShiftDto {
   name: string;

@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { LucideChartColumn, LucideCalendarDays, LucideClipboardList, LucideStethoscope, LucideUsers } from '@lucide/angular';
+import { LucideChartColumn, LucideCalendarDays, LucideClipboardList, LucideHistory, LucideStethoscope, LucideUsers } from '@lucide/angular';
 import { ClinicConfigService } from '../../../core/clinic/clinic-config.service';
 import { shiftsForDate } from '../../../core/config/clinic';
 import { formatTimeFromMinutes, toDateKey } from '../../../core/domain';
@@ -60,6 +60,7 @@ const TOP_OFFSET = 16;
     LucideCalendarDays,
     LucideClipboardList,
     LucideChartColumn,
+    LucideHistory,
     LucideStethoscope,
     LucideUsers,
   ],
@@ -98,6 +99,9 @@ const TOP_OFFSET = 16;
                   }
                   @case ('reportes') {
                     <svg lucideChartColumn class="size-5" aria-hidden="true"></svg>
+                  }
+                  @case ('auditoria') {
+                    <svg lucideHistory class="size-5" aria-hidden="true"></svg>
                   }
                   @case ('procedimientos') {
                     <svg lucideStethoscope class="size-5" aria-hidden="true"></svg>
@@ -170,6 +174,9 @@ const TOP_OFFSET = 16;
                 }
                 @case ('reportes') {
                   <svg lucideChartColumn class="size-6" aria-hidden="true"></svg>
+                }
+                @case ('auditoria') {
+                  <svg lucideHistory class="size-6" aria-hidden="true"></svg>
                 }
                 @case ('procedimientos') {
                   <svg lucideStethoscope class="size-6" aria-hidden="true"></svg>

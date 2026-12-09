@@ -59,6 +59,13 @@ export const STAFF_ROUTES: Routes = [
         loadComponent: () => import('./pages/reports-page').then((m) => m.ReportsPage),
       },
       {
+        path: 'auditoria',
+        title: 'Auditoría · AgendaPro',
+        canActivate: [permissionGuard],
+        data: { [ROUTE_PERMISSIONS_KEY]: sectionPermissions('auditoria') },
+        loadComponent: () => import('./pages/audit-log-page').then((m) => m.AuditLogPage),
+      },
+      {
         path: 'procedimientos',
         canActivate: [permissionGuard],
         data: { [ROUTE_PERMISSIONS_KEY]: sectionPermissions('procedimientos') },

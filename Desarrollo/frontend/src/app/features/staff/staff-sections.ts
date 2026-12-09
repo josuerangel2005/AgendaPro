@@ -4,6 +4,7 @@ export type StaffSectionId =
   | 'agenda'
   | 'mi-agenda'
   | 'reportes'
+  | 'auditoria'
   | 'procedimientos'
   | 'personal'
   | 'configuracion'
@@ -29,6 +30,7 @@ export const STAFF_SECTIONS: readonly StaffSection[] = [
   { id: 'agenda', href: '/panel/agenda', label: 'Agenda', area: 'nav', permissions: ['agenda:ver_todas'] },
   { id: 'mi-agenda', href: '/panel/mi-agenda', label: 'Mi agenda', area: 'nav', permissions: ['agenda:ver_propia'] },
   { id: 'reportes', href: '/panel/reportes', label: 'Reportes', area: 'nav', permissions: ['reportes:ver'] },
+  { id: 'auditoria', href: '/panel/auditoria', label: 'Auditoría', area: 'nav', permissions: ['auditoria:ver'] },
   {
     id: 'procedimientos',
     href: '/panel/procedimientos',

@@ -8,12 +8,20 @@ import { Session } from '../../../core/models';
 import { AppStore } from '../../../core/services/app-store.service';
 import { CLOCK, SESSION_STORAGE } from '../../../core/services/tokens';
 import { clickButton, text } from '../../../shared/testing/dom';
-import { ASSISTANT_SESSION, BOTH_SESSION, DENTIST_SESSION, memoryStorage, SESSION_KEY } from '../../../shared/testing/session';
+import {
+  ASSISTANT_SESSION,
+  AUDIT_ADMIN_SESSION,
+  BOTH_SESSION,
+  DENTIST_SESSION,
+  memoryStorage,
+  SESSION_KEY,
+} from '../../../shared/testing/session';
 
 import './staff-shell';
 import '../pages/agenda-page';
 import '../pages/my-agenda-page';
 import '../pages/reports-page';
+import '../pages/audit-log-page';
 import '../pages/login-page';
 import '../pages/clinic-settings-page';
 
@@ -199,6 +207,33 @@ describe('StaffShell', () => {
     await open(DENTIST_SESSION, '/panel/personal');
     const router = TestBed.inject(Router);
     expect(router.url).toBe('/acceso-denegado?ruta=%2Fpanel%2Fpersonal');
+  });
+
+  // CP-RF17-04: the audit trail is an administrator tool; the section joins the
+  // navigation only for a session that carries the new permission.
+  it('CP-RF17-04: shows «Auditoría» and its own icon to an administrator', async () => {
+    const el = await open(AUDIT_ADMIN_SESSION, '/panel/auditoria');
+    expect(navLabels(el)).toEqual([
+      'Agenda',
+      'Reportes',
+      'Auditoría',
+      'Procedimientos',
+      'Personal',
+    ]);
+    expect(el.querySelector('app-audit-log-page')).not.toBeNull();
+    const icons = sectionIcons(el, 'Secciones del panel');
+    expect(new Set(icons.values()).size).toBe(icons.size);
+  });
+
+  it('CP-RF17-04: hides «Auditoría» from a session without the permission', async () => {
+    const el = await open(ASSISTANT_SESSION, '/panel/agenda');
+    expect(navLabels(el)).not.toContain('Auditoría');
+  });
+
+  it('CP-RF17-04: sends a non-administrator away from the audit route', async () => {
+    await open(ASSISTANT_SESSION, '/panel/auditoria');
+    const router = TestBed.inject(Router);
+    expect(router.url).toBe('/acceso-denegado?ruta=%2Fpanel%2Fauditoria');
   });
 
   // E5/#10: the two administrative sections were the only ones without a mark, so the
