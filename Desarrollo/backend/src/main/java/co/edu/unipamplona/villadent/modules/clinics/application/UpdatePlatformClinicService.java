@@ -1,12 +1,12 @@
 package co.edu.unipamplona.villadent.modules.clinics.application;
 
+import co.edu.unipamplona.villadent.modules.clinics.domain.error.ClinicNotFoundException;
 import co.edu.unipamplona.villadent.modules.clinics.domain.error.InvalidClinicSettingsException;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.Clinic;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.PlatformClinicSummary;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.UpdatePlatformClinicUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.PlatformClinicRepository;
 import co.edu.unipamplona.villadent.shared.error.ConflictException;
-import co.edu.unipamplona.villadent.shared.error.NotFoundException;
 import java.util.List;
 import java.util.Locale;
 
@@ -42,7 +42,7 @@ public class UpdatePlatformClinicService implements UpdatePlatformClinicUseCase 
                     "Envía solo el estado activo o el dominio personalizado.");
         }
         clinics.findById(clinicId)
-                .orElseThrow(() -> new NotFoundException("No se encontró la clínica."));
+                .orElseThrow(ClinicNotFoundException::new);
         String domain;
         if (hasActive) {
             clinics.setActive(clinicId, command.active());
@@ -57,7 +57,7 @@ public class UpdatePlatformClinicService implements UpdatePlatformClinicUseCase 
             clinics.setCustomDomain(clinicId, domain);
         }
         Clinic updated = clinics.findById(clinicId)
-                .orElseThrow(() -> new NotFoundException("No se encontró la clínica."));
+                .orElseThrow(ClinicNotFoundException::new);
         return PlatformClinicSummaries.of(updated, domain);
     }
 

@@ -62,13 +62,21 @@ class AssistantProfileIntegrationTest {
         @Bean
         @Primary
         AssistantPhotoStorage fakeAssistantPhotoStorage() {
-            return (bytes, contentType) -> {
-                if (bytes.length == 4 && bytes[3] == 42) {
-                    throw new IllegalStateException("Simulated upload failure");
+            return new AssistantPhotoStorage() {
+                @Override
+                public StoredImage upload(byte[] bytes, String contentType) {
+                    if (bytes.length == 4 && bytes[3] == 42) {
+                        throw new IllegalStateException("Simulated upload failure");
+                    }
+                    assertThat(contentType).startsWith("image/");
+                    return new AssistantPhotoStorage.StoredImage(
+                            "https://example.test/assistant-photo", "assistant-profile-photo");
                 }
-                assertThat(contentType).startsWith("image/");
-                return new AssistantPhotoStorage.StoredImage(
-                        "https://example.test/assistant-photo", "assistant-profile-photo");
+
+                @Override
+                public void purge(String publicId) {
+                    // The fake keeps no remote asset to remove.
+                }
             };
         }
     }

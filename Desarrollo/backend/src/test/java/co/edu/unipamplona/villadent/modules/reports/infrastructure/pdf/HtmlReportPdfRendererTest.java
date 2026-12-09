@@ -190,7 +190,7 @@ class HtmlReportPdfRendererTest {
             long id, String slug, String name, String logoUrl) {
         return new GetPublicClinicProfileUseCase.PublicClinicProfile(
                 new Clinic(id, new ClinicSlug(slug), name, name, null, null, null,
-                        "America/Bogota", "57", true),
+                        "America/Bogota", "57", true, null),
                 ClinicSchedule.platformDefault(),
                 new ClinicBranding(logoUrl, null, null, null, null),
                 List.of(),

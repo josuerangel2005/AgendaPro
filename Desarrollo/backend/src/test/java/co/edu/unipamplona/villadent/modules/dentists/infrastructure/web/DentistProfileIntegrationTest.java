@@ -60,12 +60,20 @@ class DentistProfileIntegrationTest {
         @Bean
         @Primary
         ImageStorage fakeImageStorage() {
-            return (bytes, contentType) -> {
-                if (bytes.length == 4 && bytes[3] == 42) {
-                    throw new IllegalStateException("Simulated upload failure");
+            return new ImageStorage() {
+                @Override
+                public StoredImage upload(byte[] bytes, String contentType) {
+                    if (bytes.length == 4 && bytes[3] == 42) {
+                        throw new IllegalStateException("Simulated upload failure");
+                    }
+                    assertThat(contentType).isEqualTo("image/jpeg");
+                    return new ImageStorage.StoredImage("https://example.test/photo", "profile-photo");
                 }
-                assertThat(contentType).isEqualTo("image/jpeg");
-                return new ImageStorage.StoredImage("https://example.test/photo", "profile-photo");
+
+                @Override
+                public void purge(String publicId) {
+                    // The fake keeps no remote asset to remove.
+                }
             };
         }
     }

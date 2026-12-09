@@ -159,7 +159,7 @@ public interface ClinicWebMapper {
         return new PlatformClinicResponse(
                 summary.id(), summary.slug(), summary.name(), summary.shortName(),
                 summary.timeZone(), summary.countryCode(), summary.active(), summary.customDomain(),
-                true);
+                true, summary.deletedAt());
     }
 
     /**
@@ -172,7 +172,7 @@ public interface ClinicWebMapper {
         return new PlatformClinicResponse(
                 created.id(), created.slug(), created.name(), created.shortName(),
                 created.timeZone(), created.countryCode(), created.active(), created.customDomain(),
-                result.invitationDelivered());
+                result.invitationDelivered(), created.deletedAt());
     }
 
     default ClinicWhatsAppResponse toWhatsAppResponse(

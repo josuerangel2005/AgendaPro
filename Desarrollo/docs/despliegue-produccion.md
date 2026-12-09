@@ -132,6 +132,13 @@ El timer de `bootstrap-vm.sh` ejecuta `backup-db.sh` a diario. Descarga los
 respaldos fuera de la instancia y prueba la restauración en una base
 aislada. Consulta los [comandos de restauración](pipeline-ci-cd.md#backups-y-restauración).
 
+`backup-db.sh` conserva los respaldos `KEEP_DAYS` días (7 por defecto). Cuando la
+plataforma elimina una clínica (RF16), la purga de sus datos es inmediata y solo
+queda una fila «lápida» con el slug reservado; los respaldos diarios anteriores a
+la baja conservan esos datos hasta que la rotación los borra, como máximo
+**7 días**. Ese plazo es el que debe reflejarse en la política de privacidad y en
+las respuestas a solicitudes de supresión.
+
 ### 10. Cortar Vercel y Meta hacia el nuevo backend
 
 1. Dominio: `agendapro-app.me` (gratis un año con el GitHub Student Pack, en

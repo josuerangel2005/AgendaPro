@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Instant;
 
 @Entity
 @Table(name = "clinicas")
@@ -42,6 +43,9 @@ public class ClinicaJpaEntity {
 
     @Column(name = "activa", nullable = false)
     private boolean active;
+
+    @Column(name = "eliminada_en")
+    private Instant deletedAt;
 
     public Long getId() {
         return id;
@@ -121,5 +125,13 @@ public class ClinicaJpaEntity {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public Instant getDeletedAt() {
+        return deletedAt;
+    }
+
+    public void setDeletedAt(Instant deletedAt) {
+        this.deletedAt = deletedAt;
     }
 }

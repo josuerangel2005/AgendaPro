@@ -1,7 +1,10 @@
 package co.edu.unipamplona.villadent.modules.clinics.infrastructure.web;
 
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ClinicDataExport;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ExportClinicDataUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ListPlatformClinicsUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ProvisionClinicUseCase;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.PurgeClinicUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ReleaseClinicDomainUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.SaveClinicEmailCredentialsUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.SaveClinicWhatsAppCredentialsUseCase;
@@ -9,7 +12,12 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.UpdateP
 import co.edu.unipamplona.villadent.shared.security.CurrentUser;
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -35,6 +43,8 @@ public class PlatformClinicController {
     private final ClinicWebMapper mapper;
     private final CurrentUser currentUser;
     private final SendFirstAssistantVerificationUseCase assistantVerification;
+    private final ExportClinicDataUseCase exportClinicData;
+    private final PurgeClinicUseCase purgeClinic;
 
     public PlatformClinicController(
             ListPlatformClinicsUseCase listClinics,
@@ -45,7 +55,9 @@ public class PlatformClinicController {
             SaveClinicEmailCredentialsUseCase saveEmailCredentials,
             ClinicWebMapper mapper,
             CurrentUser currentUser,
-            SendFirstAssistantVerificationUseCase assistantVerification) {
+            SendFirstAssistantVerificationUseCase assistantVerification,
+            ExportClinicDataUseCase exportClinicData,
+            PurgeClinicUseCase purgeClinic) {
         this.listClinics = listClinics;
         this.provisionClinic = provisionClinic;
         this.updateClinic = updateClinic;
@@ -55,6 +67,8 @@ public class PlatformClinicController {
         this.mapper = mapper;
         this.currentUser = currentUser;
         this.assistantVerification = assistantVerification;
+        this.exportClinicData = exportClinicData;
+        this.purgeClinic = purgeClinic;
     }
 
     @GetMapping
@@ -119,5 +133,30 @@ public class PlatformClinicController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void resendAssistantVerification(@PathVariable long id) {
         assistantVerification.resendToPendingAssistant(id);
+    }
+
+    /**
+     * CP-RF16-07: a complete JSON export of the clinic before it is deleted, delivered as a
+     * downloadable file so the platform keeps the health data of a clinic that leaves.
+     */
+    @GetMapping("/{id}/export")
+    public ResponseEntity<ClinicDataExport> export(@PathVariable long id) {
+        ClinicDataExport data = exportClinicData.export(id);
+        String filename = "clinica-" + data.slug() + ".json";
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(filename).build().toString())
+                .body(data);
+    }
+
+    /**
+     * CP-RF16-08: purges every row of a suspended clinic after the operator types its slug,
+     * leaving only a tombstone. Rejected while the clinic is active and when the slug differs.
+     */
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable long id, @Valid @RequestBody DeleteClinicRequest request) {
+        purgeClinic.purge(id, request.confirmSlug());
     }
 }

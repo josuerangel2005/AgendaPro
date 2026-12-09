@@ -1,11 +1,11 @@
 package co.edu.unipamplona.villadent.modules.clinics.application;
 
+import co.edu.unipamplona.villadent.modules.clinics.domain.error.ClinicNotFoundException;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.Clinic;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.PlatformClinicSummary;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ReleaseClinicDomainUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.PlatformClinicRepository;
 import co.edu.unipamplona.villadent.shared.error.ConflictException;
-import co.edu.unipamplona.villadent.shared.error.NotFoundException;
 import java.util.Locale;
 
 /**
@@ -24,13 +24,13 @@ public class ReleaseClinicDomainService implements ReleaseClinicDomainUseCase {
     @Override
     public PlatformClinicSummary release(long clinicId, String domain, long releasedBy) {
         clinics.findById(clinicId)
-                .orElseThrow(() -> new NotFoundException("No se encontró la clínica."));
+                .orElseThrow(ClinicNotFoundException::new);
         if (!clinics.releaseDomain(clinicId, normalizeDomain(domain), releasedBy)) {
             throw new ConflictException(
                     "CLINIC_DOMAIN_NOT_HELD", "Ese dominio no está asignado a la clínica.");
         }
         Clinic updated = clinics.findById(clinicId)
-                .orElseThrow(() -> new NotFoundException("No se encontró la clínica."));
+                .orElseThrow(ClinicNotFoundException::new);
         return PlatformClinicSummaries.of(
                 updated, clinics.findVerifiedDomain(clinicId).orElse(null));
     }

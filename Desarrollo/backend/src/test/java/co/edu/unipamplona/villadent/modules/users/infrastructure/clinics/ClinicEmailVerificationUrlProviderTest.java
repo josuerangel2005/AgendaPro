@@ -94,6 +94,6 @@ class ClinicEmailVerificationUrlProviderTest {
     private static Clinic clinic(String slug) {
         return new Clinic(
                 1L, new ClinicSlug(slug), "Clínica " + slug, "Clínica", null, null, null,
-                "America/Bogota", "57", true);
+                "America/Bogota", "57", true, null);
     }
 }

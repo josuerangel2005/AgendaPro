@@ -5,9 +5,16 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicDaySchedu
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicShift;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.EmailCredentials;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.WhatsAppCredentials;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ClinicDataExport;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.PlatformClinicRepository;
+import co.edu.unipamplona.villadent.modules.clinics.domain.error.ClinicNotFoundException;
 import co.edu.unipamplona.villadent.shared.error.ConflictException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -38,7 +45,7 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
 
     private static final String SELECT_CLINIC = """
             select id_clinica, slug, nombre, nombre_corto, direccion, telefono,
-                   whatsapp, zona_horaria, codigo_pais, activa
+                   whatsapp, zona_horaria, codigo_pais, activa, eliminada_en
               from clinicas
             """;
 
@@ -52,7 +59,8 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
             row.getString(7),
             row.getString(8),
             row.getString(9),
-            row.getBoolean(10));
+            row.getBoolean(10),
+            row.getTimestamp(11) == null ? null : row.getTimestamp(11).toInstant());
 
     /**
      * One transaction-scoped platform lock per normalized domain. Both paths that read
@@ -94,7 +102,8 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
 
     @Override
     public Optional<Clinic> findById(long clinicId) {
-        return jdbc.query(SELECT_CLINIC + " where id_clinica = ?", CLINIC_ROW, clinicId)
+        return jdbc.query(SELECT_CLINIC + " where id_clinica = ? and eliminada_en is null",
+                        CLINIC_ROW, clinicId)
                 .stream()
                 .findFirst();
     }
@@ -195,12 +204,13 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
         return new Clinic(clinicId,
                 new co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicSlug(clinic.slug()),
                 clinic.name(), clinic.shortName(), null, null, null,
-                clinic.timeZone(), clinic.countryCode(), true);
+                clinic.timeZone(), clinic.countryCode(), true, null);
     }
 
     @Override
     public void setActive(long clinicId, boolean active) {
-        jdbc.update("update clinicas set activa = ? where id_clinica = ?", active, clinicId);
+        jdbc.update("update clinicas set activa = ? where id_clinica = ? and eliminada_en is null",
+                active, clinicId);
     }
 
     @Override
@@ -356,5 +366,343 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
                 """, clinicId, credentials.host(), credentials.port(), credentials.user(),
                 credentials.encryptedSecret(), credentials.sender(), credentials.senderName(),
                 createdBy));
+    }
+
+    @Override
+    public ClinicDataExport exportClinicData(long clinicId) {
+        return jdbc.query("""
+                select id_clinica, slug, nombre, nombre_corto, direccion, telefono, whatsapp,
+                       zona_horaria, codigo_pais, activa, creado_en, eliminada_en
+                  from clinicas
+                 where id_clinica = ?
+                   and eliminada_en is null
+                """, (rs, rowNumber) -> new ClinicDataExport(
+                        rs.getLong("id_clinica"),
+                        rs.getString("slug"),
+                        rs.getString("nombre"),
+                        rs.getString("nombre_corto"),
+                        rs.getString("direccion"),
+                        rs.getString("telefono"),
+                        rs.getString("whatsapp"),
+                        rs.getString("zona_horaria"),
+                        rs.getString("codigo_pais"),
+                        rs.getBoolean("activa"),
+                        instant(rs.getTimestamp("creado_en")),
+                        instant(rs.getTimestamp("eliminada_en")),
+                        settingsOf(clinicId),
+                        scheduleOf(clinicId),
+                        proceduresOf(clinicId),
+                        domainsOf(clinicId),
+                        whatsAppOf(clinicId),
+                        emailOf(clinicId),
+                        staffOf(clinicId),
+                        dentistsOf(clinicId),
+                        assistantsOf(clinicId),
+                        patientsOf(clinicId),
+                        appointmentsOf(clinicId),
+                        authorizationsOf(clinicId)), clinicId)
+                .stream()
+                .findFirst()
+                .orElseThrow(() -> new co.edu.unipamplona.villadent.shared.error.NotFoundException(
+                        "No se encontró la clínica."));
+    }
+
+    @Override
+    public ClinicImageAssets findImageAssets(long clinicId) {
+        List<String> gallery = jdbc.queryForList("""
+                select public_id from imagenes_clinica
+                 where id_clinica = ? and public_id is not null
+                """, String.class, clinicId);
+        List<String> assistants = jdbc.queryForList("""
+                select foto_public_id from auxiliares
+                 where id_clinica = ? and foto_public_id is not null
+                """, String.class, clinicId);
+        List<String> dentists = jdbc.queryForList("""
+                select foto_public_id from odontologos
+                 where id_clinica = ? and foto_public_id is not null
+                """, String.class, clinicId);
+        return new ClinicImageAssets(gallery, assistants, dentists);
+    }
+
+    @Override
+    public void purgeClinic(long clinicId, Instant deletedAt) {
+        Timestamp timestamp = Timestamp.from(deletedAt);
+        transactions.executeWithoutResult(status -> {
+            // Lock the clinic row first so a concurrent purge of the same clinic queues
+            // behind this transaction and then observes the tombstone instead of deleting
+            // the (already gone) rows a second time.
+            List<Map<String, Object>> locked = jdbc.queryForList(
+                    "select activa, eliminada_en from clinicas where id_clinica = ? for update",
+                    clinicId);
+            if (locked.isEmpty() || locked.get(0).get("eliminada_en") != null) {
+                throw new ClinicNotFoundException();
+            }
+            if (Boolean.TRUE.equals(locked.get(0).get("activa"))) {
+                throw new ConflictException(
+                        "CLINIC_ACTIVE", "Suspende la clínica antes de eliminarla.");
+            }
+            jdbc.update("delete from recordatorios where id_clinica = ?", clinicId);
+            jdbc.update("delete from autorizaciones_datos_personales where id_clinica = ?", clinicId);
+            jdbc.update("delete from citas where id_clinica = ?", clinicId);
+            jdbc.update("delete from reportes_generados where id_clinica = ?", clinicId);
+            jdbc.update("delete from procedimiento_odontologos where id_clinica = ?", clinicId);
+            jdbc.update("delete from horarios_odontologo where id_clinica = ?", clinicId);
+            jdbc.update("delete from odontologos where id_clinica = ?", clinicId);
+            jdbc.update("delete from codigos_recuperacion_mfa where id_clinica = ?", clinicId);
+            jdbc.update("delete from tokens_restablecimiento_password where id_clinica = ?", clinicId);
+            jdbc.update("delete from codigos_cambio_password where id_clinica = ?", clinicId);
+            jdbc.update("delete from tokens_verificacion_correo where id_clinica = ?", clinicId);
+            jdbc.update("delete from auxiliares where id_clinica = ?", clinicId);
+            jdbc.update("delete from intenciones_embedded_signup where id_clinica = ?", clinicId);
+            jdbc.update("delete from credenciales_whatsapp where id_clinica = ?", clinicId);
+            jdbc.update("delete from credenciales_correo where id_clinica = ?", clinicId);
+            jdbc.update("delete from dominios_clinica where id_clinica = ?", clinicId);
+            jdbc.update("""
+                    delete from usuario_roles
+                     where id_usuario in (select id_usuario from usuarios where id_clinica = ?)
+                    """, clinicId);
+            jdbc.update("delete from usuarios where id_clinica = ?", clinicId);
+            jdbc.update("delete from pacientes where id_clinica = ?", clinicId);
+            jdbc.update("delete from procedimientos where id_clinica = ?", clinicId);
+            jdbc.update("delete from codigos_verificacion where id_clinica = ?", clinicId);
+            jdbc.update("delete from tokens_verificacion where id_clinica = ?", clinicId);
+            jdbc.update("delete from imagenes_clinica where id_clinica = ?", clinicId);
+            jdbc.update("delete from horarios_clinica where id_clinica = ?", clinicId);
+            jdbc.update("delete from configuracion_clinica where id_clinica = ?", clinicId);
+            jdbc.update("""
+                    update clinicas
+                       set activa = false,
+                           eliminada_en = ?,
+                           nombre = 'Clínica eliminada',
+                           nombre_corto = 'Eliminada',
+                           direccion = null,
+                           telefono = null,
+                           whatsapp = null
+                     where id_clinica = ?
+                    """, timestamp, clinicId);
+        });
+    }
+
+    private ClinicDataExport.ClinicSettingsExport settingsOf(long clinicId) {
+        return jdbc.query("""
+                select logo_url, color_primario, color_acento, descripcion_sitio, politica_privacidad,
+                       recordatorio_dia_antes, recordatorio_mismo_dia, favicon_url
+                  from configuracion_clinica
+                 where id_clinica = ?
+                """, (rs, rowNumber) -> new ClinicDataExport.ClinicSettingsExport(
+                        rs.getString("logo_url"),
+                        rs.getString("color_primario"),
+                        rs.getString("color_acento"),
+                        rs.getString("descripcion_sitio"),
+                        rs.getString("politica_privacidad"),
+                        rs.getObject("recordatorio_dia_antes", LocalTime.class),
+                        rs.getObject("recordatorio_mismo_dia", LocalTime.class),
+                        rs.getString("favicon_url")), clinicId)
+                .stream()
+                .findFirst()
+                .orElse(null);
+    }
+
+    private List<ClinicDataExport.ClinicScheduleExport> scheduleOf(long clinicId) {
+        return jdbc.query("""
+                select dia_semana, nombre_turno, hora_inicio, hora_fin, activo
+                  from horarios_clinica
+                 where id_clinica = ?
+                 order by dia_semana, hora_inicio
+                """, (rs, rowNumber) -> new ClinicDataExport.ClinicScheduleExport(
+                        rs.getInt("dia_semana"),
+                        rs.getString("nombre_turno"),
+                        rs.getObject("hora_inicio", LocalTime.class),
+                        rs.getObject("hora_fin", LocalTime.class),
+                        rs.getBoolean("activo")), clinicId);
+    }
+
+    private List<ClinicDataExport.ClinicProcedureExport> proceduresOf(long clinicId) {
+        return jdbc.query("""
+                select id_procedimiento, nombre, duracion_min, activo
+                  from procedimientos
+                 where id_clinica = ?
+                 order by id_procedimiento
+                """, (rs, rowNumber) -> new ClinicDataExport.ClinicProcedureExport(
+                        rs.getLong("id_procedimiento"),
+                        rs.getString("nombre"),
+                        rs.getInt("duracion_min"),
+                        rs.getBoolean("activo")), clinicId);
+    }
+
+    private List<ClinicDataExport.ClinicDomainExport> domainsOf(long clinicId) {
+        return jdbc.query("""
+                select dominio, verificado
+                  from dominios_clinica
+                 where id_clinica = ? and liberado_en is null
+                 order by dominio
+                """, (rs, rowNumber) -> new ClinicDataExport.ClinicDomainExport(
+                        rs.getString("dominio"),
+                        rs.getBoolean("verificado")), clinicId);
+    }
+
+    private ClinicDataExport.ClinicWhatsAppExport whatsAppOf(long clinicId) {
+        return jdbc.query("""
+                select phone_number_id, numero_negocio, idioma_plantilla, activo
+                  from credenciales_whatsapp
+                 where id_clinica = ?
+                """, (rs, rowNumber) -> new ClinicDataExport.ClinicWhatsAppExport(
+                        rs.getString("phone_number_id"),
+                        rs.getString("numero_negocio"),
+                        rs.getString("idioma_plantilla"),
+                        rs.getBoolean("activo")), clinicId)
+                .stream()
+                .findFirst()
+                .orElse(null);
+    }
+
+    private ClinicDataExport.ClinicEmailExport emailOf(long clinicId) {
+        return jdbc.query("""
+                select host, puerto, usuario, remitente, remitente_nombre, activo
+                  from credenciales_correo
+                 where id_clinica = ?
+                """, (rs, rowNumber) -> new ClinicDataExport.ClinicEmailExport(
+                        rs.getString("host"),
+                        rs.getInt("puerto"),
+                        rs.getString("usuario"),
+                        rs.getString("remitente"),
+                        rs.getString("remitente_nombre"),
+                        rs.getBoolean("activo")), clinicId)
+                .stream()
+                .findFirst()
+                .orElse(null);
+    }
+
+    private List<ClinicDataExport.ClinicStaffExport> staffOf(long clinicId) {
+        return jdbc.query("""
+                select id_usuario, nombre, correo, activo, correo_verificado_en,
+                       debe_cambiar_password, totp_activado_en
+                  from usuarios
+                 where id_clinica = ?
+                 order by id_usuario
+                """, (rs, rowNumber) -> new ClinicDataExport.ClinicStaffExport(
+                        rs.getLong("id_usuario"),
+                        rs.getString("nombre"),
+                        rs.getString("correo"),
+                        rs.getBoolean("activo"),
+                        instant(rs.getTimestamp("correo_verificado_en")),
+                        rs.getBoolean("debe_cambiar_password"),
+                        rs.getTimestamp("totp_activado_en") != null,
+                        rolesOf(rs.getLong("id_usuario"))), clinicId);
+    }
+
+    private List<ClinicDataExport.ClinicDentistExport> dentistsOf(long clinicId) {
+        return jdbc.query("""
+                select id_odontologo, nombre, especialidad, primer_nombre, segundo_nombre,
+                       primer_apellido, segundo_apellido, foto_url, titulos_academicos,
+                       descripcion, activo
+                  from odontologos
+                 where id_clinica = ?
+                 order by id_odontologo
+                """, (rs, rowNumber) -> new ClinicDataExport.ClinicDentistExport(
+                        rs.getLong("id_odontologo"),
+                        rs.getString("nombre"),
+                        rs.getString("especialidad"),
+                        rs.getString("primer_nombre"),
+                        rs.getString("segundo_nombre"),
+                        rs.getString("primer_apellido"),
+                        rs.getString("segundo_apellido"),
+                        rs.getString("foto_url"),
+                        strings(rs.getArray("titulos_academicos")),
+                        rs.getString("descripcion"),
+                        rs.getBoolean("activo")), clinicId);
+    }
+
+    private List<ClinicDataExport.ClinicAssistantExport> assistantsOf(long clinicId) {
+        return jdbc.query("""
+                select id_auxiliar, primer_nombre, segundo_nombre, primer_apellido, segundo_apellido,
+                       foto_url, descripcion, activo
+                  from auxiliares
+                 where id_clinica = ?
+                 order by id_auxiliar
+                """, (rs, rowNumber) -> new ClinicDataExport.ClinicAssistantExport(
+                        rs.getLong("id_auxiliar"),
+                        rs.getString("primer_nombre"),
+                        rs.getString("segundo_nombre"),
+                        rs.getString("primer_apellido"),
+                        rs.getString("segundo_apellido"),
+                        rs.getString("foto_url"),
+                        rs.getString("descripcion"),
+                        rs.getBoolean("activo")), clinicId);
+    }
+
+    private List<ClinicDataExport.ClinicPatientExport> patientsOf(long clinicId) {
+        return jdbc.query("""
+                select id_paciente, nombre_completo, telefono, activo, creado_en
+                  from pacientes
+                 where id_clinica = ?
+                 order by id_paciente
+                """, (rs, rowNumber) -> new ClinicDataExport.ClinicPatientExport(
+                        rs.getLong("id_paciente"),
+                        rs.getString("nombre_completo"),
+                        rs.getString("telefono"),
+                        rs.getBoolean("activo"),
+                        instant(rs.getTimestamp("creado_en"))), clinicId);
+    }
+
+    private List<ClinicDataExport.ClinicAppointmentExport> appointmentsOf(long clinicId) {
+        return jdbc.query("""
+                select id_cita, codigo, id_paciente, id_odontologo, id_procedimiento, fecha, hora,
+                       duracion_min, estado, origen, creado_en
+                  from citas
+                 where id_clinica = ?
+                 order by id_cita
+                """, (rs, rowNumber) -> new ClinicDataExport.ClinicAppointmentExport(
+                        rs.getLong("id_cita"),
+                        rs.getString("codigo"),
+                        rs.getLong("id_paciente"),
+                        rs.getLong("id_odontologo"),
+                        rs.getLong("id_procedimiento"),
+                        rs.getObject("fecha", LocalDate.class),
+                        rs.getObject("hora", LocalTime.class),
+                        rs.getInt("duracion_min"),
+                        rs.getString("estado"),
+                        rs.getString("origen"),
+                        instant(rs.getTimestamp("creado_en"))), clinicId);
+    }
+
+    private List<ClinicDataExport.ClinicAuthorizationExport> authorizationsOf(long clinicId) {
+        return jdbc.query("""
+                select id_paciente, id_cita, whatsapp, version_politica, otorgado_en
+                  from autorizaciones_datos_personales
+                 where id_clinica = ?
+                 order by otorgado_en
+                """, (rs, rowNumber) -> new ClinicDataExport.ClinicAuthorizationExport(
+                        rs.getLong("id_paciente"),
+                        rs.getLong("id_cita"),
+                        rs.getBoolean("whatsapp"),
+                        rs.getString("version_politica"),
+                        instant(rs.getTimestamp("otorgado_en"))), clinicId);
+    }
+
+    private List<String> rolesOf(long userId) {
+        return jdbc.queryForList("""
+                select r.nombre_rol
+                  from usuario_roles ur
+                  join roles r on r.id_rol = ur.id_rol
+                 where ur.id_usuario = ?
+                 order by r.nombre_rol
+                """, String.class, userId);
+    }
+
+    private static Instant instant(Timestamp value) {
+        return value == null ? null : value.toInstant();
+    }
+
+    private static List<String> strings(java.sql.Array array) {
+        if (array == null) {
+            return List.of();
+        }
+        try {
+            String[] values = (String[]) array.getArray();
+            return values == null ? List.of() : java.util.Arrays.asList(values);
+        } catch (java.sql.SQLException ex) {
+            throw new IllegalStateException("No se pudo leer un arreglo de texto.", ex);
+        }
     }
 }

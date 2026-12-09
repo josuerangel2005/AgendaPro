@@ -44,7 +44,7 @@ public class ClinicPersistenceAdapter implements ClinicRepository {
 
     @Override
     public Optional<Clinic> findBySlug(String slug) {
-        return clinics.findBySlug(slug).map(mapper::toDomain);
+        return clinics.findBySlugAndDeletedAtIsNull(slug).map(mapper::toDomain);
     }
 
     @Override
@@ -64,7 +64,7 @@ public class ClinicPersistenceAdapter implements ClinicRepository {
 
     @Override
     public Optional<Clinic> findById(Long id) {
-        return clinics.findById(id).map(mapper::toDomain);
+        return clinics.findByIdAndDeletedAtIsNull(id).map(mapper::toDomain);
     }
 
     @Override

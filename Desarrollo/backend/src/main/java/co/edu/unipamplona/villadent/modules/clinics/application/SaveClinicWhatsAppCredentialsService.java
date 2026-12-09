@@ -1,5 +1,6 @@
 package co.edu.unipamplona.villadent.modules.clinics.application;
 
+import co.edu.unipamplona.villadent.modules.clinics.domain.error.ClinicNotFoundException;
 import co.edu.unipamplona.villadent.modules.clinics.domain.error.InvalidClinicSettingsException;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.WhatsAppCredentials;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetClinicWhatsAppCredentialsUseCase;
@@ -7,7 +8,6 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.SaveCli
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.CredentialCipher;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.PlatformClinicRepository;
 import co.edu.unipamplona.villadent.shared.error.ConflictException;
-import co.edu.unipamplona.villadent.shared.error.NotFoundException;
 
 /**
  * Stores the WhatsApp credentials of a clinic from the platform screen. The token
@@ -33,7 +33,7 @@ public class SaveClinicWhatsAppCredentialsService implements SaveClinicWhatsAppC
     @Override
     public ClinicWhatsAppCredentialsResult save(long clinicId, SaveClinicWhatsAppCredentialsCommand command) {
         clinics.findById(clinicId)
-                .orElseThrow(() -> new NotFoundException("No se encontró la clínica."));
+                .orElseThrow(ClinicNotFoundException::new);
         String phoneNumberId = requireText(
                 command.phoneNumberId(), "El identificador del número de WhatsApp es obligatorio.", 40);
         if (clinics.phoneNumberIdInUse(phoneNumberId, clinicId)) {
