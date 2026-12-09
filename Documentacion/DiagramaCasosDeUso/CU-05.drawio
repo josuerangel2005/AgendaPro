@@ -1,82 +1,60 @@
 <mxfile host="Electron">
-  <diagram name="Página-1" id="DNdelJ2gV9nO_zhOhH--">
-    <mxGraphModel dx="931" dy="862" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+  <diagram name="Página-1" id="cu-05-diagram">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="850" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <UserObject label="" plantUmlData="{&#xa;  &quot;data&quot;: &quot;@startuml CU-05\nleft to right direction\nskinparam packageStyle rectangle\n\nactor \&quot;Sistema\\n(automatizado)\&quot; as S\n\nrectangle \&quot;Sistema de agendamiento Villadent\&quot; {\n  usecase \&quot;CU-05\\nEnviar recordatorio\\nautomático\&quot; as CU05\n  usecase \&quot;Identificar citas\\npróximas\&quot; as ID\n  usecase \&quot;Generar mensaje de\\nrecordatorio\&quot; as GEN\n  usecase \&quot;Enviar recordatorio\\npor WhatsApp\&quot; as ENV\n  usecase \&quot;CU-06\\nConfirmar, cancelar\\no reprogramar cita\&quot; as CU06\n}\n\nS --&gt; CU05\nCU05 ..&gt; ID : &lt;&lt;include&gt;&gt;\nCU05 ..&gt; GEN : &lt;&lt;include&gt;&gt;\nCU05 ..&gt; ENV : &lt;&lt;include&gt;&gt;\nCU06 ..&gt; CU05 : &lt;&lt;extend&gt;&gt;\n@enduml&quot;,&#xa;  &quot;config&quot;: null&#xa;}" id="BVkU2ivKTof8mcXps65H-1">
-          <mxCell connectable="0" parent="1" style="group;transparentBounds=1;editIcon=1;lockedGroup=0;groupPadding=10;" vertex="1">
-            <mxGeometry as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="CU-05: Enviar recordatorio automatico" plantUmlId="rect_0" plantUmlBaseStyle="swimlane;collapsible=0;startSize=26;fillColor=none;strokeColor=#181818;fontColor=#000000;fontSize=13;fontStyle=1;whiteSpace=wrap;" plantUmlBaseValue="Sistema de agendamiento Villadent" id="BVkU2ivKTof8mcXps65H-2">
-          <mxCell parent="BVkU2ivKTof8mcXps65H-1" style="swimlane;collapsible=0;startSize=26;fillColor=none;strokeColor=#181818;fontColor=#000000;fontSize=13;fontStyle=1;whiteSpace=wrap;" vertex="1">
-            <mxGeometry height="326" width="698" x="223" y="30" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="CU-05&lt;br&gt;Enviar recordatorio&lt;br&gt;automático" plantUmlId="uc_2" plantUmlBaseStyle="ellipse;html=1;fillColor=#F1F1F1;strokeColor=#181818;whiteSpace=wrap;fontColor=#000000;fontSize=14;" plantUmlBaseValue="CU-05&lt;br&gt;Enviar recordatorio&lt;br&gt;automático" id="BVkU2ivKTof8mcXps65H-4">
-          <mxCell parent="BVkU2ivKTof8mcXps65H-2" style="ellipse;html=1;fillColor=#F1F1F1;strokeColor=#181818;whiteSpace=wrap;fontColor=#000000;fontSize=14;" vertex="1">
-            <mxGeometry height="76" width="193" x="57" y="114" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="Identificar citas&lt;br&gt;próximas" plantUmlId="uc_3" plantUmlBaseStyle="ellipse;html=1;fillColor=#F1F1F1;strokeColor=#181818;whiteSpace=wrap;fontColor=#000000;fontSize=14;" plantUmlBaseValue="Identificar citas&lt;br&gt;próximas" id="BVkU2ivKTof8mcXps65H-5">
-          <mxCell parent="BVkU2ivKTof8mcXps65H-2" style="ellipse;html=1;fillColor=#F1F1F1;strokeColor=#181818;whiteSpace=wrap;fontColor=#000000;fontSize=14;" vertex="1">
-            <mxGeometry height="52" width="158" x="337" y="50" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="Generar mensaje de&lt;br&gt;recordatorio" plantUmlId="uc_4" plantUmlBaseStyle="ellipse;html=1;fillColor=#F1F1F1;strokeColor=#181818;whiteSpace=wrap;fontColor=#000000;fontSize=14;" plantUmlBaseValue="Generar mensaje de&lt;br&gt;recordatorio" id="BVkU2ivKTof8mcXps65H-6">
-          <mxCell parent="BVkU2ivKTof8mcXps65H-2" style="ellipse;html=1;fillColor=#F1F1F1;strokeColor=#181818;whiteSpace=wrap;fontColor=#000000;fontSize=14;" vertex="1">
-            <mxGeometry height="52" width="197" x="337" y="114" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="Enviar recordatorio&lt;br&gt;por WhatsApp" plantUmlId="uc_5" plantUmlBaseStyle="ellipse;html=1;fillColor=#F1F1F1;strokeColor=#181818;whiteSpace=wrap;fontColor=#000000;fontSize=14;" plantUmlBaseValue="Enviar recordatorio&lt;br&gt;por WhatsApp" id="BVkU2ivKTof8mcXps65H-7">
-          <mxCell parent="BVkU2ivKTof8mcXps65H-2" style="ellipse;html=1;fillColor=#F1F1F1;strokeColor=#181818;whiteSpace=wrap;fontColor=#000000;fontSize=14;" vertex="1">
-            <mxGeometry height="52" width="193" x="387" y="178" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="«include»" plantUmlId="rel_9" plantUmlBaseStyle="endArrow=open;dashed=1;dashPattern=5 5;strokeColor=#181818;fontColor=#000000;fontSize=11;edgeStyle=none;rounded=0;html=1;curved=0;endSize=6;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" plantUmlBaseValue="«include»" id="BVkU2ivKTof8mcXps65H-11">
-          <mxCell edge="1" parent="BVkU2ivKTof8mcXps65H-2" source="BVkU2ivKTof8mcXps65H-4" style="endArrow=open;dashed=1;dashPattern=5 5;strokeColor=#181818;fontColor=#000000;fontSize=11;edgeStyle=none;rounded=0;html=1;curved=0;endSize=6;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="BVkU2ivKTof8mcXps65H-5">
-            <mxGeometry relative="1" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="«include»" plantUmlId="rel_10" plantUmlBaseStyle="endArrow=open;dashed=1;dashPattern=5 5;strokeColor=#181818;fontColor=#000000;fontSize=11;edgeStyle=none;rounded=0;html=1;curved=0;endSize=6;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" plantUmlBaseValue="«include»" id="BVkU2ivKTof8mcXps65H-12">
-          <mxCell edge="1" parent="BVkU2ivKTof8mcXps65H-2" source="BVkU2ivKTof8mcXps65H-4" style="endArrow=open;dashed=1;dashPattern=5 5;strokeColor=#181818;fontColor=#000000;fontSize=11;edgeStyle=none;rounded=0;html=1;curved=0;endSize=6;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="BVkU2ivKTof8mcXps65H-6">
-            <mxGeometry relative="1" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="«include»" plantUmlId="rel_11" plantUmlBaseStyle="endArrow=open;dashed=1;dashPattern=5 5;strokeColor=#181818;fontColor=#000000;fontSize=11;edgeStyle=none;rounded=0;html=1;curved=0;endSize=6;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" plantUmlBaseValue="«include»" id="BVkU2ivKTof8mcXps65H-13">
-          <mxCell edge="1" parent="BVkU2ivKTof8mcXps65H-2" source="BVkU2ivKTof8mcXps65H-4" style="endArrow=open;dashed=1;dashPattern=5 5;strokeColor=#181818;fontColor=#000000;fontSize=11;edgeStyle=none;rounded=0;html=1;curved=0;endSize=6;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="BVkU2ivKTof8mcXps65H-7">
-            <mxGeometry relative="1" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <mxCell id="BVkU2ivKTof8mcXps65H-15" edge="1" parent="BVkU2ivKTof8mcXps65H-2" source="BVkU2ivKTof8mcXps65H-4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;innerLoopWaypoints=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="BVkU2ivKTof8mcXps65H-4">
+        <mxCell id="bnd" parent="1" style="swimlane;whiteSpace=wrap;html=1;" value="CU-05: Enviar recordatorio automático" vertex="1">
+          <mxGeometry x="260" y="60" width="660" height="710" as="geometry" />
+        </mxCell>
+        <mxCell id="m" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-05: Enviar recordatorio automático" vertex="1">
+          <mxGeometry x="300" y="120" width="260" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s0" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Identificar las citas próximas" vertex="1">
+          <mxGeometry x="700" y="120" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s1" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Generar el mensaje de recordatorio" vertex="1">
+          <mxGeometry x="700" y="250" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s2" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Generar el enlace de gestión de la cita" vertex="1">
+          <mxGeometry x="700" y="380" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Enviar el recordatorio por WhatsApp" vertex="1">
+          <mxGeometry x="700" y="510" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s4" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Registrar el estado de entrega (CU-13)" vertex="1">
+          <mxGeometry x="700" y="640" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-sistema" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Sistema" vertex="1">
+          <mxGeometry x="140" y="385" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="a-meta-whatsapp" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Meta/WhatsApp" vertex="1">
+          <mxGeometry x="990" y="385" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="a-sistema" style="endArrow=none;html=1;" target="m">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <UserObject label="CU-06&lt;br&gt;Confirmar, cancelar&lt;br&gt;o reprogramar cita" plantUmlId="uc_1" plantUmlBaseStyle="ellipse;html=1;fillColor=#F1F1F1;strokeColor=#181818;whiteSpace=wrap;fontColor=#000000;fontSize=14;" plantUmlBaseValue="CU-06&lt;br&gt;Confirmar, cancelar&lt;br&gt;o reprogramar cita" id="BVkU2ivKTof8mcXps65H-3">
-          <mxCell parent="BVkU2ivKTof8mcXps65H-2" style="ellipse;html=1;fillColor=#F1F1F1;strokeColor=#181818;whiteSpace=wrap;fontColor=#000000;fontSize=14;" vertex="1">
-            <mxGeometry height="76" width="198" x="337" y="240" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="«extend»" plantUmlId="rel_12" plantUmlBaseStyle="endArrow=open;dashed=1;dashPattern=5 5;strokeColor=#181818;fontColor=#000000;fontSize=11;edgeStyle=none;rounded=0;html=1;curved=0;endSize=6;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" plantUmlBaseValue="«extend»" id="BVkU2ivKTof8mcXps65H-14">
-          <mxCell edge="1" parent="BVkU2ivKTof8mcXps65H-2" source="BVkU2ivKTof8mcXps65H-3" style="endArrow=open;dashed=1;dashPattern=5 5;strokeColor=#181818;fontColor=#000000;fontSize=11;edgeStyle=none;rounded=0;html=1;curved=0;endSize=6;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="BVkU2ivKTof8mcXps65H-4">
-            <mxGeometry relative="1" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="" plantUmlId="actor_6" plantUmlBaseStyle="shape=umlActor;html=1;fillColor=#F1F1F1;strokeColor=#181818;fontColor=#000000;fontSize=14;" plantUmlBaseValue="" id="BVkU2ivKTof8mcXps65H-8">
-          <mxCell parent="BVkU2ivKTof8mcXps65H-1" style="shape=umlActor;html=1;fillColor=#F1F1F1;strokeColor=#181818;fontColor=#000000;fontSize=14;" vertex="1">
-            <mxGeometry height="60" width="40" x="103" y="155" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="Sistema" plantUmlId="actorlbl_7" plantUmlBaseStyle="text;html=1;align=center;verticalAlign=top;fontColor=#000000;fontSize=14;" plantUmlBaseValue="Sistema&#xa;(automatizado)" id="BVkU2ivKTof8mcXps65H-9">
-          <mxCell parent="BVkU2ivKTof8mcXps65H-1" style="text;html=1;align=center;verticalAlign=top;fontColor=#000000;fontSize=14;" vertex="1">
-            <mxGeometry height="17" width="186" x="30" y="217" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="" plantUmlId="rel_8" plantUmlBaseStyle="endArrow=block;endFill=1;strokeColor=#181818;fontColor=#000000;fontSize=11;edgeStyle=none;rounded=0;html=1;curved=0;endSize=6;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" plantUmlBaseValue="" id="BVkU2ivKTof8mcXps65H-10">
-          <mxCell edge="1" parent="BVkU2ivKTof8mcXps65H-1" source="BVkU2ivKTof8mcXps65H-8" style="endArrow=none;endFill=0;strokeColor=#181818;fontColor=#000000;fontSize=11;edgeStyle=none;rounded=0;html=1;curved=0;endSize=6;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="BVkU2ivKTof8mcXps65H-4">
-            <mxGeometry relative="1" as="geometry" />
-          </mxCell>
-        </UserObject>
+        <mxCell id="e2" edge="1" parent="1" source="a-meta-whatsapp" style="endArrow=none;html=1;" target="s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="a-meta-whatsapp" style="endArrow=none;html=1;" target="s4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s0" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s1" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s2" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s3" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s4" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
       </root>
     </mxGraphModel>
   </diagram>

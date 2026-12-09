@@ -1,47 +1,50 @@
 <mxfile host="Electron">
-  <diagram name="Página-1" id="cu16-diagram">
-    <mxGraphModel dx="900" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="800" math="0" shadow="0">
+  <diagram name="Página-1" id="cu-16-diagram">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="720" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="c16-boundary" parent="1" style="swimlane;whiteSpace=wrap;html=1;" value="CU-16: Gestionar los procedimientos" vertex="1">
-          <mxGeometry height="560" width="560" x="260" y="60" as="geometry" />
+        <mxCell id="bnd" parent="1" style="swimlane;whiteSpace=wrap;html=1;" value="CU-16: Gestionar los procedimientos" vertex="1">
+          <mxGeometry x="260" y="60" width="660" height="580" as="geometry" />
         </mxCell>
-        <mxCell id="c16-main" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-16: Gestionar los procedimientos" vertex="1">
-          <mxGeometry height="80" width="220" x="400" y="110" as="geometry" />
+        <mxCell id="m" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-16: Gestionar los procedimientos" vertex="1">
+          <mxGeometry x="300" y="120" width="260" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="c16-aux" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Auxiliar" vertex="1">
-          <mxGeometry height="60" width="30" x="150" y="240" as="geometry" />
+        <mxCell id="s0" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Registrar el procedimiento" vertex="1">
+          <mxGeometry x="700" y="120" width="180" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="c16-uc-register" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Registrar el procedimiento" vertex="1">
-          <mxGeometry height="80" width="180" x="300" y="240" as="geometry" />
+        <mxCell id="s1" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Definir la duración (5–480 min)" vertex="1">
+          <mxGeometry x="700" y="250" width="180" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="c16-uc-duration" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Definir la duración (5–480 min)" vertex="1">
-          <mxGeometry height="80" width="180" x="300" y="370" as="geometry" />
+        <mxCell id="s2" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Asignar odontólogos" vertex="1">
+          <mxGeometry x="700" y="380" width="180" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="c16-uc-dentists" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Asignar odontólogos" vertex="1">
-          <mxGeometry height="80" width="180" x="560" y="240" as="geometry" />
+        <mxCell id="s3" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Activar o desactivar el procedimiento" vertex="1">
+          <mxGeometry x="700" y="510" width="180" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="c16-uc-toggle" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Activar o desactivar el procedimiento" vertex="1">
-          <mxGeometry height="80" width="180" x="560" y="370" as="geometry" />
+        <mxCell id="a-auxiliar" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Auxiliar" vertex="1">
+          <mxGeometry x="140" y="150" width="30" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="c16-a-main" edge="1" parent="1" source="c16-aux" style="endArrow=none;html=1;" target="c16-main">
+        <mxCell id="a-administrador-de-la-clínica-admin" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Administrador de la clínica (ADMIN)" vertex="1">
+          <mxGeometry x="140" y="550" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="a-auxiliar" style="endArrow=none;html=1;" target="m">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c16-a-register" edge="1" parent="1" source="c16-aux" style="endArrow=none;html=1;" target="c16-uc-register">
+        <mxCell id="e2" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s0" value="«include»">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c16-i-register" edge="1" parent="1" source="c16-main" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="c16-uc-register" value="«include»">
-          <mxGeometry x="-0.72" relative="1" as="geometry" />
+        <mxCell id="e3" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s1" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c16-i-duration" edge="1" parent="1" source="c16-main" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="c16-uc-duration" value="«include»">
-          <mxGeometry x="-0.72" relative="1" as="geometry" />
+        <mxCell id="e4" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s2" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c16-i-dentists" edge="1" parent="1" source="c16-main" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="c16-uc-dentists" value="«include»">
-          <mxGeometry x="-0.72" relative="1" as="geometry" />
+        <mxCell id="e5" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s3" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c16-i-toggle" edge="1" parent="1" source="c16-main" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="c16-uc-toggle" value="«include»">
-          <mxGeometry x="-0.72" relative="1" as="geometry" />
+        <mxCell id="e6" edge="1" parent="1" source="a-administrador-de-la-clínica-admin" style="endArrow=block;endFill=0;html=1;" target="a-auxiliar">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

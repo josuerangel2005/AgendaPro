@@ -1,84 +1,48 @@
 <mxfile host="Electron">
-  <diagram name="Página-1" id="8pNKs62kMgbSKO5p8SAq">
-    <mxGraphModel dx="1013" dy="560" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+  <diagram name="Página-1" id="cu-08-diagram">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="600" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <UserObject label="" plantUmlData="{&#xa;  &quot;data&quot;: &quot;@startuml CU-08\nleft to right direction\nskinparam packageStyle rectangle\n\nactor \&quot;Auxiliar\\nadministrativa\&quot; as A\nactor \&quot;Odontólogo /\\nEspecialista\&quot; as O\n\nrectangle \&quot;Sistema de agendamiento Villadent\&quot; {\n  usecase \&quot;CU-08\\nGestionar agendas\\nindependientes\\npor profesional\&quot; as CU08\n  usecase \&quot;Consultar agenda\\ndel profesional\&quot; as CON\n  usecase \&quot;Seleccionar horario\\nde la agenda\&quot; as SEL\n  usecase \&quot;Actualizar agenda\\ndel profesional\&quot; as ACT\n}\n\nA --&gt; CU08\nO --&gt; CU08\nCU08 ..&gt; CON : &lt;&lt;include&gt;&gt;\nCU08 ..&gt; SEL : &lt;&lt;include&gt;&gt;\nCU08 ..&gt; ACT : &lt;&lt;include&gt;&gt;\n@enduml&quot;,&#xa;  &quot;config&quot;: null&#xa;}" id="iTjBG0qN0ArtE35Iv4Xk-1">
-          <mxCell connectable="0" parent="1" style="group;transparentBounds=1;editIcon=1;lockedGroup=0;groupPadding=10;" vertex="1">
-            <mxGeometry as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="CU-08: Gestionar agendas independientes por profesional" plantUmlId="rect_0" plantUmlBaseStyle="swimlane;collapsible=0;startSize=26;fillColor=none;strokeColor=#181818;fontColor=#000000;fontSize=13;fontStyle=1;whiteSpace=wrap;" plantUmlBaseValue="Sistema de agendamiento Villadent" id="iTjBG0qN0ArtE35Iv4Xk-2">
-          <mxCell parent="iTjBG0qN0ArtE35Iv4Xk-1" style="swimlane;collapsible=0;startSize=26;fillColor=none;strokeColor=#181818;fontColor=#000000;fontSize=13;fontStyle=1;whiteSpace=wrap;" vertex="1">
-            <mxGeometry height="302" width="483.5" x="210" y="30" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="CU-08&lt;br&gt;Gestionar agendas&lt;br&gt;independientes&lt;br&gt;por profesional" plantUmlId="uc_1" plantUmlBaseStyle="ellipse;html=1;fillColor=#F1F1F1;strokeColor=#181818;whiteSpace=wrap;fontColor=#000000;fontSize=14;" plantUmlBaseValue="CU-08&lt;br&gt;Gestionar agendas&lt;br&gt;independientes&lt;br&gt;por profesional" id="iTjBG0qN0ArtE35Iv4Xk-3">
-          <mxCell parent="iTjBG0qN0ArtE35Iv4Xk-2" style="ellipse;html=1;fillColor=#F1F1F1;strokeColor=#181818;whiteSpace=wrap;fontColor=#000000;fontSize=14;" vertex="1">
-            <mxGeometry height="99" width="179" x="20" y="114.5" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="Consultar agenda&lt;br&gt;del profesional" plantUmlId="uc_2" plantUmlBaseStyle="ellipse;html=1;fillColor=#F1F1F1;strokeColor=#181818;whiteSpace=wrap;fontColor=#000000;fontSize=14;" plantUmlBaseValue="Consultar agenda&lt;br&gt;del profesional" id="iTjBG0qN0ArtE35Iv4Xk-4">
-          <mxCell parent="iTjBG0qN0ArtE35Iv4Xk-2" style="ellipse;html=1;fillColor=#F1F1F1;strokeColor=#181818;whiteSpace=wrap;fontColor=#000000;fontSize=14;" vertex="1">
-            <mxGeometry height="52" width="172" x="246" y="46" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="Seleccionar horario&lt;br&gt;de la agenda" plantUmlId="uc_3" plantUmlBaseStyle="ellipse;html=1;fillColor=#F1F1F1;strokeColor=#181818;whiteSpace=wrap;fontColor=#000000;fontSize=14;" plantUmlBaseValue="Seleccionar horario&lt;br&gt;de la agenda" id="iTjBG0qN0ArtE35Iv4Xk-5">
-          <mxCell parent="iTjBG0qN0ArtE35Iv4Xk-2" style="ellipse;html=1;fillColor=#F1F1F1;strokeColor=#181818;whiteSpace=wrap;fontColor=#000000;fontSize=14;" vertex="1">
-            <mxGeometry height="52" width="196" x="270" y="138" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="Actualizar agenda&lt;br&gt;del profesional" plantUmlId="uc_4" plantUmlBaseStyle="ellipse;html=1;fillColor=#F1F1F1;strokeColor=#181818;whiteSpace=wrap;fontColor=#000000;fontSize=14;" plantUmlBaseValue="Actualizar agenda&lt;br&gt;del profesional" id="iTjBG0qN0ArtE35Iv4Xk-6">
-          <mxCell parent="iTjBG0qN0ArtE35Iv4Xk-2" style="ellipse;html=1;fillColor=#F1F1F1;strokeColor=#181818;whiteSpace=wrap;fontColor=#000000;fontSize=14;" vertex="1">
-            <mxGeometry height="52" width="182" x="241" y="230" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="«include»" plantUmlId="rel_11" plantUmlBaseStyle="endArrow=open;dashed=1;dashPattern=5 5;strokeColor=#181818;fontColor=#000000;fontSize=11;edgeStyle=none;rounded=0;html=1;curved=0;endSize=6;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" plantUmlBaseValue="«include»" id="iTjBG0qN0ArtE35Iv4Xk-13">
-          <mxCell edge="1" parent="iTjBG0qN0ArtE35Iv4Xk-2" source="iTjBG0qN0ArtE35Iv4Xk-3" style="endArrow=open;dashed=1;dashPattern=5 5;strokeColor=#181818;fontColor=#000000;fontSize=11;edgeStyle=none;rounded=0;html=1;curved=0;endSize=6;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="iTjBG0qN0ArtE35Iv4Xk-4">
-            <mxGeometry relative="1" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="«include»" plantUmlId="rel_12" plantUmlBaseStyle="endArrow=open;dashed=1;dashPattern=5 5;strokeColor=#181818;fontColor=#000000;fontSize=11;edgeStyle=none;rounded=0;html=1;curved=0;endSize=6;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" plantUmlBaseValue="«include»" id="iTjBG0qN0ArtE35Iv4Xk-14">
-          <mxCell edge="1" parent="iTjBG0qN0ArtE35Iv4Xk-2" source="iTjBG0qN0ArtE35Iv4Xk-3" style="endArrow=open;dashed=1;dashPattern=5 5;strokeColor=#181818;fontColor=#000000;fontSize=11;edgeStyle=none;rounded=0;html=1;curved=0;endSize=6;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="iTjBG0qN0ArtE35Iv4Xk-5">
-            <mxGeometry relative="1" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="«include»" plantUmlId="rel_13" plantUmlBaseStyle="endArrow=open;dashed=1;dashPattern=5 5;strokeColor=#181818;fontColor=#000000;fontSize=11;edgeStyle=none;rounded=0;html=1;curved=0;endSize=6;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" plantUmlBaseValue="«include»" id="iTjBG0qN0ArtE35Iv4Xk-15">
-          <mxCell edge="1" parent="iTjBG0qN0ArtE35Iv4Xk-2" source="iTjBG0qN0ArtE35Iv4Xk-3" style="endArrow=open;dashed=1;dashPattern=5 5;strokeColor=#181818;fontColor=#000000;fontSize=11;edgeStyle=none;rounded=0;html=1;curved=0;endSize=6;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="iTjBG0qN0ArtE35Iv4Xk-6">
-            <mxGeometry relative="1" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="" plantUmlId="actor_5" plantUmlBaseStyle="shape=umlActor;html=1;fillColor=#F1F1F1;strokeColor=#181818;fontColor=#000000;fontSize=14;" plantUmlBaseValue="" id="iTjBG0qN0ArtE35Iv4Xk-7">
-          <mxCell parent="iTjBG0qN0ArtE35Iv4Xk-1" style="shape=umlActor;html=1;fillColor=#F1F1F1;strokeColor=#181818;fontColor=#000000;fontSize=14;" vertex="1">
-            <mxGeometry height="60" width="40" x="106.5" y="155" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="Auxiliar&lt;div&gt;&lt;br/&gt;&lt;/div&gt;" plantUmlId="actorlbl_6" plantUmlBaseStyle="text;html=1;align=center;verticalAlign=top;fontColor=#000000;fontSize=14;" plantUmlBaseValue="Auxiliar&#xa;administrativa" id="iTjBG0qN0ArtE35Iv4Xk-8">
-          <mxCell parent="iTjBG0qN0ArtE35Iv4Xk-1" style="text;html=1;align=center;verticalAlign=top;fontColor=#000000;fontSize=14;" vertex="1">
-            <mxGeometry height="17" width="173" x="40" y="217" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="" plantUmlId="actor_7" plantUmlBaseStyle="shape=umlActor;html=1;fillColor=#F1F1F1;strokeColor=#181818;fontColor=#000000;fontSize=14;" plantUmlBaseValue="" id="iTjBG0qN0ArtE35Iv4Xk-9">
-          <mxCell parent="iTjBG0qN0ArtE35Iv4Xk-1" style="shape=umlActor;html=1;fillColor=#F1F1F1;strokeColor=#181818;fontColor=#000000;fontSize=14;" vertex="1">
-            <mxGeometry height="60" width="40" x="106.5" y="272" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="Odontólogo /&#xa;Especialista" plantUmlId="actorlbl_8" plantUmlBaseStyle="text;html=1;align=center;verticalAlign=top;fontColor=#000000;fontSize=14;" plantUmlBaseValue="Odontólogo /&#xa;Especialista" id="iTjBG0qN0ArtE35Iv4Xk-10">
-          <mxCell parent="iTjBG0qN0ArtE35Iv4Xk-1" style="text;html=1;align=center;verticalAlign=top;fontColor=#000000;fontSize=14;" vertex="1">
-            <mxGeometry height="17" width="193" x="30" y="325" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="" plantUmlId="rel_9" plantUmlBaseStyle="endArrow=block;endFill=1;strokeColor=#181818;fontColor=#000000;fontSize=11;edgeStyle=none;rounded=0;html=1;curved=0;endSize=6;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" plantUmlBaseValue="" id="iTjBG0qN0ArtE35Iv4Xk-11">
-          <mxCell edge="1" parent="iTjBG0qN0ArtE35Iv4Xk-1" source="iTjBG0qN0ArtE35Iv4Xk-7" style="endArrow=none;endFill=0;strokeColor=#181818;fontColor=#000000;fontSize=11;edgeStyle=none;rounded=0;html=1;curved=0;endSize=6;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="iTjBG0qN0ArtE35Iv4Xk-3">
-            <mxGeometry relative="1" as="geometry" />
-          </mxCell>
-        </UserObject>
-        <UserObject label="" plantUmlId="rel_10" plantUmlBaseStyle="endArrow=block;endFill=1;strokeColor=#181818;fontColor=#000000;fontSize=11;edgeStyle=none;rounded=0;html=1;curved=0;endSize=6;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" plantUmlBaseValue="" id="iTjBG0qN0ArtE35Iv4Xk-12">
-          <mxCell edge="1" parent="iTjBG0qN0ArtE35Iv4Xk-1" source="iTjBG0qN0ArtE35Iv4Xk-9" style="endArrow=none;endFill=0;strokeColor=#181818;fontColor=#000000;fontSize=11;edgeStyle=none;rounded=0;html=1;curved=0;endSize=6;sourcePerimeterSpacing=0;targetPerimeterSpacing=0;" target="iTjBG0qN0ArtE35Iv4Xk-3">
-            <mxGeometry relative="1" as="geometry" />
-          </mxCell>
-        </UserObject>
+        <mxCell id="bnd" parent="1" style="swimlane;whiteSpace=wrap;html=1;" value="CU-08: Gestionar las agendas por profesional" vertex="1">
+          <mxGeometry x="260" y="60" width="660" height="460" as="geometry" />
+        </mxCell>
+        <mxCell id="m" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-08: Gestionar las agendas por profesional" vertex="1">
+          <mxGeometry x="300" y="120" width="260" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s0" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Seleccionar el horario de la agenda" vertex="1">
+          <mxGeometry x="700" y="120" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s1" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Actualizar la agenda del profesional" vertex="1">
+          <mxGeometry x="700" y="250" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="t0" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Consultar su agenda" vertex="1">
+          <mxGeometry x="300" y="390" width="260" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-odontólogo" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Odontólogo" vertex="1">
+          <mxGeometry x="140" y="150" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="a-auxiliar" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Auxiliar" vertex="1">
+          <mxGeometry x="140" y="290" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="a-administrador-de-la-clínica-admin" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Administrador de la clínica (ADMIN)" vertex="1">
+          <mxGeometry x="140" y="430" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="a-auxiliar" style="endArrow=none;html=1;" target="m">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="a-odontólogo" style="endArrow=none;html=1;" target="t0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s0" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s1" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="a-administrador-de-la-clínica-admin" style="endArrow=block;endFill=0;html=1;" target="a-auxiliar">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
       </root>
     </mxGraphModel>
   </diagram>

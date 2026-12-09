@@ -1,59 +1,74 @@
 <mxfile host="Electron">
-  <diagram name="Página-1" id="cu12-diagram">
-    <mxGraphModel dx="900" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="800" math="0" shadow="0">
+  <diagram name="Página-1" id="cu-12-diagram">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="850" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="c12-boundary" parent="1" style="swimlane;whiteSpace=wrap;html=1;" value="CU-12: Recuperar contraseña y gestionar MFA" vertex="1">
-          <mxGeometry height="620" width="520" x="240" y="60" as="geometry" />
+        <mxCell id="bnd" parent="1" style="swimlane;whiteSpace=wrap;html=1;" value="CU-12: Recuperar contraseña y gestionar MFA" vertex="1">
+          <mxGeometry x="260" y="60" width="660" height="710" as="geometry" />
         </mxCell>
-        <mxCell id="c12-main" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-12: Recuperar contraseña y gestionar MFA" vertex="1">
-          <mxGeometry height="80" width="220" x="390" y="110" as="geometry" />
+        <mxCell id="m" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-12: Recuperar contraseña y gestionar MFA" vertex="1">
+          <mxGeometry x="300" y="120" width="260" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="c12-aux" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Auxiliar" vertex="1">
-          <mxGeometry height="60" width="30" x="130" y="110" as="geometry" />
+        <mxCell id="s0" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Solicitar el enlace de recuperación" vertex="1">
+          <mxGeometry x="700" y="120" width="180" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="c12-odo" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Odontólogo" vertex="1">
-          <mxGeometry height="60" width="30" x="130" y="260" as="geometry" />
+        <mxCell id="s1" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Restablecer la contraseña" vertex="1">
+          <mxGeometry x="700" y="250" width="180" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="c12-uc-forgot" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Solicitar enlace de recuperación" vertex="1">
-          <mxGeometry height="80" width="180" x="280" y="240" as="geometry" />
+        <mxCell id="s2" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Cambiar la contraseña temporal" vertex="1">
+          <mxGeometry x="700" y="380" width="180" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="c12-uc-reset" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Restablecer contraseña" vertex="1">
-          <mxGeometry height="80" width="180" x="540" y="240" as="geometry" />
+        <mxCell id="s3" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Verificar el correo electrónico" vertex="1">
+          <mxGeometry x="700" y="510" width="180" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="c12-uc-mfa" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Inscribir y validar el segundo factor (MFA)" vertex="1">
-          <mxGeometry height="80" width="180" x="280" y="370" as="geometry" />
+        <mxCell id="s4" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Inscribir y validar el segundo factor (MFA)" vertex="1">
+          <mxGeometry x="700" y="640" width="180" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="c12-uc-temp" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Cambiar contraseña temporal" vertex="1">
-          <mxGeometry height="80" width="180" x="540" y="370" as="geometry" />
+        <mxCell id="a-odontólogo" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Odontólogo" vertex="1">
+          <mxGeometry x="140" y="150" width="30" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="c12-uc-email" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Verificar el correo electrónico" vertex="1">
-          <mxGeometry height="80" width="180" x="410" y="500" as="geometry" />
+        <mxCell id="a-administrador-de-plataforma" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Administrador de plataforma" vertex="1">
+          <mxGeometry x="140" y="326" width="30" height="60" as="geometry" />
         </mxCell>
-        <mxCell id="c12-a-main" edge="1" parent="1" source="c12-aux" style="endArrow=none;html=1;" target="c12-main">
+        <mxCell id="a-auxiliar" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Auxiliar" vertex="1">
+          <mxGeometry x="140" y="503" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="a-administrador-de-la-clínica-admin" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Administrador de la clínica (ADMIN)" vertex="1">
+          <mxGeometry x="140" y="680" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="a-correo-electrónico" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=right;align=left;spacing=6;" value="Correo electrónico" vertex="1">
+          <mxGeometry x="990" y="385" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="a-auxiliar" style="endArrow=none;html=1;" target="m">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c12-a-main2" edge="1" parent="1" source="c12-odo" style="endArrow=none;html=1;" target="c12-main">
+        <mxCell id="e2" edge="1" parent="1" source="a-odontólogo" style="endArrow=none;html=1;" target="m">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c12-a-forgot" edge="1" parent="1" source="c12-aux" style="endArrow=none;html=1;" target="c12-uc-forgot">
+        <mxCell id="e3" edge="1" parent="1" source="a-administrador-de-plataforma" style="endArrow=none;html=1;" target="m">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c12-i-forgot" edge="1" parent="1" source="c12-main" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="c12-uc-forgot" value="«include»">
-          <mxGeometry x="-0.72" relative="1" as="geometry" />
+        <mxCell id="e4" edge="1" parent="1" source="a-correo-electrónico" style="endArrow=none;html=1;" target="s3">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c12-i-reset" edge="1" parent="1" source="c12-main" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="c12-uc-reset" value="«include»">
-          <mxGeometry x="-0.72" relative="1" as="geometry" />
+        <mxCell id="e5" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s0" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c12-i-mfa" edge="1" parent="1" source="c12-main" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="c12-uc-mfa" value="«include»">
-          <mxGeometry x="-0.72" relative="1" as="geometry" />
+        <mxCell id="e6" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s1" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c12-i-temp" edge="1" parent="1" source="c12-main" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="c12-uc-temp" value="«include»">
-          <mxGeometry x="-0.72" relative="1" as="geometry" />
+        <mxCell id="e7" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s2" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c12-i-email" edge="1" parent="1" source="c12-main" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="c12-uc-email" value="«include»">
-          <mxGeometry x="-0.72" relative="1" as="geometry" />
+        <mxCell id="e8" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s3" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s4" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" edge="1" parent="1" source="a-administrador-de-la-clínica-admin" style="endArrow=block;endFill=0;html=1;" target="a-auxiliar">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
