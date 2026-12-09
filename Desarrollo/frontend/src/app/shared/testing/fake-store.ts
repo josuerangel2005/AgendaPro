@@ -2,6 +2,10 @@ import { computed, signal } from '@angular/core';
 import { vi } from 'vitest';
 import {
   AssistantProfilePayload,
+  AuditActionDto,
+  AuditPageDto,
+  AuditQuery,
+  AuditUserDto,
   DentistProfilePayload,
   ReportDto,
   ReportHistoryDto,
@@ -240,6 +244,21 @@ export function createFakeStore(options: { now?: Date; session?: Session | null;
     downloadReportPdf: vi.fn(async (_id: number, from: string, to: string) => ({
       blob: new Blob(['']),
       filename: `reporte-${from}-${to}.pdf`,
+    })),
+    audit: vi.fn(
+      async (_query: AuditQuery): Promise<AuditPageDto> => ({
+        items: [],
+        page: 0,
+        size: 20,
+        totalElements: 0,
+        totalPages: 0,
+      }),
+    ),
+    auditActions: vi.fn(async (): Promise<AuditActionDto[]> => []),
+    auditUsers: vi.fn(async (): Promise<AuditUserDto[]> => []),
+    exportAuditCsv: vi.fn(async (_query: AuditQuery) => ({
+      blob: new Blob(['']),
+      filename: 'auditoria.csv',
     })),
   };
   return store;

@@ -7,6 +7,10 @@ import {
   AssistantDto,
   AssistantProfileDto,
   AssistantProfilePayload,
+  AuditActionDto,
+  AuditPageDto,
+  AuditQuery,
+  AuditUserDto,
   AvailabilityDto,
   ClinicEmailDto,
   ClinicEmailPayload,
@@ -516,6 +520,42 @@ export class ClinicApi {
     };
   }
 
+  /** One page of the append-only audit trail (RF17); pages are 0-based. */
+  async audit(query: AuditQuery): Promise<AuditPageDto> {
+    return this.request(
+      this.http.get<AuditPageDto>('/api/v1/audit', {
+        params: this.auditParams(query),
+        headers: this.auth(),
+      }),
+    );
+  }
+
+  /** Actions that can be used as an audit filter, with their Spanish labels. */
+  async auditActions(): Promise<AuditActionDto[]> {
+    return this.request(this.http.get<AuditActionDto[]>('/api/v1/audit/actions', { headers: this.auth() }));
+  }
+
+  /** Staff of the clinic that can be used as an audit filter. */
+  async auditUsers(): Promise<AuditUserDto[]> {
+    return this.request(this.http.get<AuditUserDto[]>('/api/v1/audit/users', { headers: this.auth() }));
+  }
+
+  /** CSV export of the audit trail with the same filters as `audit`. */
+  async exportAuditCsv(query: AuditQuery): Promise<{ blob: Blob; filename: string }> {
+    const response = await this.request(
+      this.http.get('/api/v1/audit/export.csv', {
+        params: this.auditParams(query),
+        headers: this.auth(),
+        responseType: 'blob',
+        observe: 'response',
+      }),
+    );
+    return {
+      blob: response.body ?? new Blob(),
+      filename: this.filename(response) ?? `auditoria-${query.from}-${query.to}.csv`,
+    };
+  }
+
   /**
    * Settings of the clinic of the staff token (S8): the public profile plus the
    * reminder times. Needs an AUXILIAR token.
@@ -848,6 +888,15 @@ export class ClinicApi {
     let params = new HttpParams().set('from', query.from).set('to', query.to);
     if (query.dentistId) params = params.set('dentistId', query.dentistId);
     if (query.format === 'pdf') params = params.set('format', 'pdf');
+    return params;
+  }
+
+  private auditParams(query: AuditQuery): HttpParams {
+    let params = new HttpParams().set('from', query.from).set('to', query.to);
+    if (query.userId) params = params.set('userId', query.userId);
+    if (query.action) params = params.set('action', query.action);
+    if (query.page !== undefined) params = params.set('page', String(query.page));
+    if (query.size !== undefined) params = params.set('size', String(query.size));
     return params;
   }
 

@@ -7,6 +7,10 @@ import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.Ma
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.ManagedAppointmentResult;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivens.AppointmentRepository;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivens.ClinicZonePort;
+import co.edu.unipamplona.villadent.modules.audit.domain.model.AuditAction;
+import co.edu.unipamplona.villadent.modules.audit.domain.model.AuditTargetType;
+import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryCommand;
+import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryUseCase;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivers.DentistResult;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivers.FindDentistUseCase;
 import co.edu.unipamplona.villadent.modules.patients.domain.ports.drivers.FindPatientUseCase;
@@ -36,6 +40,7 @@ public class ManageAppointmentService implements ManageAppointmentUseCase {
     private final Clock clock;
     private final ClinicZonePort zones;
     private final EffectiveAvailability availability;
+    private final RecordAuditEntryUseCase audit;
 
     public ManageAppointmentService(
             AppointmentRepository appointments,
@@ -47,7 +52,8 @@ public class ManageAppointmentService implements ManageAppointmentUseCase {
             ManageTokenGenerator tokenGenerator,
             Clock clock,
             ClinicZonePort zones,
-            EffectiveAvailability availability) {
+            EffectiveAvailability availability,
+            RecordAuditEntryUseCase audit) {
         this.appointments = appointments;
         this.patients = patients;
         this.dentists = dentists;
@@ -58,6 +64,7 @@ public class ManageAppointmentService implements ManageAppointmentUseCase {
         this.clock = clock;
         this.zones = zones;
         this.availability = availability;
+        this.audit = audit;
     }
 
     @Override
@@ -69,8 +76,10 @@ public class ManageAppointmentService implements ManageAppointmentUseCase {
     @Override
     @Transactional
     public ManagedAppointmentResult confirm(String token) {
-        Appointment appointment = load(token).confirm();
-        return toResult(appointments.save(appointment));
+        Appointment saved = appointments.save(load(token).confirm());
+        audit.record(RecordAuditEntryCommand.patient(
+                AuditAction.CONFIRMAR_CITA, AuditTargetType.CITA, String.valueOf(saved.id())));
+        return toResult(saved);
     }
 
     @Override
@@ -78,6 +87,8 @@ public class ManageAppointmentService implements ManageAppointmentUseCase {
     public ManagedAppointmentResult cancel(String token) {
         Appointment appointment = load(token).cancel();
         Appointment saved = appointments.save(appointment);
+        audit.record(RecordAuditEntryCommand.patient(
+                AuditAction.CANCELAR_CITA, AuditTargetType.CITA, String.valueOf(saved.id())));
         cancelReminder.cancel(saved.id());
         return toResult(saved);
     }
@@ -110,6 +121,8 @@ public class ManageAppointmentService implements ManageAppointmentUseCase {
             // The manage link always speaks the patient's message, whatever the origin.
             throw new SlotTakenException(Appointment.PUBLIC_CONFLICT);
         }
+        audit.record(RecordAuditEntryCommand.patient(
+                AuditAction.REPROGRAMAR_CITA, AuditTargetType.CITA, String.valueOf(saved.id())));
         scheduleReminder.schedule(saved.id());
         return toResult(saved);
     }

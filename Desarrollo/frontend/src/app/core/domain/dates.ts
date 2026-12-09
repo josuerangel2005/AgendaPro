@@ -68,6 +68,33 @@ export function formatDateTime(iso: string): string {
   return `${day}/${month}/${d.getFullYear()} ${hours}:${minutes}`;
 }
 
+/** ISO-8601 instant → `dd/mm/yyyy HH:mm` in the given time zone (fallback: local). */
+export function formatDateTimeInZone(iso: string, timeZone?: string | null): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: timeZone ?? undefined,
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(new Date(iso));
+    const part = (type: string): string => parts.find((value) => value.type === type)?.value ?? '';
+    const day = part('day');
+    const month = part('month');
+    const year = part('year');
+    const hour = part('hour');
+    const minute = part('minute');
+    if (!day || !month || !year || !hour || !minute) {
+      return formatDateTime(iso);
+    }
+    return `${day}/${month}/${year} ${hour}:${minute}`;
+  } catch {
+    return formatDateTime(iso);
+  }
+}
+
 /** e.g. `miércoles 14 de octubre de 2026`. */
 export function formatLongDate(key: string): string {
   const d = fromDateKey(key);
