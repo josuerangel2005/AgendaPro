@@ -4,18 +4,24 @@ import {
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
   input,
   OnDestroy,
   signal,
 } from '@angular/core';
-import { LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
+import {
+  LucideChevronLeft,
+  LucideChevronRight,
+  LucidePause,
+  LucidePlay,
+} from '@lucide/angular';
 import type { ClinicGalleryImage } from '../../../core/clinic/clinic-config.service';
 
 /** Time each photo stays on screen before the carousel moves on its own. */
-export const GALLERY_AUTOPLAY_MS = 4000;
+export const GALLERY_AUTOPLAY_MS = 6000;
 /** Time the row takes to slide from one photo to the next; the snap waits for it. */
-export const GALLERY_SLIDE_MS = 1000;
+export const GALLERY_SLIDE_MS = 700;
 /** Frames the browser needs to paint the swapped copy before the transition comes back. */
 export const GALLERY_SNAP_SETTLE_MS = 50;
 
@@ -41,12 +47,12 @@ function prefersReducedMotion(): boolean {
  */
 @Component({
   selector: 'app-clinic-gallery',
-  imports: [LucideChevronLeft, LucideChevronRight],
+  imports: [LucideChevronLeft, LucideChevronRight, LucidePause, LucidePlay],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block size-full' },
   template: `
     <div
-      class="group relative size-full touch-pan-y overflow-hidden bg-muted"
+      class="group relative size-full touch-pan-y overflow-hidden bg-muted outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       role="group"
       aria-roledescription="carrusel"
       [attr.aria-label]="'Fotos de ' + clinicName()"
@@ -55,13 +61,17 @@ function prefersReducedMotion(): boolean {
       (pointerdown)="onPointerDown($event)"
       (pointerup)="onPointerUp($event)"
       (pointercancel)="startX = null"
+      (pointerenter)="hovering.set(true)"
+      (pointerleave)="hovering.set(false)"
+      (focusin)="focused.set(true)"
+      (focusout)="onFocusOut($event)"
     >
       <!-- S16: the row carries a copy of the last photo before the first and a copy of the
            first after the last. Next always moves right, and the copy is swapped for the real
            photo with the transition off, so the eye never sees a jump back. -->
       <div
         data-gallery-track
-        class="flex h-full w-full transition-transform duration-1000 ease-out motion-reduce:transition-none"
+        class="flex h-full w-full transition-transform duration-700 ease-out motion-reduce:transition-none"
         [style.transform]="transform()"
         [style.transition]="transitioning() ? null : 'none'"
       >
@@ -70,6 +80,7 @@ function prefersReducedMotion(): boolean {
             [src]="srcOf(image)"
             [alt]="altOf(image)"
             class="h-full w-full shrink-0 object-cover"
+            [class.object-[50%_30%]]="bleed()"
             decoding="async"
             [attr.fetchpriority]="i === 1 ? 'high' : null"
             [attr.aria-hidden]="i === activePosition() ? null : 'true'"
@@ -84,6 +95,7 @@ function prefersReducedMotion(): boolean {
         <button
           type="button"
           class="absolute left-3 top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full opacity-0 outline-none transition-opacity duration-200 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-reduce:transition-none lg:flex"
+          [class.xl:hidden]="bleed()"
           aria-label="Foto anterior"
           (click)="previous()"
         >
@@ -96,6 +108,7 @@ function prefersReducedMotion(): boolean {
         <button
           type="button"
           class="absolute right-3 top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full opacity-0 outline-none transition-opacity duration-200 group-hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card motion-reduce:transition-none lg:flex"
+          [class.xl:hidden]="bleed()"
           aria-label="Foto siguiente"
           (click)="next()"
         >
@@ -107,8 +120,41 @@ function prefersReducedMotion(): boolean {
         </button>
       }
 
-      @if (reducedMotion && images().length > 1) {
-        <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
+      @if (images().length > 1) {
+        <!-- Where the visitor is in the row, without adding tab stops or a numeric counter. -->
+        <div
+          class="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center"
+          aria-hidden="true"
+        >
+          <span class="flex items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1.5">
+            @for (image of images(); track image.id; let i = $index) {
+              @if (currentNumber() === i + 1) {
+                <span class="h-1.5 w-4 rounded-full bg-white"></span>
+              } @else {
+                <span class="h-1.5 w-1.5 rounded-full bg-white/60"></span>
+              }
+            }
+          </span>
+        </div>
+
+        <!-- WCAG 2.2.2: the visitor can always stop the automatic advance. Reduced motion has
+             no automatic advance to stop, so the control is not shown. -->
+        @if (!reducedMotion) {
+          <button
+            type="button"
+            class="absolute bottom-3 right-3 z-10 flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground outline-none transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+            [attr.aria-label]="paused() ? 'Reanudar el carrusel' : 'Pausar el carrusel'"
+            (click)="togglePause()"
+          >
+            @if (paused()) {
+              <svg lucidePlay class="size-4" aria-hidden="true"></svg>
+            } @else {
+              <svg lucidePause class="size-4" aria-hidden="true"></svg>
+            }
+          </button>
+        }
+
+        <p class="sr-only" role="status" [attr.aria-live]="liveMode()">{{ announcement() }}</p>
       }
     </div>
   `,
@@ -116,6 +162,8 @@ function prefersReducedMotion(): boolean {
 export class ClinicGallery implements OnDestroy {
   readonly images = input<ClinicGalleryImage[]>([]);
   readonly clinicName = input('la clínica');
+  /** A photo that fills a panel behind copy: the arrows would sit under the fade. */
+  readonly bleed = input(false);
 
   /** Position in `slides()`: 0 is the copy of the last photo, 1..n the real ones. */
   protected readonly position = signal(1);
@@ -125,24 +173,55 @@ export class ClinicGallery implements OnDestroy {
   protected startX: number | null = null;
   /** S16: reduced motion turns the automatic advance and the slide off. */
   protected readonly reducedMotion = prefersReducedMotion();
+  /** The visitor asked the carousel to stop; hover, focus and a hidden tab hold it too. */
+  protected readonly paused = signal(false);
+  protected readonly hovering = signal(false);
+  protected readonly focused = signal(false);
+  private readonly documentHidden = signal(false);
+  /** Bumped by a manual move so the automatic countdown starts over from that photo. */
+  private readonly restartTick = signal(0);
 
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private snapTimer: ReturnType<typeof setTimeout> | null = null;
   private reenableTimer: ReturnType<typeof setTimeout> | null = null;
+  private visibilityListener: (() => void) | null = null;
 
   constructor() {
     effect((onCleanup) => {
-      // One interval per render at most; it restarts when the photo set changes.
-      if (this.reducedMotion || this.images().length < 2) return;
-      const timer = setInterval(() => this.next(), GALLERY_AUTOPLAY_MS);
+      // One interval per render at most; it restarts when the photo set changes or the
+      // visitor takes over, and after every manual move.
+      this.restartTick();
+      if (!this.autoplayEnabled()) return;
+      const timer = setInterval(() => this.move(1), GALLERY_AUTOPLAY_MS);
       onCleanup(() => clearInterval(timer));
     });
+
+    if (typeof document !== 'undefined') {
+      this.visibilityListener = () => this.documentHidden.set(document.hidden);
+      document.addEventListener('visibilitychange', this.visibilityListener);
+      this.documentHidden.set(document.hidden);
+    }
   }
 
   ngOnDestroy(): void {
     this.clearSnap();
     if (this.reenableTimer !== null) clearTimeout(this.reenableTimer);
+    if (this.visibilityListener !== null) {
+      document.removeEventListener('visibilitychange', this.visibilityListener);
+      this.visibilityListener = null;
+    }
   }
+
+  private readonly autoplayEnabled = computed(
+    () =>
+      !this.reducedMotion &&
+      this.images().length > 1 &&
+      !this.paused() &&
+      !this.hovering() &&
+      !this.focused() &&
+      !this.documentHidden(),
+  );
 
   /** The row: last copy, the real photos, first copy. A single photo needs no copies. */
   protected readonly slides = computed<ClinicGalleryImage[]>(() => {
@@ -160,12 +239,27 @@ export class ClinicGallery implements OnDestroy {
     () => 'translateX(-' + this.activePosition() * 100 + '%)',
   );
 
+  /** The photo being shown, counting from 1 and following the real set, not the copies. */
+  protected readonly currentNumber = computed(() => {
+    const count = this.images().length;
+    if (count < 2) return 1;
+    const position = this.position();
+    if (position === 0) return count;
+    return position > count ? 1 : position;
+  });
+
   protected readonly announcement = computed(() => {
     const count = this.images().length;
     if (count < 2) return '';
-    const number = this.position() === 0 ? count : Math.min(this.position(), count);
-    return `Foto ${number} de ${count}.`;
+    return `Foto ${this.currentNumber()} de ${count}.`;
   });
+
+  /** The live region speaks when the carousel is not moving on its own, never on autoplay. */
+  protected readonly liveMode = computed(() =>
+    this.reducedMotion || this.paused() || this.hovering() || this.focused()
+      ? 'polite'
+      : 'off',
+  );
 
   protected srcOf(image: ClinicGalleryImage): string {
     return galleryImageUrl(image.url);
@@ -178,11 +272,32 @@ export class ClinicGallery implements OnDestroy {
   }
 
   protected next(): void {
-    this.move(1);
+    this.manualMove(1);
   }
 
   protected previous(): void {
-    this.move(-1);
+    this.manualMove(-1);
+  }
+
+  protected togglePause(): void {
+    const willPlay = this.paused();
+    this.paused.set(!willPlay);
+    if (willPlay) {
+      // Resuming wins over the hold that came from where the cursor or the focus was.
+      this.hovering.set(false);
+      this.focused.set(false);
+    }
+  }
+
+  protected onFocusOut(event: FocusEvent): void {
+    const next = event.relatedTarget as Node | null;
+    if (next !== null && this.host.nativeElement.contains(next)) return;
+    this.focused.set(false);
+  }
+
+  private manualMove(delta: number): void {
+    this.restartTick.update((tick) => tick + 1);
+    this.move(delta);
   }
 
   protected onKey(event: KeyboardEvent): void {

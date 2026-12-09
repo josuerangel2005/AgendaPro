@@ -5,6 +5,7 @@ import { ClinicApi } from '../../../core/api/clinic-api';
 import { createFakeStore, DENTISTS, FakeStore, PROCEDURES, provideFakeStore } from '../../../shared/testing/fake-store';
 import { provideFakeClinicConfig } from '../../../shared/testing/clinic-config.fixture';
 import { clickButton, getByText, settle, text, typeInto } from '../../../shared/testing/dom';
+import { formatCop } from '../../../shared/booking/slot-picker';
 import { BookingFlow } from './booking-flow';
 
 // Wednesday 2026-10-14 09:10; Thursday 15 at 10:00 is free for Dra. Villamizar (d1).
@@ -99,11 +100,46 @@ describe('BookingFlow', () => {
     expect(text(el)).toContain('Empieza por el procedimiento y elige al odontólogo que lo realiza.');
     const button = getByText<HTMLButtonElement>(el, 'button', 'Continuar');
     expect(button.disabled).toBe(false);
-    expect(button.getAttribute('aria-disabled')).toBe('true');
+    // The control is enabled and validates on click (CP-RNF02-02): it is not disabled.
+    expect(button.hasAttribute('aria-disabled')).toBe(false);
     const describedBy = button.getAttribute('aria-describedby');
     expect(describedBy).toBeTruthy();
     expect(el.querySelector(`#${describedBy}`)?.textContent).toContain('odontólogo');
     expect(el.querySelector('li[aria-current="step"]')?.textContent).toContain('Elige tu horario');
+  });
+
+  it('draws a single three-step bar stepper with the flow labels', () => {
+    create();
+    const steppers = el.querySelectorAll('ol[aria-label="Progreso"]');
+    expect(steppers).toHaveLength(1);
+    const items = Array.from(steppers[0].querySelectorAll('li'));
+    expect(items).toHaveLength(3);
+    const labels = items.map((li) => text(li));
+    expect(labels[0]).toContain('Elige tu horario');
+    expect(labels[1]).toContain('Tus datos');
+    expect(labels[2]).toContain('Confirma tu cita');
+    expect(items[0].getAttribute('aria-current')).toBe('step');
+    expect(items[1].getAttribute('aria-current')).toBeNull();
+  });
+
+  it('puts the live summary ticket next to the step panel', () => {
+    create();
+    const ticket = el.querySelector('aside[aria-label="Resumen de tu cita"]') as HTMLElement | null;
+    expect(ticket).not.toBeNull();
+    expect(text(ticket as HTMLElement)).toContain('Resumen de tu cita');
+    expect(text(ticket as HTMLElement)).toContain('Por definir');
+  });
+
+  it('updates the ticket once the visitor picks a slot', async () => {
+    create();
+    await pickSlot();
+    const ticket = el.querySelector('aside[aria-label="Resumen de tu cita"]') as HTMLElement;
+    expect(text(ticket)).toContain('Limpieza');
+    expect(text(ticket)).toContain(formatCop(30000).replace(/\s+/g, ' '));
+    expect(text(ticket)).toContain('Dra. Laura Villamizar');
+    expect(text(ticket)).toContain('15/10/2026');
+    expect(text(ticket)).toContain('10:00 AM');
+    expect(text(ticket)).toContain('30 min');
   });
 
   it('announces the requirement in a live region when continuing with an incomplete selection', () => {
@@ -193,6 +229,8 @@ describe('BookingFlow', () => {
     expect(text(el)).toContain('Guarda este código: VD-3000');
     expect(text(el)).toContain('Apenas agendes te enviamos una confirmación por WhatsApp');
     expect(text(el)).toContain('Además, recibirás un recordatorio');
+    // The confirmation paints its own summary; the live ticket is not repeated there.
+    expect(el.querySelector('aside[aria-label="Resumen de tu cita"]')).toBeNull();
   });
 
   // E7/#5: step 2 asked for the patient's data with nothing on the screen saying which
@@ -211,7 +249,9 @@ describe('BookingFlow', () => {
     expect(text(reminder)).toContain('15/10/2026');
     expect(text(reminder)).toContain('10:00 AM');
     // It is a reminder, not the summary: the appointment summary stays on step 3.
-    expect(el.querySelector('dl')).toBeNull();
+    // The only description list on step 2 belongs to the live ticket.
+    const summaries = Array.from(el.querySelectorAll('dl'));
+    expect(summaries.every((dl) => dl.closest('aside[aria-label="Resumen de tu cita"]') !== null)).toBe(true);
     // And it comes before the form that asks for the patient's data.
     const form = el.querySelector('#pac-nombre') as HTMLElement;
     expect(reminder.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

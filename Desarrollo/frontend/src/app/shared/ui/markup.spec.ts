@@ -49,12 +49,22 @@ describe('shared ui markup', () => {
 
   it('renders the public header with the clinic logo and staff link', () => {
     const header = render().querySelector('header') as HTMLElement;
-    expect(header.querySelector('a[aria-label="Villadent AgendaPro, ir al inicio"]')?.getAttribute('href')).toBe('/');
+    // The link name repeats the visible name and tagline so axe's label-content-name-mismatch holds.
+    expect(
+      header
+        .querySelector('a[aria-label="Villadent Odontología familiar en Villa del Rosario., ir al inicio"]')
+        ?.getAttribute('href'),
+    ).toBe('/');
     // The clinic of the host carries its own logo (S7), uploaded to Cloudinary.
-    expect(header.querySelector('a[aria-label="Villadent AgendaPro, ir al inicio"] img')?.getAttribute('src')).toBe(
-      'https://res.cloudinary.com/agendapro/villadent.png',
-    );
-    expect(text(header)).toContain('AgendaPro');
+    expect(
+      header
+        .querySelector(
+          'a[aria-label="Villadent Odontología familiar en Villa del Rosario., ir al inicio"] img',
+        )
+        ?.getAttribute('src'),
+    ).toBe('https://res.cloudinary.com/agendapro/villadent.png');
+    expect(text(header)).toContain('Villadent');
+    expect(text(header)).toContain('Odontología familiar en Villa del Rosario.');
     const staff = header.querySelector<HTMLAnchorElement>('a[href="/ingreso"]');
     expect(staff?.getAttribute('href')).toBe('/ingreso');
   });
@@ -63,7 +73,7 @@ describe('shared ui markup', () => {
    * S8: on a phone the header controls must fit. The staff link keeps its full label
    * for screen readers but paints the lock alone, and the logo is capped.
    */
-  it('keeps the header inside a phone: capped logo and icon-only staff link', () => {
+  it('keeps the header inside a phone: capped logo and a compact staff pill', () => {
     const header = render().querySelector('header') as HTMLElement;
 
     const logos = Array.from(header.querySelectorAll('a[aria-label$="ir al inicio"] img'));
@@ -76,11 +86,11 @@ describe('shared ui markup', () => {
     expect(header.querySelector('app-theme-toggle')).toBeNull();
 
     const staff = header.querySelector('a[href="/ingreso"]') as HTMLAnchorElement;
-    expect(staff.className).toContain('min-w-11');
+    expect(staff.className).toContain('min-h-11');
+    expect(staff.className).toContain('rounded-full');
     const label = staff.querySelector('span') as HTMLElement;
-    expect(label.className).toContain('sr-only');
-    expect(label.className).toContain('sm:not-sr-only');
-    expect(text(label)).toBe('Ingreso del personal');
+    expect(label.className).not.toContain('sr-only');
+    expect(text(label)).toBe('Personal');
   });
 
   it('hides the staff link once the visitor is already on /ingreso', async () => {
@@ -172,7 +182,7 @@ describe('shared ui markup', () => {
     expect(staff.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     // One label at every width: the full copy, not a mobile shorthand.
     const labels = Array.from(staff.querySelectorAll('span')).map((span) => text(span));
-    expect(labels).toEqual(['Ingreso del personal']);
+    expect(labels).toEqual(['Personal']);
   });
 
   it('gives the staff link a full-opacity 2px focus ring', () => {

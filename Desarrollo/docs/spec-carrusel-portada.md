@@ -55,37 +55,71 @@ no la toca.
 
 ## 4. Portada
 
-Orden: carrusel, primer paso del agendamiento con «Próximos horarios» a su derecha, «Nuestro
-equipo», pie sin cambios. «¿Cómo funciona?» sale de la página.
+Orden: portada con carrusel, reserva, «Nuestro equipo», pie. «¿Cómo funciona?» sale de la página.
 
-- **Carrusel** (`clinic-gallery.ts`): ocupa todo el ancho de la pantalla y va pegado al
-  encabezado, sin contenedor ni marco redondeado; el resto de la página conserva su contenedor.
-  El marco usa una proporción por punto de quiebre
-  (`3/2` en móvil, `16/9` desde 640 y `13/5` desde 1024) y un alto acotado
-  (`min-h-[12.6rem]`, `max-h-[min(63vh,30.6rem)]`), de modo que el zoom del navegador o una pantalla
-  baja no conviertan el banner en una pared; la imagen lo cubre con `object-cover`. Avanza solo cada
-  4 s y la fila de fotos se desliza 1 s hacia el lado del cambio, para que se vea una foto dar
-  paso a la siguiente. La fila lleva una copia de la última antes de la primera y una copia de la
-  primera después de la última: al llegar al final sigue avanzando hacia la derecha, la copia entra
-  y se cambia por la foto real sin transición, sin salto hacia atrás (y lo mismo al ir hacia la
-  izquierda). Con `prefers-reduced-motion` no hay avance automático ni deslizamiento. Flechas de 44 px, flechas del teclado y swipe. Primera imagen con `fetchpriority`, el resto bajo demanda; las
-  URLs de Cloudinary se transforman a `f_auto,q_auto,w_1600`. Las flechas van una a cada lado,
-  centradas verticalmente, circulares y con el color primario de la clínica. El contador de fotos
-  ya no se muestra. Una sola foto no muestra controles. Sin fotos, banda de marca con el logo. **Sin overlay**: la dirección y los
-  horarios no se pintan encima de las fotos; siguen en el pie.
-- **Nuestro equipo**: una fila horizontal de tarjetas, una por persona, con su foto circular
-  arriba (o las iniciales), el nombre y el cargo. La fila se desplaza en horizontal con las
-  flechas laterales en escritorio y con el gesto de deslizar en el teléfono. La fila repite el
-  personal tres veces y se recentra en la copia real cuando se acerca a un extremo, así después
-  de la última sale la primera y al revés, sin detenerse en ninguno de los dos lados. La
-  descripción completa sigue en la ficha que abre cada tarjeta.
-- **Paso 1 y «Próximos horarios»**: `next-slots.ts` recupera la tarjeta que lee los próximos
-  días con cupo. En escritorio comparten fila: el paso ocupa el ancho disponible y la tarjeta
-  toma `20rem` a su derecha desde 1024; en móvil el paso va primero y la tarjeta debajo.
-- **Paso 1**: `booking-step-one.ts`, el mismo markup, ids y textos que el flujo. Continuar
-  navega a `/agendar?paso=2&odontologo=…&procedimiento=…&fecha=…&hora=…`; el flujo revalida la
-  franja contra la API y, si ya no está libre, arranca en el paso 1 con el mismo aviso de
-  conflicto. `/agendar` sin parámetros conserva los tres pasos (CP-RF07-01 y las suites E2E).
+- **Portada** (`landing-page.ts`): un panel redondeado con el color profundo de la clínica, separado
+  del encabezado y casi a todo el ancho del viewport: solo lo separan unos márgenes cortos
+  (`px-2`, `sm:px-3`, `lg:px-4`), sin el tope del contenedor. Su proporción es ancha y baja
+  (`xl:min-h-[clamp(23rem,30vw,34rem)]`, ≈3.3:1) como en la referencia. Hasta 1279 px se parte en
+  dos: a la izquierda el nombre de la clínica en una píldora con icono de destellos, el título
+  «Agenda tu cita en {clínica}» con la segunda línea en el tono claro, el párrafo de apoyo y tres
+  beneficios con icono (proceso rápido, confirmación por WhatsApp, atención de calidad); a la
+  derecha el carrusel, que ocupa toda esa mitad con las esquinas redondeadas del panel. Desde
+  1280 px la foto pasa a sangre completa detrás del texto, que ocupa el 44 % del ancho, y el teal
+  del panel se disuelve en ella con un corte diagonal suave
+  (`linear-gradient(76deg, var(--brand-deep) 44%, transparent 57%)`), de modo que la promesa queda
+  siempre sobre color sólido y la imagen abre desde el centro. En pantallas angostas se apilan:
+  texto arriba y fotos debajo. Los beneficios van en una sola fila con divisores finos cuando el
+  ancho lo permite. Los tonos profundo, suave y claro se derivan del color primario de cada
+  clínica, así que otra clínica ve su propia paleta.
+- **Carrusel** (`clinic-gallery.ts`): en la mitad derecha de la portada cubre ese panel con
+  `object-cover`. En móvil usa `4/3` y desde 640 `16/9`; en escritorio llena el alto del panel, y
+  desde 1280 px ocupa el panel entero (`inset-0`, alto mínimo de `clamp(23rem, 30vw, 34rem)`), de modo que el zoom del
+  navegador o una pantalla baja no lo conviertan en una pared. Avanza solo cada 6 s y la fila de
+  fotos se desliza 700 ms hacia el lado del cambio, para
+  que se vea una foto dar paso a la siguiente. La fila lleva una copia de la última antes de la
+  primera y una copia de la primera después de la última: al llegar al final sigue avanzando hacia
+  la derecha, la copia entra y se cambia por la foto real sin transición, sin salto hacia atrás (y
+  lo mismo al ir hacia la izquierda). Con `prefers-reduced-motion` no hay avance automático ni
+  deslizamiento, y el control de pausa no se muestra. Flechas de 44 px, flechas del teclado y
+  swipe. Primera imagen con `fetchpriority`, el resto bajo demanda; las URLs de Cloudinary se
+  transforman a `f_auto,q_auto,w_1600`. Las flechas van una a cada lado, centradas verticalmente,
+  circulares y con el color primario de la clínica; en la portada a sangre (desde 1280 px) no se
+  pintan, porque el texto y el degradado las taparían, y quedan el teclado, el swipe y la pausa. El
+  avance se detiene mientras el puntero está
+  sobre el carrusel, mientras el foco del teclado sigue dentro de él y mientras la pestaña está
+  oculta. Un botón de pausa de 44 px, siempre visible en la esquina inferior derecha, alterna entre
+  «Pausar el carrusel» y «Reanudar el carrusel»; al reanudar, el intervalo vuelve a empezar. Abajo
+  al centro, unos puntos sin números ni cifras indican cuántas fotos hay y en cuál va, son
+  decorativos (`aria-hidden`, sin foco ni clic) y no sustituyen al contador retirado. Una región
+  viva (`role="status"`) anuncia «Foto N de M»: queda en `aria-live="off"` mientras el avance es
+  automático y pasa a `polite` cuando está en pausa, con el puntero encima o con el foco dentro. El
+  contenedor muestra un anillo de foco interior, para que `overflow-hidden` no lo recorte. Una sola
+  foto no muestra controles (ni flechas, ni puntos, ni pausa). Sin fotos, el panel muestra el logo
+  sobre una placa blanca. **Sin overlay**: la dirección y los horarios no se pintan encima de las
+  fotos; siguen en el pie.
+- **Reserva**: fondo tenue derivado del primario. En escritorio, dos columnas: a la izquierda una
+  tarjeta de invitación («Reserva tu cita en pocos pasos», con icono de calendario y una muela
+  plana dibujada) y una tarjeta de confianza («Tus datos están seguros»); a la derecha la tarjeta
+  del formulario, con un paso a paso visible de cuatro pasos (Procedimiento, Profesional, Fecha,
+  Hora) que marca en cuál va según lo elegido. El primer paso ofrece los procedimientos como
+  tarjetas con icono, duración y precio, en lugar de un desplegable; los pasos siguientes son los
+  mismos de siempre. En pantallas angostas las tarjetas se apilan y el formulario va último.
+  Continuar es una píldora de ancho completo y navega a
+  `/agendar?paso=2&odontologo=…&procedimiento=…&fecha=…&hora=…`; el flujo revalida la franja
+  contra la API y, si ya no está libre, arranca en el paso 1 con el mismo aviso de conflicto.
+  `/agendar` sin parámetros conserva los tres pasos (CP-RF07-01 y las suites E2E). La tarjeta
+  «Próximos horarios» sigue retirada: repetía el horario de apertura de la clínica y dejaba una
+  columna vacía en escritorio y contenido no accionable en el teléfono.
+- **Nuestro equipo**: una fila horizontal de tarjetas, una por persona, con un retrato en `4/5`
+  arriba (la foto o las iniciales sobre el tono suave) y el nombre y el cargo debajo. La fila se
+  desplaza en horizontal con las flechas laterales en escritorio y con el gesto de deslizar en el
+  teléfono. La fila repite el personal tres veces y se recentra en la copia real cuando se acerca a
+  un extremo, así después de la última sale la primera y al revés, sin detenerse en ninguno de los
+  dos lados. La descripción completa sigue en la ficha que abre cada tarjeta.
+- **Pie**: cierra la página con el tono profundo de la clínica y las esquinas superiores
+  redondeadas; el logo va sobre una placa blanca para que el wordmark oscuro se lea. Mantiene
+  contacto y horarios.
 
 ## 5. Pruebas
 

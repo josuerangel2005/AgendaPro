@@ -56,9 +56,11 @@ describe('public pages', () => {
 
   it('renders the landing page', async () => {
     const el = await open('/');
-    expect(text(el)).toContain('Agenda tu cita en Villadent');
+    expect(text(el)).toContain('Tu cita en Villadent');
     expect(text(el)).toContain('1. ¿Qué procedimiento necesitas?');
-    expect(text(el)).toContain('Próximos horarios');
+    expect(el.querySelector('app-booking-step-one')).not.toBeNull();
+    expect(el.querySelector('app-next-slots')).toBeNull();
+    expect(text(el)).not.toContain('Próximos horarios');
     expect(getByText(el, 'button', 'Continuar')).not.toBeNull();
     expect(text(el)).toContain('Dr. Andrés Peña');
     expect(text(el)).toContain('Nuestro equipo');
@@ -78,6 +80,7 @@ describe('public pages', () => {
   it('renders the booking page', async () => {
     const el = await open('/agendar');
     expect(text(el)).toContain('Elige tu horario');
+    expect(el.querySelector('.page-header')?.className).toContain('max-w-6xl');
   });
 
   it('binds the appointment token and action from the URL', async () => {

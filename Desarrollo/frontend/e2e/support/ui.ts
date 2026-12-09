@@ -6,7 +6,6 @@ import {
   formatLongDate,
   formatTimeLabel,
   fromDateKey,
-  shortDayName,
   toDateKey,
 } from './dates';
 
@@ -85,13 +84,15 @@ export async function selectDentistInPicker(
   dentist: DentistDto,
 ): Promise<void> {
   const compact = scope.locator('#sp-dentista-select');
-  if ((await compact.count()) > 0) {
+  const radios = scope.getByRole('radiogroup', { name: 'Odontólogo' });
+  // Wait for whichever control this layout renders: a select when compact, radios otherwise.
+  await expect(compact.or(radios)).toBeVisible();
+  if (await compact.isVisible()) {
     await compact.selectOption(String(dentist.id));
     return;
   }
 
-  await scope
-    .getByRole('radiogroup', { name: 'Odontólogo' })
+  await radios
     .getByRole('radio', { name: new RegExp(escapeRegExp(dentist.name)) })
     .click();
 }
@@ -100,7 +101,18 @@ export async function selectProcedureInPicker(
   scope: Scope,
   procedure: ProcedureDto,
 ): Promise<void> {
-  await scope.locator('#sp-proc-select').selectOption(String(procedure.id));
+  const select = scope.locator('#sp-proc-select');
+  const radios = scope.getByRole('radiogroup', { name: 'Procedimiento' });
+  // Wait for whichever control this layout renders: a select on /agendar, radio
+  // buttons on the landing showcase.
+  await expect(select.or(radios)).toBeVisible();
+  if (await select.isVisible()) {
+    await select.selectOption(String(procedure.id));
+    return;
+  }
+  await radios
+    .getByRole('radio', { name: new RegExp(`^${escapeRegExp(procedure.name)}`) })
+    .click();
 }
 
 /** `findSlot` searches four weeks ahead; eight leaves headroom without hiding a wrong walk. */
@@ -142,7 +154,9 @@ export async function selectDayInPicker(scope: Scope, dateKey: string): Promise<
   const dayButton = scope
     .getByRole('radiogroup', { name: 'Día' })
     .getByRole('radio', {
-      name: new RegExp(`^${escapeRegExp(shortDayName(target))} ${target.getDate()}(?:\\s|$)`),
+      // Every day radio is named with its full date (`miércoles 9 de diciembre de 2026`),
+      // followed by `, hoy` for today and `: …` for a closed or past day.
+      name: new RegExp(`^${escapeRegExp(formatLongDate(target))}(?:,|:|$)`),
     });
 
   for (let hop = 0; hop <= MAX_WEEK_HOPS; hop += 1) {

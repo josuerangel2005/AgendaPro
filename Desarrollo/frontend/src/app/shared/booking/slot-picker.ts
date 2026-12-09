@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, OnInit, output, signal } from '@angular/core';
-import { LucideCheck, LucideChevronLeft, LucideChevronRight, LucideClock } from '@lucide/angular';
+import { LucideBadgeCheck, LucideCheck, LucideChevronLeft, LucideChevronRight, LucideClock, LucideSparkles, LucideStethoscope } from '@lucide/angular';
 import { ClinicConfigService } from '../../core/clinic/clinic-config.service';
 import {
   addDays,
@@ -52,8 +52,10 @@ const OPTION_IDLE = 'border-input hover:border-primary/40';
 const OPTION_ACTIVE = 'border-primary bg-accent/60';
 const NAV_BUTTON =
   'flex size-12 items-center justify-center rounded-md border border-input bg-card outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card';
-const EMPTY_HINT =
-  'rounded-xl border border-dashed border-border bg-card px-4 py-6 text-center text-sm text-muted-foreground text-pretty';
+/** Quieter arrows for the landing showcase, where only the month moves. */
+const SHOWCASE_NAV =
+  'flex size-8 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring';
+const EMPTY_HINT = 'text-sm leading-relaxed text-muted-foreground text-pretty';
 /**
  * The procedure decides which dentists can take the appointment, so the dentist section has
  * nothing to offer until one is chosen.
@@ -68,28 +70,98 @@ const NO_CAPABLE_DENTIST_HINT = 'Ningún odontólogo activo realiza este procedi
  */
 @Component({
   selector: 'app-slot-picker',
-  imports: [SelectField, LucideCheck, LucideClock, LucideChevronLeft, LucideChevronRight],
+  imports: [SelectField, LucideBadgeCheck, LucideCheck, LucideClock, LucideChevronLeft, LucideChevronRight, LucideSparkles, LucideStethoscope],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-6' },
   template: `
     <!-- Procedure -->
     <section class="flex flex-col gap-3" aria-labelledby="sp-proc">
-      <h2 id="sp-proc" class="card-title">
-        {{ fixedProcedure() || compact() ? 'Procedimiento' : '1. ¿Qué procedimiento necesitas?' }}
+      <h2
+        id="sp-proc"
+        [class]="showcase() ? 'flex items-center gap-2 text-base font-semibold' : 'card-title'"
+      >
+        @if (showcase()) {
+          <span
+            class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
+            aria-hidden="true"
+            >1<span class="sr-only">.</span></span
+          >
+          ¿Qué procedimiento necesitas?
+        } @else {
+          {{ fixedProcedure() || compact() ? 'Procedimiento' : '1. ¿Qué procedimiento necesitas?' }}
+        }
       </h2>
       @if (fixedProcedure() && procedure(); as p) {
         <div class="flex items-center justify-between rounded-md border border-border bg-muted px-4 py-3">
           <span class="text-sm font-medium">{{ p.name }}</span>
           <span class="flex items-center gap-1 text-xs tabular-nums text-muted-foreground">
             <svg lucideClock class="size-4" aria-hidden="true"></svg> {{ p.durationMinutes }} min
-            <span aria-hidden="true">·</span> {{ formatCop(p.priceCop) }}
+            <span aria-hidden="true">·</span> {{ formatPrice(p.priceCop) }}
           </span>
+        </div>
+      } @else if (showcase()) {
+        <div
+          role="radiogroup"
+          aria-label="Procedimiento"
+          class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5"
+          (keydown)="onGroupKeydown($event)"
+        >
+          @for (p of procedures(); track p.id; let i = $index) {
+            @let active = value().procedureId === p.id;
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="active"
+              [tabindex]="radioTabindex(value().procedureId, p.id, procedures()[0].id)"
+              (click)="patch({ procedureId: p.id })"
+              [class]="
+                cn(
+                  'relative flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border bg-card px-2 py-3 text-center ' + cardFocus,
+                  active ? optionActive : optionIdle
+                )
+              "
+            >
+              @if (active) {
+                <span
+                  class="absolute top-2 right-2 flex size-4 items-center justify-center rounded-full bg-primary text-primary-foreground"
+                  aria-hidden="true"
+                >
+                  <svg lucideCheck class="size-3"></svg>
+                </span>
+              }
+              <span
+                class="flex size-8 items-center justify-center rounded-md bg-primary/10 text-primary"
+                aria-hidden="true"
+              >
+                @switch (i % 4) {
+                  @case (0) {
+                    <svg lucideSparkles class="size-4"></svg>
+                  }
+                  @case (1) {
+                    <svg lucideStethoscope class="size-4"></svg>
+                  }
+                  @case (2) {
+                    <svg lucideBadgeCheck class="size-4"></svg>
+                  }
+                  @default {
+                    <svg lucideClock class="size-4"></svg>
+                  }
+                }
+              </span>
+              <span class="text-xs font-medium leading-tight">{{ p.name }}</span>
+              <!-- The size stays available to assistive tech, not as noise on the tile. -->
+              <span class="sr-only">
+                {{ p.durationMinutes }} min <span aria-hidden="true">·</span> {{ formatPrice(p.priceCop) }}
+              </span>
+            </button>
+          }
         </div>
       } @else {
         <app-select-field
           fieldId="sp-proc-select"
           label="Procedimiento"
           [labelHidden]="true"
+          inputClass="h-11"
           placeholder="Selecciona el procedimiento"
           [options]="procedureOptions()"
           [value]="value().procedureId"
@@ -100,8 +172,20 @@ const NO_CAPABLE_DENTIST_HINT = 'Ningún odontólogo activo realiza este procedi
 
     <!-- Dentist -->
     <section class="flex flex-col gap-3" aria-labelledby="sp-dentista">
-      <h2 id="sp-dentista" class="card-title">
-        {{ fixedDentist() || compact() ? 'Odontólogo' : '2. ¿Con quién deseas tu cita?' }}
+      <h2
+        id="sp-dentista"
+        [class]="showcase() ? 'flex items-center gap-2 text-base font-semibold' : 'card-title'"
+      >
+        @if (showcase()) {
+          <span
+            class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
+            aria-hidden="true"
+            >2<span class="sr-only">.</span></span
+          >
+          ¿Con quién deseas tu cita?
+        } @else {
+          {{ fixedDentist() || compact() ? 'Odontólogo' : '2. ¿Con quién deseas tu cita?' }}
+        }
       </h2>
       @if (fixedDentist() && dentist(); as d) {
         <div class="flex items-center gap-3 rounded-md border border-border bg-muted px-4 py-3">
@@ -118,18 +202,24 @@ const NO_CAPABLE_DENTIST_HINT = 'Ningún odontólogo activo realiza este procedi
         </div>
       } @else if (dentistHint(); as hint) {
         <p [class]="emptyHint">{{ hint }}</p>
-      } @else if (compact()) {
+      } @else if (compact() || showcase()) {
         <app-select-field
           fieldId="sp-dentista-select"
           label="Odontólogo"
           [labelHidden]="true"
-          placeholder="Selecciona un odontólogo"
+          inputClass="h-11"
+          placeholder="Selecciona un profesional"
           [options]="dentistOptions()"
           [value]="value().dentistId"
           (valueChange)="patch({ dentistId: $event })"
         />
       } @else {
-        <div role="radiogroup" aria-label="Odontólogo" class="grid gap-3 sm:grid-cols-3" (keydown)="onGroupKeydown($event)">
+        <div
+          role="radiogroup"
+          aria-label="Odontólogo"
+          class="grid gap-3 sm:grid-cols-3"
+          (keydown)="onGroupKeydown($event)"
+        >
           @for (d of capableDentists(); track d.id) {
             @let active = value().dentistId === d.id;
             <button
@@ -197,8 +287,20 @@ const NO_CAPABLE_DENTIST_HINT = 'Ningún odontólogo activo realiza este procedi
     <!-- Day -->
     <section class="flex flex-col gap-3" aria-labelledby="sp-fecha">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="sp-fecha" class="card-title">
-          {{ fixedProcedure() || compact() ? 'Día' : '3. Elige el día' }}
+        <h2
+          id="sp-fecha"
+          [class]="showcase() ? 'flex items-center gap-2 text-base font-semibold' : 'card-title'"
+        >
+          @if (showcase()) {
+            <span
+              class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
+              aria-hidden="true"
+              >3<span class="sr-only">.</span></span
+            >
+            Elige el día
+          } @else {
+            {{ fixedProcedure() || compact() ? 'Día' : '3. Elige el día' }}
+          }
         </h2>
         <div class="flex w-full items-center gap-2 sm:w-auto">
           <button
@@ -206,44 +308,65 @@ const NO_CAPABLE_DENTIST_HINT = 'Ningún odontólogo activo realiza este procedi
             (click)="shiftWeek(-7)"
             [disabled]="isCurrentWeek()"
             aria-label="Semana anterior"
-            [class]="cn(navButton, 'disabled:opacity-40')"
+            [class]="cn(showcase() ? showcaseNav : navButton, 'disabled:opacity-40')"
           >
             <svg lucideChevronLeft class="size-6"></svg>
           </button>
-          <span class="min-w-0 flex-1 text-center text-sm font-medium tabular-nums text-muted-foreground sm:min-w-44 sm:flex-none">{{ weekRange() }}</span>
-          <button type="button" (click)="shiftWeek(7)" aria-label="Semana siguiente" [class]="navButton">
+          <span class="min-w-0 flex-1 text-center text-sm font-medium tabular-nums text-muted-foreground sm:min-w-44 sm:flex-none">
+            @if (showcase()) {
+              <span class="capitalize">{{ monthLabel() }}</span>
+              <span class="sr-only">{{ weekRange() }}</span>
+            } @else {
+              {{ weekRange() }}
+            }
+          </span>
+          <button
+            type="button"
+            (click)="shiftWeek(7)"
+            aria-label="Semana siguiente"
+            [class]="showcase() ? showcaseNav : navButton"
+          >
             <svg lucideChevronRight class="size-6"></svg>
           </button>
         </div>
       </div>
-      <div role="radiogroup" aria-label="Día" class="grid grid-cols-3 gap-2 sm:grid-cols-7" (keydown)="onGroupKeydown($event)">
+      <div
+        role="radiogroup"
+        aria-label="Día"
+        [class]="cn('grid gap-2', showcase() ? 'grid-cols-7' : 'grid-cols-4 sm:grid-cols-7')"
+        (keydown)="onGroupKeydown($event)"
+      >
         @for (day of days(); track day.key) {
           @let active = value().date === day.key;
           <button
             type="button"
             role="radio"
             [attr.aria-checked]="active"
-            [attr.aria-label]="day.closedLabel"
+            [attr.aria-label]="day.label"
             [tabindex]="!day.past && !day.closed && day.key === dayTabStop() ? 0 : -1"
             [disabled]="day.past || day.closed"
             (click)="patch({ date: day.key })"
             [class]="
               cn(
-                'flex min-h-20 flex-col items-center justify-center gap-0.5 rounded-md border bg-card ' +
+                'flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-lg border bg-card ' +
                   cardFocus +
-                  ' disabled:cursor-not-allowed disabled:opacity-40',
+                  ' disabled:cursor-not-allowed disabled:border-border disabled:bg-background disabled:text-muted-foreground',
                 active ? 'border-primary bg-primary text-primary-foreground' : optionIdle
               )
             "
           >
-            <span [class]="cn('text-xs font-medium', active ? 'text-primary-foreground/80' : 'text-muted-foreground')">
+            <span
+              [class]="cn('text-xs font-medium capitalize', active ? 'text-primary-foreground/80' : 'text-muted-foreground')"
+            >
               {{ day.shortName }}
             </span>
-            <span class="text-xl font-semibold leading-none tabular-nums">{{ day.dayOfMonth }}</span>
+            <span class="text-lg font-semibold leading-none tabular-nums">{{ day.dayOfMonth }}</span>
             @if (day.closed) {
-              <span class="text-xs font-semibold text-muted-foreground">Cerrado</span>
+              <span class="text-[10px] font-semibold text-muted-foreground">Cerrado</span>
+            } @else if (day.past) {
+              <span class="text-[10px] font-semibold text-muted-foreground">Pasado</span>
             } @else if (day.today) {
-              <span [class]="cn('text-xs font-semibold', active ? 'text-primary-foreground/80' : 'text-primary')">Hoy</span>
+              <span [class]="cn('text-[10px] font-semibold', active ? 'text-primary-foreground/80' : 'text-primary')">Hoy</span>
             }
           </button>
         }
@@ -251,9 +374,21 @@ const NO_CAPABLE_DENTIST_HINT = 'Ningún odontólogo activo realiza este procedi
     </section>
 
     <!-- Hours -->
-    <section class="flex flex-col gap-3" aria-labelledby="sp-hora" aria-live="polite">
-      <h2 id="sp-hora" class="card-title">
-        {{ fixedProcedure() || compact() ? 'Hora disponible' : '4. Elige la hora' }}
+    <section class="flex flex-col gap-3" aria-labelledby="sp-hora">
+      <h2
+        id="sp-hora"
+        [class]="showcase() ? 'flex items-center gap-2 text-base font-semibold' : 'card-title'"
+      >
+        @if (showcase()) {
+          <span
+            class="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
+            aria-hidden="true"
+            >4<span class="sr-only">.</span></span
+          >
+          Elige la hora
+        } @else {
+          {{ fixedProcedure() || compact() ? 'Hora disponible' : '4. Elige la hora' }}
+        }
       </h2>
       @if (!value().dentistId || !value().procedureId || !value().date) {
         <p [class]="emptyHint">
@@ -268,14 +403,20 @@ const NO_CAPABLE_DENTIST_HINT = 'Ningún odontólogo activo realiza este procedi
       } @else if (slots().length === 0) {
         <p [class]="emptyHint">No hay horarios disponibles este día. Prueba con otro día.</p>
       } @else {
+        <p class="sr-only" role="status">{{ slotsAnnouncement() }}</p>
         <div class="flex flex-col gap-4">
           @for (group of slotGroups(); track group.title) {
             <div class="flex flex-col gap-2">
-              <p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">{{ group.title }}</p>
+              <p [class]="showcase() ? 'sr-only' : 'text-sm font-medium text-muted-foreground'">{{ group.title }}</p>
               <div
                 role="radiogroup"
                 [attr.aria-label]="'Horarios de la ' + group.title.toLowerCase()"
-                class="grid grid-cols-3 gap-2 sm:grid-cols-4"
+                [class]="
+                  cn(
+                    'grid gap-2',
+                    showcase() ? 'grid-cols-3 sm:grid-cols-4 lg:grid-cols-5' : 'grid-cols-3 sm:grid-cols-4'
+                  )
+                "
                 (keydown)="onGroupKeydown($event)"
               >
                 @for (slot of group.slots; track slot) {
@@ -288,7 +429,7 @@ const NO_CAPABLE_DENTIST_HINT = 'Ningún odontólogo activo realiza este procedi
                     (click)="selectTime(slot)"
                     [class]="
                       cn(
-                        'min-h-10 rounded-md border bg-card px-2 text-sm font-medium tabular-nums ' + cardFocus,
+                        'min-h-11 rounded-md border bg-card px-2 text-sm font-medium tabular-nums ' + cardFocus,
                         active ? 'border-primary bg-primary text-primary-foreground' : optionIdle
                       )
                     "
@@ -300,7 +441,7 @@ const NO_CAPABLE_DENTIST_HINT = 'Ningún odontólogo activo realiza este procedi
             </div>
           }
           @if (procedure(); as p) {
-            <p class="text-xs text-muted-foreground">
+            <p [class]="showcase() ? 'sr-only' : 'text-xs text-muted-foreground'">
               Solo se muestran horarios donde caben los {{ p.durationMinutes }} minutos del procedimiento dentro de la
               jornada. Las horas van en saltos de {{ p.durationMinutes }} minutos, según la duración del procedimiento.
             </p>
@@ -322,6 +463,8 @@ export class SlotPicker implements OnInit {
   readonly fixedProcedure = input(false);
   /** Compact selects instead of cards (staff panel). */
   readonly compact = input(false);
+  /** Landing page: procedure as illustrated cards and a visible progress stepper. */
+  readonly showcase = input(false);
   /** Staff screens read the authenticated availability, not the throttled public one. */
   readonly staff = input(false);
   readonly valueChange = output<SlotSelection>();
@@ -329,11 +472,15 @@ export class SlotPicker implements OnInit {
   protected readonly cn = cn;
   protected readonly cardFocus = CARD_FOCUS;
   protected readonly navButton = NAV_BUTTON;
+  protected readonly showcaseNav = SHOWCASE_NAV;
   protected readonly optionIdle = OPTION_IDLE;
   protected readonly optionActive = OPTION_ACTIVE;
   protected readonly emptyHint = EMPTY_HINT;
   protected readonly formatTime = formatTime;
-  protected readonly formatCop = formatCop;
+  /** A price of zero means the clinic quotes it: printing «$ 0» reads like a free service. */
+  protected formatPrice(value: number): string {
+    return value > 0 ? formatCop(value) : 'Consultar';
+  }
   private readonly store = inject(AppStore);
   private readonly clinicConfig = inject(ClinicConfigService);
   protected readonly dentistOptions = computed<SelectOption[]>(() =>
@@ -342,7 +489,7 @@ export class SlotPicker implements OnInit {
   protected readonly procedureOptions = computed<SelectOption[]>(() =>
     this.procedures().map((p) => ({
       value: p.id,
-      label: `${p.name} · ${p.durationMinutes} min · ${formatCop(p.priceCop)}`,
+      label: `${p.name} · ${p.durationMinutes} min · ${this.formatPrice(p.priceCop)}`,
     })),
   );
   protected readonly loadingSlots = signal(false);
@@ -388,15 +535,23 @@ export class SlotPicker implements OnInit {
     return this.week().map((d) => {
       const key = toDateKey(d);
       const closed = !this.isOpen(key);
+      const past = isPastDate(key, now);
+      /** Every day carries its full date and state as its accessible name. */
+      const label = closed
+        ? `${formatLongDate(key)}: la clínica no abre`
+        : past
+          ? `${formatLongDate(key)}: día pasado`
+          : key === today
+            ? `${formatLongDate(key)}, hoy`
+            : formatLongDate(key);
       return {
         key,
         shortName: shortDayName(d),
         dayOfMonth: d.getDate(),
-        past: isPastDate(key, now),
+        past,
         today: key === today,
         closed,
-        /** Closed days say why they cannot be picked; open days keep their visible text as the name. */
-        closedLabel: closed ? `${formatLongDate(key)}: la clínica no abre` : null,
+        label,
       };
     });
   });
@@ -424,6 +579,13 @@ export class SlotPicker implements OnInit {
     return `${first.getDate()} - ${last.getDate()} de ${monthName(last)} de ${last.getFullYear()}`;
   });
 
+  /** Month the shown week belongs to; the landing showcase labels the arrows with it. */
+  protected readonly monthLabel = computed(() => {
+    const week = this.week();
+    const last = week[week.length - 1];
+    return `${monthName(last)} ${last.getFullYear()}`;
+  });
+
   protected readonly slots = this.slotsState.asReadonly();
 
   /** Window of the chosen hour on the day on screen, in minutes; null while none is chosen. */
@@ -447,6 +609,14 @@ export class SlotPicker implements OnInit {
     const start = toMinutes(slot);
     return !overlapsRange(start, start + (chosen.end - chosen.start), chosen.start, chosen.end);
   }
+
+  protected readonly slotsAnnouncement = computed(() => {
+    const count = this.slots().length;
+    const date = this.value().date;
+    if (!count || !date) return '';
+    const noun = count === 1 ? 'horario disponible' : 'horarios disponibles';
+    return `${count} ${noun} el ${formatLongDate(date)}.`;
+  });
 
   protected readonly slotGroups = computed(() => {
     const slots = this.slots().filter((slot) => this.isStillOffered(slot));

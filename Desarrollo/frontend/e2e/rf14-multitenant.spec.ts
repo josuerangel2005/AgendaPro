@@ -26,6 +26,7 @@ interface ClinicConfigDto {
   branding: {
     logoUrl: string | null;
     primaryColor: string;
+    siteDescription: string | null;
   };
 }
 
@@ -44,6 +45,15 @@ function expectedLogo(config: ClinicConfigDto): string {
   return config.branding.logoUrl ?? NEUTRAL_LOGO;
 }
 
+/**
+ * Accessible name of the header logo link: the clinic name plus its tagline when it has
+ * one, so the name repeats every visible word (axe label-content-name-mismatch).
+ */
+function expectedBrandLabel(config: ClinicConfigDto): string {
+  const tagline = (config.branding.siteDescription ?? '').trim();
+  return `${tagline ? `${config.shortName} ${tagline}` : config.shortName}, ir al inicio`;
+}
+
 /** The branding half of the case: this host shows its own name, logo and colour. */
 async function expectOwnBrand(
   page: Page,
@@ -56,12 +66,11 @@ async function expectOwnBrand(
   // logo link (S7). The document title is not asserted: route titles are static and
   // overwrite the clinic one after navigation.
   await expect(page.getByRole('contentinfo')).toContainText(config.name);
-  await expect(page.locator('header app-logo a')).toHaveAccessibleName(
-    `${config.shortName} AgendaPro, ir al inicio`,
-  );
+  const brandLink = page.locator('header a[aria-label$="ir al inicio"]').first();
+  await expect(brandLink).toHaveAccessibleName(expectedBrandLabel(config));
 
   // Logo: the image really loads, not just an attribute left in the DOM.
-  const logo = page.locator('header app-logo img').first();
+  const logo = brandLink.locator('img').first();
   await expect(logo).toHaveAttribute('src', expectedLogo(config));
   await expect
     .poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth))

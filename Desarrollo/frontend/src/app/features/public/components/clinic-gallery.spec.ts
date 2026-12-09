@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   ClinicGallery,
+  GALLERY_AUTOPLAY_MS,
   GALLERY_SLIDE_MS,
   GALLERY_SNAP_SETTLE_MS,
   galleryImageUrl,
@@ -174,16 +175,16 @@ describe('ClinicGallery', () => {
     expect(track().style.transform).toContain('-0%');
   });
 
-  it('S14: advances every four seconds and the photos slide to give way to the new one', () => {
+  it('S14: advances every six seconds and the photos slide to give way to the new one', () => {
     vi.useFakeTimers();
     try {
       create(PHOTOS);
       expect(track().className).toContain('transition-transform');
-      expect(track().className).toContain('duration-1000');
+      expect(track().className).toContain('duration-700');
       expect(track().className).toContain('motion-reduce:transition-none');
       expect(visibleAlt()).toBe('Fachada');
 
-      vi.advanceTimersByTime(3_999);
+      vi.advanceTimersByTime(GALLERY_AUTOPLAY_MS - 1);
       fixture.detectChanges();
       expect(visibleAlt()).toBe('Fachada');
 
@@ -192,6 +193,99 @@ describe('ClinicGallery', () => {
       expect(visibleAlt()).toBe('Sala');
       expect(track().style.transform).toContain('-200%');
     } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('S19: stopping the carousel keeps the photo until the visitor resumes it', () => {
+    vi.useFakeTimers();
+    try {
+      create(PHOTOS);
+      (el.querySelector('button[aria-label="Pausar el carrusel"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(el.querySelector('button[aria-label="Reanudar el carrusel"]')).not.toBeNull();
+
+      vi.advanceTimersByTime(GALLERY_AUTOPLAY_MS * 3);
+      fixture.detectChanges();
+      expect(visibleAlt()).toBe('Fachada');
+
+      (el.querySelector('button[aria-label="Reanudar el carrusel"]') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(el.querySelector('button[aria-label="Pausar el carrusel"]')).not.toBeNull();
+
+      vi.advanceTimersByTime(GALLERY_AUTOPLAY_MS);
+      fixture.detectChanges();
+      expect(visibleAlt()).toBe('Sala');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('S20: hovering or focusing the carousel holds the photo', () => {
+    vi.useFakeTimers();
+    try {
+      create(PHOTOS);
+      const frame = el.querySelector('[aria-roledescription="carrusel"]') as HTMLElement;
+
+      frame.dispatchEvent(new Event('pointerenter'));
+      fixture.detectChanges();
+      vi.advanceTimersByTime(GALLERY_AUTOPLAY_MS * 2);
+      fixture.detectChanges();
+      expect(visibleAlt()).toBe('Fachada');
+
+      frame.dispatchEvent(new Event('pointerleave'));
+      fixture.detectChanges();
+      vi.advanceTimersByTime(GALLERY_AUTOPLAY_MS);
+      fixture.detectChanges();
+      expect(visibleAlt()).toBe('Sala');
+
+      frame.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      fixture.detectChanges();
+      vi.advanceTimersByTime(GALLERY_AUTOPLAY_MS * 2);
+      fixture.detectChanges();
+      expect(visibleAlt()).toBe('Sala');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('S21: announces the position only while the carousel is not moving on its own', () => {
+    create(PHOTOS);
+    const status = el.querySelector('[role="status"]') as HTMLElement;
+    expect(status.textContent?.trim()).toBe('Foto 1 de 2.');
+    expect(status.getAttribute('aria-live')).toBe('off');
+
+    (el.querySelector('button[aria-label="Pausar el carrusel"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(status.getAttribute('aria-live')).toBe('polite');
+  });
+
+  it('S22: marks the position with dots and adds no tab stops', () => {
+    create(PHOTOS);
+    const dots = el.querySelector('div[aria-hidden="true"]') as HTMLElement;
+    expect((dots.firstElementChild as HTMLElement).children).toHaveLength(2);
+    expect(dots.querySelector('button')).toBeNull();
+    expect(el.textContent).not.toMatch(/\d\s*\/\s*\d/);
+  });
+
+  it('S23: reduced motion has no automatic advance and no pause control to offer', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    try {
+      create(PHOTOS);
+      expect(el.querySelector('button[aria-label="Pausar el carrusel"]')).toBeNull();
+      expect(el.querySelector('[role="status"]')?.getAttribute('aria-live')).toBe('polite');
+
+      vi.advanceTimersByTime(GALLERY_AUTOPLAY_MS * 3);
+      fixture.detectChanges();
+      expect(visibleAlt()).toBe('Fachada');
+    } finally {
+      vi.unstubAllGlobals();
       vi.useRealTimers();
     }
   });

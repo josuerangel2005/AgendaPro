@@ -22,11 +22,12 @@ import { Appointment } from '../../../core/models';
 import { AppStore } from '../../../core/services/app-store.service';
 import { AppointmentSummary } from '../../../shared/ui/appointment-summary';
 import { BigButton } from '../../../shared/ui/big-button';
-import { Stepper } from '../../../shared/ui/stepper';
+import { cn } from '../../../shared/ui/class-names';
 import { AlertMessage } from '../../../shared/ui/alert-message';
 import { PatientForm } from '../../../shared/booking/patient-form';
 import { SlotSelection } from '../../../shared/booking/slot-picker';
 import { BOOKING_INCOMPLETE_MESSAGE, BookingStepOne } from './booking-step-one';
+import { BookingTicket } from './booking-ticket';
 
 const STEPS = ['Elige tu horario', 'Tus datos', 'Confirma tu cita'] as const;
 const CONFLICT_MESSAGE = 'Este horario acaba de ser ocupado. Por favor elige otro.';
@@ -60,12 +61,12 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
   selector: 'app-booking-flow',
   imports: [
     RouterLink,
-    Stepper,
     PatientForm,
     AppointmentSummary,
     BigButton,
     AlertMessage,
     BookingStepOne,
+    BookingTicket,
     LucideArrowLeft,
     LucideArrowRight,
     LucideCalendarX2,
@@ -124,28 +125,68 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
       }
       @default {
         @let current = step();
-        <div class="flex flex-col gap-6">
-          <ol appStepper [steps]="steps" [current]="current"></ol>
+        @let ticket = ticketDraft();
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+          <div class="flex min-w-0 flex-col gap-6">
+            <ol class="flex items-start gap-3" aria-label="Progreso">
+              @for (label of steps; track label; let i = $index) {
+                @let number = i + 1;
+                @let done = number < current;
+                @let active = number === current;
+                <li
+                  class="flex min-w-0 flex-1 flex-col gap-2"
+                  [attr.aria-current]="active ? 'step' : null"
+                >
+                  <span
+                    [class]="cn('h-1.5 rounded-full', done ? 'bg-primary' : active ? 'bg-primary/50' : 'bg-border')"
+                  ></span>
+                  <div class="flex items-center gap-2">
+                    <span
+                      [class]="
+                        cn(
+                          'flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold tabular-nums',
+                          done || active
+                            ? 'border-primary bg-primary text-primary-foreground'
+                            : 'border-border bg-card text-muted-foreground'
+                        )
+                      "
+                      aria-hidden="true"
+                    >
+                      {{ number }}
+                    </span>
+                    <span
+                      [class]="
+                        cn(
+                          'truncate text-xs font-medium',
+                          active ? 'text-primary' : done ? 'text-foreground' : 'text-muted-foreground'
+                        )
+                      "
+                      >{{ label }}</span
+                    >
+                  </div>
+                </li>
+              }
+            </ol>
 
-          <header class="flex flex-col gap-2">
-            <p role="status" class="sr-only">{{ stepAnnouncement() }}</p>
-            <h1 tabindex="-1" class="text-2xl font-normal tracking-tight text-balance text-foreground">{{ steps[current - 1] }}</h1>
-            @switch (current) {
-              @case (1) {
-                <p class="page-subtitle">Empieza por el procedimiento y elige al odontólogo que lo realiza.</p>
+            <header class="flex flex-col gap-2">
+              <p role="status" class="sr-only">{{ stepAnnouncement() }}</p>
+              <h1 tabindex="-1" class="text-2xl font-normal tracking-tight text-balance text-foreground">{{ steps[current - 1] }}</h1>
+              @switch (current) {
+                @case (1) {
+                  <p class="page-subtitle">Empieza por el procedimiento y elige al odontólogo que lo realiza.</p>
+                }
+                @case (3) {
+                  <p class="page-subtitle">Revisa que todo esté correcto antes de confirmar.</p>
+                }
               }
-              @case (3) {
-                <p class="page-subtitle">Revisa que todo esté correcto antes de confirmar.</p>
-              }
+            </header>
+
+            @let message = notice();
+            @if (message && message !== incompleteMessage) {
+              <p appAlertMessage>{{ message }}</p>
             }
-          </header>
 
-          @let message = notice();
-          @if (message && message !== incompleteMessage) {
-            <p appAlertMessage>{{ message }}</p>
-          }
-
-          @switch (current) {
+            @switch (current) {
             @case (1) {
               <app-booking-step-one
                 [value]="selection()"
@@ -154,6 +195,7 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
                 [now]="now"
                 [message]="notice()"
                 [incompleteMessage]="incompleteMessage"
+                [showStepper]="false"
                 (valueChange)="onSelectionChange($event)"
                 (continueStep)="goToStep2()"
               />
@@ -288,7 +330,19 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
                 </p>
               </div>
             }
-          }
+            }
+          </div>
+
+          <aside
+            appBookingTicket
+            class="lg:sticky lg:top-24"
+            [procedureName]="ticket.procedureName"
+            [priceCop]="ticket.priceCop"
+            [durationMinutes]="ticket.durationMinutes"
+            [dentistName]="ticket.dentistName"
+            [date]="ticket.date"
+            [time]="ticket.time"
+          ></aside>
         </div>
       }
     }
@@ -305,6 +359,7 @@ export class BookingFlow implements OnInit, OnDestroy {
   protected readonly steps = STEPS;
   private readonly clinicConfig = inject(ClinicConfigService);
   protected readonly formatPhone = formatPhone;
+  protected readonly cn = cn;
   /** Fixed for the lifetime of the flow so the slot picker gets a stable input. */
   protected readonly now = this.store.now();
 
@@ -359,6 +414,20 @@ export class BookingFlow implements OnInit, OnDestroy {
       procedureName: procedure?.name ?? '',
       patientName: this.patient().name.trim(),
       patientPhone: this.patient().phone,
+    };
+  });
+
+  /** What the ticket may show: nothing defaults, so its rows fall back to «Por definir». */
+  protected readonly ticketDraft = computed(() => {
+    const selection = this.selection();
+    const procedure = this.store.procedureById(selection.procedureId);
+    return {
+      procedureName: procedure?.name ?? '',
+      priceCop: procedure?.priceCop ?? null,
+      durationMinutes: procedure?.durationMinutes ?? null,
+      dentistName: this.store.dentistById(selection.dentistId)?.name ?? '',
+      date: selection.date,
+      time: selection.time,
     };
   });
 

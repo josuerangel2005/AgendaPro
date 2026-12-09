@@ -1,11 +1,11 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ClinicConfig } from '../../core/clinic/clinic-config.service';
 import { provideFakeClinicConfig, VILLADENT } from '../testing/clinic-config.fixture';
-import { text } from '../testing/dom';
-import { PublicFooter } from './public-header';
+import { settle, text } from '../testing/dom';
+import { PublicFooter, PublicHeader } from './public-header';
 
 /** Another clinic of the platform: same frontend, its own identity. */
 const DENTAL_B: ClinicConfig = {
@@ -23,6 +23,115 @@ const DENTAL_B: ClinicConfig = {
     shifts: [{ name: 'Mañana', start: '07:00', end: '13:00' }],
   })),
 };
+
+describe('PublicHeader', () => {
+  function render(clinic: ClinicConfig | null = VILLADENT): {
+    header: HTMLElement;
+    fixture: ComponentFixture<PublicHeader>;
+  } {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideFakeClinicConfig(clinic)],
+    });
+    const fixture = TestBed.createComponent(PublicHeader);
+    fixture.detectChanges();
+    return { header: fixture.nativeElement as HTMLElement, fixture };
+  }
+
+  it('sticks to the top of the page over a blurred band', () => {
+    const { header } = render();
+    for (const token of [
+      'sticky',
+      'top-0',
+      'z-40',
+      'border-b',
+      'border-border',
+      'bg-background/90',
+      'backdrop-blur',
+    ]) {
+      expect(header.className).toContain(token);
+    }
+  });
+
+  it('prints the loaded clinic name, its tagline and its mark', () => {
+    const { header } = render();
+    expect(text(header)).toContain('Villadent');
+    expect(text(header)).toContain('Odontología familiar en Villa del Rosario.');
+    expect(header.querySelector('img')?.getAttribute('src')).toBe(VILLADENT.branding.logoUrl);
+  });
+
+  it('links every landing section and the booking call to action', () => {
+    const { header } = render();
+    const nav = header.querySelector('nav[aria-label="Principal"]') as HTMLElement;
+    const links = Array.from(nav.querySelectorAll('a')).map((link) => ({
+      href: link.getAttribute('href'),
+      label: text(link),
+    }));
+    expect(links).toEqual([
+      { href: '/#servicios', label: 'Servicios' },
+      { href: '/#equipo', label: 'Equipo' },
+      { href: '/#horarios', label: 'Horarios' },
+      { href: '/#ubicacion', label: 'Ubicación' },
+      { href: '/#contacto', label: 'Contacto' },
+    ]);
+
+    const booking = header.querySelector('a[href="/agendar"]') as HTMLAnchorElement;
+    expect(text(booking)).toBe('Agendar cita');
+  });
+
+  it('offers the staff login with a lock icon', () => {
+    const { header } = render();
+    const staff = header.querySelector('a[href="/ingreso"]') as HTMLAnchorElement;
+    expect(staff).not.toBeNull();
+    expect(text(staff)).toContain('Personal');
+    expect(staff.querySelector('svg')).not.toBeNull();
+  });
+
+  it('opens a mobile menu with aria-expanded and aria-controls, and closes it on a link', async () => {
+    const { header, fixture } = render();
+    const button = header.querySelector(
+      'button[aria-controls="public-mobile-nav"]',
+    ) as HTMLButtonElement;
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(header.querySelector('#public-mobile-nav')).toBeNull();
+
+    button.click();
+    fixture.detectChanges();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    const panel = header.querySelector('#public-mobile-nav') as HTMLElement;
+    expect(panel).not.toBeNull();
+    expect(text(panel)).toContain('Ingreso del personal');
+
+    // The section is on this page in the app; the test supplies it so the link leaves no
+    // jsdom navigation attempt behind.
+    document.body.insertAdjacentHTML('beforeend', '<div id="servicios"></div>');
+    const section = panel.querySelector('a[href="/#servicios"]') as HTMLAnchorElement;
+    section.click();
+    fixture.detectChanges();
+    expect(header.querySelector('#public-mobile-nav')).toBeNull();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    document.getElementById('servicios')?.remove();
+  });
+
+  it('moves focus into the panel when it opens and back to the button on Escape', async () => {
+    const { header, fixture } = render();
+    const button = header.querySelector(
+      'button[aria-controls="public-mobile-nav"]',
+    ) as HTMLButtonElement;
+
+    button.click();
+    fixture.detectChanges();
+    await settle();
+    const panel = header.querySelector('#public-mobile-nav') as HTMLElement;
+    expect(document.activeElement).toBe(panel.querySelector('a'));
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    await settle();
+    expect(header.querySelector('#public-mobile-nav')).toBeNull();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(button);
+  });
+});
 
 describe('PublicFooter', () => {
   function render(clinic: ClinicConfig | null = VILLADENT): HTMLElement {
