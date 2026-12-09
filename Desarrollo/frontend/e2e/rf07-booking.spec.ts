@@ -78,7 +78,9 @@ test('CP-RF07-01: the home page hands the chosen slot over to the second step', 
   const target = await findSlot(api);
 
   await page.goto(`${CLINIC_A_ORIGIN}/`);
-  await expect(page.getByRole('heading', { name: /^Agenda tu cita/ })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Reserva tu cita en pocos pasos' }),
+  ).toBeVisible();
   await selectSlotInPicker(page, target);
   await page.getByRole('button', { name: 'Continuar' }).click();
 

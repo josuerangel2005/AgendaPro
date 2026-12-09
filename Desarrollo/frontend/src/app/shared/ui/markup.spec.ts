@@ -49,11 +49,20 @@ describe('shared ui markup', () => {
 
   it('renders the public header with the clinic logo and staff link', () => {
     const header = render().querySelector('header') as HTMLElement;
-    expect(header.querySelector('a[aria-label="Villadent, ir al inicio"]')?.getAttribute('href')).toBe('/');
+    // The link name repeats the visible name and tagline so axe's label-content-name-mismatch holds.
+    expect(
+      header
+        .querySelector('a[aria-label="Villadent Odontología familiar en Villa del Rosario., ir al inicio"]')
+        ?.getAttribute('href'),
+    ).toBe('/');
     // The clinic of the host carries its own logo (S7), uploaded to Cloudinary.
-    expect(header.querySelector('a[aria-label="Villadent, ir al inicio"] img')?.getAttribute('src')).toBe(
-      'https://res.cloudinary.com/agendapro/villadent.png',
-    );
+    expect(
+      header
+        .querySelector(
+          'a[aria-label="Villadent Odontología familiar en Villa del Rosario., ir al inicio"] img',
+        )
+        ?.getAttribute('src'),
+    ).toBe('https://res.cloudinary.com/agendapro/villadent.png');
     expect(text(header)).toContain('Villadent');
     expect(text(header)).toContain('Odontología familiar en Villa del Rosario.');
     const staff = header.querySelector<HTMLAnchorElement>('a[href="/ingreso"]');

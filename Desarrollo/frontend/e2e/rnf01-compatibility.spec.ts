@@ -121,7 +121,9 @@ test('CP-RNF01-02: cada vista pública y de gestión no desborda', async ({ page
 
   // La portada de la clínica: carrusel, paso 1 y encabezado en una fila en móvil.
   await page.goto(`${CLINIC_A_ORIGIN}/`);
-  await expect(page.getByRole('heading', { name: /^Agenda tu cita/ })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Reserva tu cita en pocos pasos' }),
+  ).toBeVisible();
   await expectNoHorizontalOverflow(page, 'portada de la clínica');
 
   await page.goto('/agendar');

@@ -43,6 +43,9 @@ function digitsOnly(value: string): string {
           <span class="truncate text-base font-semibold tracking-tight text-foreground">{{
             clinicName()
           }}</span>
+          <!-- A real space between name and tagline: axe joins the visible text of both spans
+               without a separator, and the accessible name must contain the visible words. -->
+          {{ ' ' }}
           <span class="truncate text-xs text-muted-foreground">{{ tagline() }}</span>
         </span>
       </a>
@@ -143,9 +146,17 @@ export class PublicHeader {
   );
   protected readonly tagline = computed(() => this.clinic()?.branding.siteDescription ?? '');
   protected readonly logo = computed(() => this.clinic()?.branding.logoUrl || NEUTRAL_LOGO.src);
-  protected readonly brandLabel = computed(() =>
-    this.clinicName() ? `${this.clinicName()}, ir al inicio` : 'Ir al inicio',
-  );
+  /**
+   * Accessible name of the logo link. It repeats the visible name and tagline so that
+   * `label-content-name-mismatch` holds: axe requires every visible word of the link to
+   * be part of its name, and the tagline prints next to the clinic name on desktop.
+   */
+  protected readonly brandLabel = computed(() => {
+    const name = this.clinicName();
+    if (!name) return 'Ir al inicio';
+    const tagline = this.tagline().trim();
+    return `${tagline ? `${name} ${tagline}` : name}, ir al inicio`;
+  });
 
   /** Sections of the landing, in the order the page presents them. */
   protected readonly links = [
