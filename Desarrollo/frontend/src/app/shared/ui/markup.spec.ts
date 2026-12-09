@@ -40,6 +40,19 @@ class Host {
 }
 
 describe('shared ui markup', () => {
+  it('uses self-hosted Geist text and mono families for the panel', () => {
+    const styles = readFileSync(join(resolve(process.cwd()), 'src/styles.css'), 'utf8');
+    expect(styles).toContain("--font-sans: 'Geist'");
+    expect(styles).toContain("--font-mono: 'Geist Mono'");
+    for (const family of ['geist', 'geist-mono']) {
+      for (const subset of ['latin', 'latin-ext']) {
+        const file = `${family}-${subset}-wght-normal.woff2`;
+        expect(styles).toContain(`/fonts/${file}`);
+        expect(readFileSync(join(resolve(process.cwd()), 'public/fonts', file), 'utf8').slice(0, 4)).toBe('wOF2');
+      }
+    }
+  });
+
   function render(): HTMLElement {
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideFakeStore(createFakeStore()), provideFakeClinicConfig()] });
     const fixture = TestBed.createComponent(Host);

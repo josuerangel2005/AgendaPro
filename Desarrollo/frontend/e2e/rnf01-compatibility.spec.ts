@@ -104,7 +104,7 @@ test('CP-RNF01-02: el agendamiento y el ingreso del personal funcionan sin desbo
   await expectNoHorizontalOverflow(page, 'ingreso del personal');
 
   await loginAsAuxiliar(page);
-  await expect(page.locator('#filtro-dentista')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Filtrar por odontólogo' })).toBeVisible();
   await expectNoHorizontalOverflow(page, 'panel de agenda');
 });
 
@@ -146,7 +146,7 @@ test('CP-RNF01-02: cada vista pública y de gestión no desborda', async ({ page
 test('CP-RNF01-02: cada vista del panel no desborda', async ({ page }) => {
   await loginAsAdmin(page);
   for (const view of [
-    ['/panel/agenda', 'Agenda del día'],
+    ['/panel/agenda', 'Agenda'],
     ['/panel/reportes', 'Reportes'],
     ['/panel/procedimientos', 'Procedimientos'],
     ['/panel/personal', 'Personal'],

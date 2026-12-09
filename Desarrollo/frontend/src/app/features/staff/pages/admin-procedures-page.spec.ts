@@ -104,6 +104,13 @@ describe('AdminProceduresPage', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
+  async function renderList(): Promise<HTMLElement> {
+    fixture = TestBed.createComponent(AdminProceduresPage);
+    fixture.detectChanges();
+    await settle();
+    return fixture.nativeElement as HTMLElement;
+  }
+
   /** Opens the dentist field and marks the doctor at that position of the list. */
   function toggleDentist(root: HTMLElement, index = 0): void {
     if (!root.querySelector('#procedimiento-odontologos-list')) {
@@ -326,8 +333,9 @@ describe('AdminProceduresPage', () => {
       'Dr. Andrés Peña',
     ]);
 
-    const plate = Array.from(root.querySelectorAll<HTMLElement>('li li span[aria-hidden="true"]'))
-      .map((span) => text(span));
+    const plate = Array.from(
+      root.querySelectorAll<HTMLElement>('[data-testid="dentist-avatar"]'),
+    ).map((span) => text(span));
     expect(plate).toEqual(['LV', 'AP']);
 
     filter.value = '2';
@@ -348,9 +356,8 @@ describe('AdminProceduresPage', () => {
     await settle();
     const root = fixture.nativeElement as HTMLElement;
 
-    const edit = Array.from(root.querySelectorAll('button')).find(
-      button => text(button) === 'Editar',
-    ) as HTMLButtonElement;
+    const edit = root.querySelector<HTMLButtonElement>('button[aria-label="Editar Limpieza"]');
+    if (!edit) throw new Error('Edit button not found');
     edit.click();
     fixture.detectChanges();
 
@@ -383,15 +390,15 @@ describe('AdminProceduresPage', () => {
     await settle();
     const root = fixture.nativeElement as HTMLElement;
 
-    const eliminate = Array.from(root.querySelectorAll('button')).find(
-      button => text(button) === 'Eliminar',
-    ) as HTMLButtonElement;
+    const eliminate = root.querySelector<HTMLButtonElement>('button[aria-label="Eliminar Limpieza"]');
+    if (!eliminate) throw new Error('Delete button not found');
     eliminate.click();
     fixture.detectChanges();
 
     const dialog = root.querySelector('dialog[open]') as HTMLDialogElement;
     expect(dialog).not.toBeNull();
     expect(text(dialog)).toContain('¿Eliminar Limpieza?');
+    expect(text(dialog)).toContain('Las citas ya agendadas se conservan.');
 
     const cancel = Array.from(dialog.querySelectorAll('button')).find(
       button => text(button) === 'Cancelar',
@@ -411,5 +418,82 @@ describe('AdminProceduresPage', () => {
     await settle();
     fixture.detectChanges();
     expect(harness.calls.setActive).toEqual([{ id: 7, active: false }]);
+  });
+
+  // New prototype behavior: the head subtitle counts the procedures the patients can see.
+  it('tells how many procedures are active for the patients', async () => {
+    harness.procedures.set([
+      { id: 1, name: 'Limpieza', durationMinutes: 30, priceCop: 30000, active: true, dentistIds: [1] },
+      { id: 2, name: 'Calza', durationMinutes: 45, priceCop: 60000, active: false, dentistIds: [1] },
+    ]);
+    const root = await renderList();
+
+    expect(text(root)).toContain(
+      '1 de 2 activos · Lo que actives aquí es lo que los pacientes ven al agendar.',
+    );
+  });
+
+  // New prototype behavior: the KPI cards carry an icon tile each.
+  it('shows the four summary cards with their icons', async () => {
+    harness.procedures.set([
+      { id: 1, name: 'Limpieza', durationMinutes: 30, priceCop: 30000, active: true, dentistIds: [1] },
+    ]);
+    const root = await renderList();
+
+    const summary = root.querySelector('[aria-label="Resumen de procedimientos"]') as HTMLElement;
+    expect(summary).not.toBeNull();
+    expect(summary.querySelectorAll('app-icon').length).toBeGreaterThanOrEqual(4);
+    const labels = Array.from(summary.querySelectorAll('p, span')).map(node => text(node));
+    expect(labels).toContain('Visibles al público');
+    expect(labels).toContain('Duración promedio');
+    expect(labels).toContain('Tarifa promedio');
+    expect(labels).toContain('Ocultos');
+  });
+
+  // New prototype behavior: the switch hides an active procedure, still confirming it.
+  it('hides an active procedure from the patients through the visible switch', async () => {
+    harness.procedures.set([
+      { id: 11, name: 'Limpieza', durationMinutes: 30, priceCop: 30000, active: true, dentistIds: [1] },
+    ]);
+    const root = await renderList();
+
+    const toggle = root.querySelector<HTMLButtonElement>('button[role="switch"]');
+    if (!toggle) throw new Error('Visible switch not found');
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    expect(toggle.getAttribute('aria-label')).toBe('Ocultar Limpieza a pacientes');
+
+    toggle.click();
+    fixture.detectChanges();
+    const dialog = root.querySelector('dialog[open]') as HTMLDialogElement;
+    expect(dialog).not.toBeNull();
+
+    const confirm = Array.from(dialog.querySelectorAll('button')).find(
+      button => text(button) === 'Sí, eliminar',
+    ) as HTMLButtonElement;
+    confirm.click();
+    await settle();
+    fixture.detectChanges();
+
+    expect(harness.calls.setActive).toEqual([{ id: 11, active: false }]);
+  });
+
+  // New prototype behavior: the switch shows a hidden procedure again without a dialog.
+  it('shows a hidden procedure again through the switch without confirming', async () => {
+    harness.procedures.set([
+      { id: 12, name: 'Calza', durationMinutes: 45, priceCop: 60000, active: false, dentistIds: [1] },
+    ]);
+    const root = await renderList();
+
+    const toggle = root.querySelector<HTMLButtonElement>('button[role="switch"]');
+    if (!toggle) throw new Error('Visible switch not found');
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    expect(toggle.getAttribute('aria-label')).toBe('Mostrar Calza a pacientes');
+
+    toggle.click();
+    await settle();
+    fixture.detectChanges();
+
+    expect(root.querySelector('dialog[open]')).toBeNull();
+    expect(harness.calls.setActive).toEqual([{ id: 12, active: true }]);
   });
 });

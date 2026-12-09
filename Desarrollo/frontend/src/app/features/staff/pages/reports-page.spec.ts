@@ -6,6 +6,7 @@ import { reportDays, reportRange } from '../../../core/domain';
 import { CLOCK } from '../../../core/services/tokens';
 import { clickButton, getByText, settle, text, typeInto } from '../../../shared/testing/dom';
 import { createFakeStore, FakeStore, provideFakeStore } from '../../../shared/testing/fake-store';
+import { ToastService } from '../../../shared/ui/toast';
 import { ReportsPage } from './reports-page';
 
 const NOW = new Date(2026, 9, 14, 9, 10);
@@ -57,13 +58,18 @@ describe('ReportsPage', () => {
       .join(' ');
   }
 
+  function cardValue(title: string): string {
+    const card = getByText(el, '[aria-label="Resumen"] > div', title);
+    return text(card.querySelector('[data-testid="report-value"]') as Element);
+  }
+
   function expectMetrics(m: { attended: number; cancelled: number; noShow: number; noShowRate: number }): void {
-    expect(card('Pacientes atendidos')).toBe(`Pacientes atendidos ${m.attended}`);
-    expect(card('Citas canceladas')).toBe(`Citas canceladas ${m.cancelled}`);
-    expect(card('Inasistencias')).toBe(`Inasistencias ${m.noShow}`);
-    expect(card('Índice de inasistencia')).toBe(
-      `Índice de inasistencia ${m.noShowRate}% ${m.noShow} de ${m.attended + m.noShow} citas finalizadas`,
-    );
+    expect(cardValue('Pacientes atendidos')).toBe(String(m.attended));
+    expect(cardValue('Citas canceladas')).toBe(String(m.cancelled));
+    const noShows = getByText(el, 'div[appReportCard]', 'Inasistencias');
+    expect(text(noShows.querySelectorAll('span')[1])).toBe(String(m.noShow));
+    expect(cardValue('Índice de inasistencia')).toBe(`${m.noShowRate}%`);
+    expect(card('Índice de inasistencia')).toContain(`${m.noShow} de ${m.attended + m.noShow} citas finalizadas`);
   }
 
   async function refresh(): Promise<void> {
@@ -115,6 +121,9 @@ describe('ReportsPage', () => {
     expect(getByText(el, 'button', 'Esta semana').getAttribute('aria-pressed')).toBe('true');
     expect(store.report).toHaveBeenCalledWith(from, to, undefined);
     expectMetrics({ attended: 10, cancelled: 2, noShow: 2, noShowRate: 17 });
+    expect(cardValue('Citas en el periodo')).toBe('14');
+    expect(card('Citas en el periodo')).toContain('12 activas');
+    expect(store.report).toHaveBeenCalledWith('2026-10-05', '2026-10-11', undefined);
     expect(chartRows()).toHaveLength(reportDays(from, to).length);
   });
 
@@ -184,6 +193,22 @@ describe('ReportsPage', () => {
     expectMetrics({ attended: 6, cancelled: 1, noShow: 1, noShowRate: 14 });
   });
 
+  it('pairs the same dentist and calendar offset across a month boundary', async () => {
+    const sample = makeReport().daily[0];
+    store.report.mockImplementation(async (from, to) => makeReport({
+      from, to, daily: [{ ...sample, date: from, total: 2,
+        counts: { ...sample.counts, confirmed: from === '2026-09-30' ? 4 : 1 } }],
+    }));
+    setDate('#desde', '2026-10-02');
+    setDate('#hasta', '2026-10-03');
+    const dentist = el.querySelector('#rep-dentista') as HTMLSelectElement;
+    dentist.value = 'd1';
+    dentist.dispatchEvent(new Event('change'));
+    await refresh();
+    expect(store.report).toHaveBeenCalledWith('2026-09-30', '2026-10-01', 'd1');
+    expect(chartCells(chartRows()[0]).slice(-3)).toEqual(['2', '5', '-3']);
+  });
+
   it('shows the empty state for a period without appointments', async () => {
     store.report.mockResolvedValue(makeReport({ from: '2026-11-02', to: '2026-11-07', total: 0, attended: 0, cancelled: 0, noShow: 0, noShowRate: 0, daily: [] }));
     setDate('#desde', '2026-11-02');
@@ -207,10 +232,11 @@ describe('ReportsPage', () => {
 
   it('exports the report as a CSV file', async () => {
     store.exportReport.mockResolvedValue({ blob: new Blob(['a,b']), filename: 'reporte.csv' });
-    clickButton(el, 'Exportar');
+    clickButton(el, 'Exportar CSV');
     await refresh();
     expect(store.exportReport).toHaveBeenCalledWith('2026-10-12', '2026-10-18', undefined);
     expect(store.exportReportPdf).not.toHaveBeenCalled();
+    expect(TestBed.inject(ToastService).message()).toBe('Reporte CSV generado');
     expect(text(el)).toContain('Archivo CSV descargado.');
   });
 
@@ -223,6 +249,7 @@ describe('ReportsPage', () => {
     await refresh();
     expect(store.exportReportPdf).toHaveBeenCalledWith('2026-10-12', '2026-10-18', undefined);
     expect(store.exportReport).not.toHaveBeenCalled();
+    expect(TestBed.inject(ToastService).message()).toBe('Reporte PDF generado');
     expect(text(el)).toContain('Archivo PDF descargado.');
     // A successful PDF export refreshes the generated-reports list.
     expect(store.reportHistory).toHaveBeenCalledTimes(2);
@@ -249,7 +276,7 @@ describe('ReportsPage', () => {
     });
     await renderWithHistory([older, newer]);
 
-    const rows = Array.from(el.querySelectorAll<HTMLTableRowElement>('[aria-labelledby="reportes-generados"] tbody tr'));
+    const rows = Array.from(el.querySelectorAll<HTMLLIElement>('[aria-labelledby="reportes-generados"] ul > li'));
     expect(rows).toHaveLength(2);
     expect(text(rows[0])).toContain('01/10/2026 al 31/10/2026');
     expect(text(rows[0])).toContain('Dra. Laura Villamizar');
@@ -263,7 +290,7 @@ describe('ReportsPage', () => {
 
   it('CP-RF10-12: downloads a generated report from its row', async () => {
     await renderWithHistory([makeHistory({ id: 2, from: '2026-10-01', to: '2026-10-31' })]);
-    const row = el.querySelector<HTMLTableRowElement>('[aria-labelledby="reportes-generados"] tbody tr');
+    const row = el.querySelector<HTMLLIElement>('[aria-labelledby="reportes-generados"] ul > li');
     expect(row).not.toBeNull();
     const button = row!.querySelector<HTMLButtonElement>('button');
     expect(button?.getAttribute('aria-label')).toBe('Descargar reporte del 01/10/2026 al 31/10/2026');
@@ -275,7 +302,7 @@ describe('ReportsPage', () => {
   it('CP-RF10-12: shows the empty state when no reports were generated', async () => {
     await renderWithHistory([]);
     expect(text(el)).toContain('Aún no hay reportes generados.');
-    expect(el.querySelector('[aria-labelledby="reportes-generados"] table')).toBeNull();
+    expect(el.querySelector('[aria-labelledby="reportes-generados"] ul')).toBeNull();
   });
 
   it('paginates the generated reports and returns to the first page after exporting', async () => {
@@ -290,10 +317,11 @@ describe('ReportsPage', () => {
     );
     await renderWithHistory(entries);
 
+    expect(text(el)).toContain('12 archivos');
     const rows = () =>
       Array.from(
-        el.querySelectorAll<HTMLTableRowElement>(
-          '[aria-labelledby="reportes-generados"] tbody tr',
+        el.querySelectorAll<HTMLLIElement>(
+          '[aria-labelledby="reportes-generados"] ul > li',
         ),
       );
     expect(rows()).toHaveLength(10);

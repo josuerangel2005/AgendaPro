@@ -34,7 +34,7 @@ test('CP-RF08-01: shows a manual appointment in the dentist agenda and stops off
   await dialog.getByRole('button', { name: 'Listo' }).click();
 
   await openAgendaAtDate(page, target.date);
-  await selectDentistFilter(page, target.dentist.id);
+  await selectDentistFilter(page, target.dentist.name);
   await expect(agendaAppointment(page, target.dentist.name, patient.name)).toBeVisible();
 
   const availability = await getAvailability(

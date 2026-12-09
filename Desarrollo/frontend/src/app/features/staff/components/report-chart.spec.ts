@@ -3,6 +3,7 @@ import './unovis-jsdom';
 import { DailyBreakdown } from '../../../core/domain';
 import { REPORT_CHART_SERIES } from '../../../core/data/status-styles';
 import { text } from '../../../shared/testing/dom';
+import { ToastService } from '../../../shared/ui/toast';
 import { ReportChart } from './report-chart';
 
 function emptyCounts() {
@@ -116,5 +117,35 @@ describe('ReportChart', () => {
     expect(rows).toHaveLength(DAYS.length);
     expect(cellTexts(rows[0])).toEqual(['14/10/2026', '1', '2', '1', '0', '0', '0', '4']);
     expect(cellTexts(rows[1])).toEqual(['15/10/2026', '0', '1', '0', '1', '1', '0', '3']);
+  });
+  it('filters both the bars and the table and refuses to hide the last status', () => {
+    const chips = Array.from(el.querySelectorAll<HTMLButtonElement>('[aria-label="Leyenda"] button'));
+    expect(chips).toHaveLength(6);
+    chips[0].click();
+    fixture.detectChanges();
+    expect(chips[0].getAttribute('aria-pressed')).toBe('false');
+    expect(cellTexts(el.querySelector('tbody tr')!).at(-1)).toBe('3');
+    chips.slice(1).forEach(chip => chip.click());
+    fixture.detectChanges();
+    expect(chips[5].getAttribute('aria-pressed')).toBe('true');
+    expect(TestBed.inject(ToastService).message()).toBe('Debe quedar al menos un estado visible');
+    chips[0].click();
+    fixture.detectChanges();
+    expect(chips[0].getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('compares aligned days with striped bars, a daily average and an accessible difference', () => {
+    fixture.componentRef.setInput('previousDays', [DAYS[1], DAYS[0]]);
+    fixture.detectChanges();
+    const toggle = el.querySelector<HTMLButtonElement>('[role="switch"]')!;
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    expect(el.querySelectorAll('vis-stacked-bar')).toHaveLength(2);
+    expect(el.querySelector('vis-plotline')).not.toBeNull();
+    expect(text(el)).toContain('3,5');
+    expect(cellTexts(el.querySelector('tbody tr')!).slice(-3)).toEqual(['4', '3', '+1']);
+    toggle.click();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('vis-stacked-bar')).toHaveLength(1);
+    expect(text(el.querySelector('thead')!)).not.toContain('Periodo anterior');
   });
 });

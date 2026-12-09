@@ -1,21 +1,6 @@
-/*
- * Global styles and design tokens.
- *
- * The colour and type system is taste's (`design-taste-frontend/references/system.md`,
- * with `assets/system.css` as the token source of truth), emitted for this app by
- * `start.mjs brand --page service` (specs S10-S14 of
- * `odd/tasks/estilo-referencia-tarjetas.md`): the palette is monochrome — the brand hue
- * leaves the design, `--primary` / `--accent` / `--ring` / the chart series and the
- * sidebar tokens all derive from the ink and greys — while `--success`, `--warning`,
- * `--destructive` and `--whatsapp` keep their semantic meaning and their hue. Radius is
- * taste's `--radius soft` set; the type scale is taste's `--t-*` scale, mapped onto the
- * utilities the views already use. Omitted on purpose: `tw-animate-css` and
- * `shadcn/tailwind.css` imports (React/shadcn specific).
- *
- * Contrast note: every colour pair below is measured with the WCAG 2.x formula
- * (normal text >= 4.5:1, UI components and the focus ring >= 3:1). The numbers in the
- * comments are the measured values, and `design-tokens.spec.ts` fails the suite if a
- * token drops below its threshold, so this file cannot silently regress.
+/* Shared application tokens; the staff panel uses the v5 teal palette.
+ * The product landing retains its scoped palette and typefaces.
+ * Contrast pairs are exercised by design-tokens.spec.ts.
  */
 @import 'tailwindcss';
 
@@ -102,8 +87,49 @@
     U+A720-A7FF;
 }
 
+@font-face {
+  font-family: 'Geist';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/fonts/geist-latin-ext-wght-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Geist';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/fonts/geist-latin-wght-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/fonts/geist-mono-latin-ext-wght-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url(/fonts/geist-mono-latin-wght-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 @theme inline {
-  --font-sans: 'Inter', system-ui, sans-serif;
+  --color-ink: #0F2A33;
+  --color-deep: #0B3B47;
+  --color-mist: #EEF4F6;
+  --color-open: #1F9D6B;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+  --font-sans: 'Geist', system-ui, sans-serif;
   /*
    * Type scale: taste's steps, assigned to the utilities the views already use
    * (`system.md` "Type", `system.css` `--t-*`). Nothing invents a size between them;
@@ -160,6 +186,10 @@
   --color-brand-from: var(--brand-from);
   --color-brand-to: var(--brand-to);
   --color-brand: var(--brand);
+  /* Landing hero and footer tones, derived from the clinic colour at runtime. */
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-tint: var(--brand-tint);
   /*
    * Agenda reference palette (the user's latest reference, `agenda-theme` below and the
    * status map in `core/data/status-styles.ts`): the clinic teal for the section's own
@@ -171,16 +201,28 @@
   --color-agenda-accent-foreground: var(--agenda-accent-foreground);
   --color-agenda-ring: var(--agenda-ring);
   --color-agenda-pendiente: var(--agenda-pendiente);
+  --color-agenda-pendiente-dot: var(--agenda-pendiente-dot);
+  --color-agenda-pendiente-bg: var(--agenda-pendiente-bg);
   --color-agenda-pendiente-ink: var(--agenda-pendiente-ink);
   --color-agenda-confirmada: var(--agenda-confirmada);
+  --color-agenda-confirmada-dot: var(--agenda-confirmada-dot);
+  --color-agenda-confirmada-bg: var(--agenda-confirmada-bg);
   --color-agenda-confirmada-ink: var(--agenda-confirmada-ink);
   --color-agenda-reprogramada: var(--agenda-reprogramada);
+  --color-agenda-reprogramada-dot: var(--agenda-reprogramada-dot);
+  --color-agenda-reprogramada-bg: var(--agenda-reprogramada-bg);
   --color-agenda-reprogramada-ink: var(--agenda-reprogramada-ink);
   --color-agenda-atendida: var(--agenda-atendida);
+  --color-agenda-atendida-dot: var(--agenda-atendida-dot);
+  --color-agenda-atendida-bg: var(--agenda-atendida-bg);
   --color-agenda-atendida-ink: var(--agenda-atendida-ink);
   --color-agenda-no-asistio: var(--agenda-no-asistio);
+  --color-agenda-no-asistio-dot: var(--agenda-no-asistio-dot);
+  --color-agenda-no-asistio-bg: var(--agenda-no-asistio-bg);
   --color-agenda-no-asistio-ink: var(--agenda-no-asistio-ink);
   --color-agenda-cancelada: var(--agenda-cancelada);
+  --color-agenda-cancelada-dot: var(--agenda-cancelada-dot);
+  --color-agenda-cancelada-bg: var(--agenda-cancelada-bg);
   --color-agenda-cancelada-ink: var(--agenda-cancelada-ink);
   --color-agenda-avatar-1: var(--agenda-avatar-1);
   --color-agenda-avatar-2: var(--agenda-avatar-2);
@@ -255,23 +297,21 @@
   /* `--p-ink` #171717: 17.93:1 on the ground, 16.30:1 on the card. */
   --foreground: oklch(0.2046 0 0);
   /* `--p-surface` #f4f4f4: the card, one neutral step under the white ground. */
-  --card: oklch(0.9672 0 0);
+  --card: #FFFFFF;
   --card-foreground: oklch(0.2046 0 0);
   --popover: oklch(0.9672 0 0);
   --popover-foreground: oklch(0.2046 0 0);
-  /*
-   * `--p-action` #171717: taste's accent is the ink, so `--primary` is the ink and the
-   * primary button is the ink fill with the ground as its label.
-   * Measured: label on the fill 17.93:1; as text on the ground 17.93:1; on its own
-   * `/10` badge tint over the card 13.32:1.
-   *
-   * S7: the clinic feeds `--clinic-primary` at runtime (written on `:root` by
-   * `core/clinic/clinic-branding.ts`, and only when `branding.primaryColor` clears WCAG
-   * AA against white). With no clinic colour, or one that misses it, this oklch ink is
-   * the value the browser paints — the measured pairs above still hold.
-   */
-  --primary: var(--clinic-primary, oklch(0.2046 0 0));
+  /* A validated clinic colour overrides the v5 default. */
+  --primary: var(--clinic-primary, #0F6B82);
   --primary-foreground: oklch(1 0 0);
+  /*
+   * Landing tones derived from the clinic colour, never a hardcoded brand hex: the deep
+   * one grounds the hero panel and the footer, the soft one tints the booking ground and
+   * the promo card, the tint paints the second line of the hero headline.
+   */
+  --brand-deep: color-mix(in oklab, var(--primary) 55%, oklch(0.16 0.02 220));
+  --brand-soft: color-mix(in oklab, var(--primary) 8%, oklch(1 0 0));
+  --brand-tint: color-mix(in oklab, var(--primary) 45%, oklch(1 0 0));
   /*
    * The quiet fill is the ground again (`--p-bg`), so a control or a secondary button
    * reads as a white plate on the grey card (1.10:1 separation, label 17.93:1).
@@ -316,7 +356,7 @@
    */
   --brand-from: #3646bd;
   --brand-to: #9b50dc;
-  --brand: #5b45d0;
+  --brand: #0F6B82;
   /* Decorative separators between surfaces: not required to identify a control, so 3:1 does not apply. Ink at 12% over the ground. */
   --border: oklch(0.9158 0 0);
   /*
@@ -364,37 +404,38 @@
   --chart-series-4: var(--clinic-chart-4, oklch(0.46 0 0));
   --chart-series-5: var(--clinic-chart-5, oklch(0.54 0 0));
   --chart-series-6: var(--clinic-chart-6, oklch(0.62 0 0));
-  /*
-   * Agenda reference palette. The Agenda view (only that view) reads a teal and the six
-   * status hues of the reference the user attached, instead of the monochrome ramp: the
-   * section keeps the colour it had before the taste retokenisation (L3 and L8 of
-   * `odd/tasks/estilo-referencia-tarjetas.md`) without restoring it anywhere else.
-   *
-   * Measured with the WCAG 2.x formula against the surfaces they paint:
-   *   --agenda-primary        white label 7.83:1; as text on the ground 7.83:1.
-   *   --agenda-accent         its own ink 10.98:1.
-   *   --agenda-<status>       dot and card edge on `card` >= 3.13:1 (WCAG 1.4.11).
-   *   --agenda-<status>-ink   pill label on its own 15% tint over the ground 7.14-8.34:1.
-   *   --agenda-avatar-*       the ink at 13.95:1 or more.
-   * Contract: `core/data/design-tokens.spec.ts`.
-   */
-  --agenda-primary: oklch(0.43 0.08 216);
+  /* Prototype dot, pill fill and ink; independent graphic edges meet 3:1 on white. */
+  --agenda-primary: #0F6B82;
   --agenda-primary-foreground: oklch(1 0 0);
   --agenda-accent: oklch(0.955 0.012 216);
   --agenda-accent-foreground: oklch(0.32 0.05 216);
   --agenda-ring: oklch(0.43 0.08 216);
-  --agenda-pendiente: oklch(0.63 0.16 68);
-  --agenda-pendiente-ink: oklch(0.42 0.09 66);
-  --agenda-confirmada: oklch(0.6 0.15 152);
-  --agenda-confirmada-ink: oklch(0.37 0.1 152);
-  --agenda-reprogramada: oklch(0.58 0.16 258);
-  --agenda-reprogramada-ink: oklch(0.39 0.13 260);
-  --agenda-atendida: oklch(0.62 0.11 195);
-  --agenda-atendida-ink: oklch(0.37 0.08 197);
-  --agenda-no-asistio: oklch(0.6 0.008 260);
-  --agenda-no-asistio-ink: oklch(0.41 0.008 260);
-  --agenda-cancelada: oklch(0.58 0.19 25);
-  --agenda-cancelada-ink: oklch(0.43 0.17 25);
+  /* The prototype dot has 2.95:1 contrast on white. Use its darker edge
+     when a dot or border is the only status indicator. */
+  --agenda-pendiente: #C78812;
+  --agenda-pendiente-dot: #C98A12;
+  --agenda-pendiente-bg: #FBF3E2;
+  --agenda-pendiente-ink: #7A5208;
+  --agenda-confirmada: #1F9D6B;
+  --agenda-confirmada-dot: #1F9D6B;
+  --agenda-confirmada-bg: #E5F5EE;
+  --agenda-confirmada-ink: #14684A;
+  --agenda-reprogramada: #3D6FD1;
+  --agenda-reprogramada-dot: #3D6FD1;
+  --agenda-reprogramada-bg: #E8EEFB;
+  --agenda-reprogramada-ink: #2A4F99;
+  --agenda-atendida: #0F6B82;
+  --agenda-atendida-dot: #0F6B82;
+  --agenda-atendida-bg: #E2F0F4;
+  --agenda-atendida-ink: #0B3B47;
+  --agenda-no-asistio: #7A8A90;
+  --agenda-no-asistio-dot: #7A8A90;
+  --agenda-no-asistio-bg: #EEF1F2;
+  --agenda-no-asistio-ink: #4A5A60;
+  --agenda-cancelada: #C9473B;
+  --agenda-cancelada-dot: #C9473B;
+  --agenda-cancelada-bg: #FBEAE8;
+  --agenda-cancelada-ink: #8E2B22;
   --agenda-avatar-1: oklch(0.93 0.045 80);
   --agenda-avatar-2: oklch(0.93 0.045 155);
   --agenda-avatar-3: oklch(0.92 0.05 305);
@@ -445,12 +486,7 @@
   --r-btn: 8px;
 }
 
-/*
- * Scope of the Agenda reference: applied on the `app-agenda-page` host, so the primary
- * action, the selected day and the focus ring of that screen carry the clinic teal. The
- * rest of the panel keeps the monochrome system. A clinic colour still wins (S7); the teal
- * only replaces the ink fallback inside this subtree.
- */
+/* Agenda keeps its own accent and focus tokens; a clinic primary still wins. */
 .agenda-theme {
   --primary: var(--clinic-primary, var(--agenda-primary));
   --primary-foreground: var(--agenda-primary-foreground);
@@ -618,11 +654,11 @@
  * (deviation L4). `--border` is for decorative separators only.
  */
 @utility canvas {
-  @apply bg-muted;
+  @apply bg-mist;
 }
 
 @utility card {
-  @apply rounded-xl border border-border bg-card p-5 sm:p-6;
+  @apply rounded-2xl border border-ink/10 bg-card p-5 sm:p-6;
 }
 
 @utility page-header {
@@ -743,4 +779,116 @@
   --vis-tooltip-box-shadow: none;
   --vis-tooltip-transition-duration: 0ms;
   --vis-legend-label-color: var(--foreground);
+}
+
+
+/* Staff panel v5 */
+app-staff-shell {
+  --font-display: 'Geist', system-ui, sans-serif;
+  --font-text: 'Geist', system-ui, sans-serif;
+  --vis-font-family: 'Geist', system-ui, sans-serif;
+  --vis-axis-font-family: 'Geist', system-ui, sans-serif;
+  --card-foreground: #0f2a33;
+  --background: #eef4f6;
+  --foreground: #0f2a33;
+  --border: rgb(15 42 51 / 10%);
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.grid-lines {
+  background-image:
+    repeating-linear-gradient(to bottom, rgba(15, 42, 51, 0.08) 0 1px, transparent 1px var(--hour)),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0 calc(var(--hour) / 2),
+      rgba(15, 42, 51, 0.04) calc(var(--hour) / 2) calc(var(--hour) / 2 + 1px),
+      transparent calc(var(--hour) / 2 + 1px) var(--hour)
+    );
+}
+.closed {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(15, 42, 51, 0.05) 0 6px,
+    transparent 6px 12px
+  );
+}
+.view {
+  animation: fade 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .view {
+    animation: none;
+  }
+}
+dialog::backdrop {
+  background: rgba(11, 59, 71, 0.35);
+  backdrop-filter: blur(2px);
+}
+.switch {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: rgba(15, 42, 51, 0.18);
+  transition: background 0.2s;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s;
+}
+.switch[aria-checked='true'] {
+  background: #1f9d6b;
+}
+.switch[aria-checked='true']::after {
+  transform: translateX(16px);
+}
+.elev {
+  box-shadow:
+    0 1px 2px rgba(15, 42, 51, 0.04),
+    0 4px 12px -6px rgba(15, 42, 51, 0.06);
+}
+.switch:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .switch::after {
+    transition: none;
+  }
+}
+@media print {
+  app-staff-shell > header,
+  app-staff-shell > footer,
+  .no-print {
+    display: none !important;
+  }
+  app-staff-shell {
+    background: white;
+  }
 }

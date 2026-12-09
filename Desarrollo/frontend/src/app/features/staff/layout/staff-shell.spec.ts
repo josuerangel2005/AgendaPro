@@ -66,6 +66,11 @@ describe('StaffShell', () => {
     return new Map(Array.from(nav.querySelectorAll('a')).map((a) => [text(a), sectionIcon(a)]));
   }
 
+  it('renders the navbar logo linking to the first staff section', async () => {
+    const el = await open(ASSISTANT_SESSION, '/panel/reportes');
+    expect(el.querySelector('header app-logo a')?.getAttribute('href')).toBe('/panel/agenda');
+  });
+
   // A10: «Procedimientos» and «Personal» used to fall through the icon switch with no
   // mark at all, so two of the five sections of the assistant were text only.
   it('A10: draws a distinct icon for every section of the desktop navigation', async () => {
@@ -143,6 +148,8 @@ describe('StaffShell', () => {
     // reach the screen through the avatar tooltip and the trigger's name.
     expect(text(header)).toContain('Ana María Rueda');
     expect(text(header)).toContain('Auxiliar administrativa');
+    expect(el.querySelectorAll('app-toast-host')).toHaveLength(1);
+    expect(text(header)).toContain('Panel del personal');
     expect(header.querySelector('app-staff-user-menu')).not.toBeNull();
     expect(navLabels(el)).toEqual([
       'Agenda',
@@ -178,7 +185,7 @@ describe('StaffShell', () => {
     const el = await open(DENTIST_SESSION, '/panel/mi-agenda');
     expect(navLabels(el)).toEqual(['Mi agenda']);
     expect(text(el.querySelector('header') as HTMLElement)).toContain('Dra. Laura Villamizar');
-    expect(text(el.querySelector('header button[aria-haspopup="menu"]') as HTMLElement)).toBe('LV');
+    expect(text(el.querySelector('header button[aria-haspopup="menu"] [data-avatar]') as HTMLElement)).toBe('LV');
     expect(el.querySelectorAll('nav')).toHaveLength(2);
   });
 
@@ -215,7 +222,9 @@ describe('StaffShell', () => {
 
   it('labels the desktop and mobile navigation differently', async () => {
     const el = await open(ASSISTANT_SESSION, '/panel/agenda');
-    const labels = Array.from(el.querySelectorAll('nav')).map((nav) => nav.getAttribute('aria-label'));
+    const labels = Array.from(
+      el.querySelectorAll('nav[aria-label^="Secciones del panel"]'),
+    ).map((nav) => nav.getAttribute('aria-label'));
     expect(labels).toHaveLength(2);
     expect(labels.every((label) => !!label)).toBe(true);
     expect(new Set(labels).size).toBe(2);
@@ -286,17 +295,19 @@ describe('StaffShell', () => {
   it('keeps the header shrinkable on narrow phones: the brand yields, the controls never do', async () => {
     const el = await open(ASSISTANT_SESSION, '/panel/agenda');
     const row = el.querySelector('header > div') as HTMLElement;
-    const [brand, actions] = Array.from(row.children) as HTMLElement[];
+    const [brand, nav, actions] = Array.from(row.children) as HTMLElement[];
 
+    // The header row is a three-column grid: brand, centered section nav, actions.
+    expect(nav.tagName).toBe('NAV');
     // jsdom has no layout, so this pins the structural contract that prevents a
     // horizontal page scroll at 360px: the brand block may shrink and truncate,
     // while the action block (the account avatar) keeps its size. Removing
     // `min-w-0` or `shrink-0` brings the overflow back.
     expect(brand.className).toContain('min-w-0');
     expect(actions.className).toContain('shrink-0');
-    // The logo keeps its size; the product name is what truncates.
-    const logos = Array.from(brand.querySelectorAll('img[src^="brand/agendapro-logo"]'));
-    expect(logos.map((logo) => logo.className.includes('shrink-0'))).toEqual([true]);
+    // The logo mark keeps its size; the product name is what truncates.
+    const logoMarks = Array.from(brand.querySelectorAll('app-logo img'));
+    expect(logoMarks.map((img) => img.className.includes('shrink-0'))).toEqual([true]);
     const wordmark = Array.from(brand.querySelectorAll('span.truncate')).map((span) => text(span));
     expect(wordmark).toEqual(['AgendaPro']);
   });

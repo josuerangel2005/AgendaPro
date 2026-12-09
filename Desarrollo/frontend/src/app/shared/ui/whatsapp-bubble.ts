@@ -23,7 +23,7 @@ import { Appointment } from '../../core/models';
       </span>
       <span class="flex flex-col leading-tight">
         <span class="font-semibold">{{ clinic()?.shortName }}</span>
-        <span class="text-xs tabular-nums text-muted-foreground">
+        <span class="text-xs tabular-nums text-ink/80">
           WhatsApp · {{ formatDate(reminder().date) }} {{ formatTime(reminder().time) }}
         </span>
       </span>

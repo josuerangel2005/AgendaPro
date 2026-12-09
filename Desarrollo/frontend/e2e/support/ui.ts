@@ -68,12 +68,16 @@ export async function openAgendaAtDate(
   await expect(page.locator('app-date-nav')).toContainText(formatLongDate(fromDateKey(dateKey)));
 }
 
-export async function selectDentistFilter(page: Page, dentistId: number): Promise<void> {
-  await page.locator('#filtro-dentista').selectOption(String(dentistId));
+export async function selectDentistFilter(page: Page, dentistName: string): Promise<void> {
+  // The v5 agenda filters by dentist with one button per name inside a labelled group.
+  await page
+    .getByRole('group', { name: 'Filtrar por odontólogo' })
+    .getByRole('button', { name: dentistName, exact: true })
+    .click();
 }
 
 export async function openNewAppointmentPanel(page: Page): Promise<Locator> {
-  await page.getByRole('button', { name: 'Nueva cita manual' }).click();
+  await page.getByRole('button', { name: 'Nueva cita', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   return dialog;
@@ -218,13 +222,13 @@ export function agendaAppointment(
   dentistName: string,
   patientName: string,
 ): Locator {
-  // The agenda opens in the compact table, where a dentist's blocks live in
-  // `Citas de <dentist> a las <hour>` groups; the full-day view uses one column per
-  // dentist (`Agenda de <dentist>`). Match the group of whichever view is on screen.
+  // The agenda opens either on the compact table, where a dentist's blocks live in
+  // `Citas de <dentist> a las <hour>` groups, or on the v5 day board, where each dentist
+  // is one column named `Citas de <dentist>`. Match the group of whichever view is on screen.
   const dentist = escapeRegExp(dentistName);
   return page
     .getByRole('group', {
-      name: new RegExp(`(?:Agenda de ${dentist}$|Citas de ${dentist} a las )`),
+      name: new RegExp(`(?:Agenda de ${dentist}$|Citas de ${dentist}(?: a las |$))`),
     })
     .getByRole('button', { name: new RegExp(escapeRegExp(patientName)) });
 }

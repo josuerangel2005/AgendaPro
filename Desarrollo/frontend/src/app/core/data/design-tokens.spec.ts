@@ -94,8 +94,11 @@ function colour(tokens: Record<string, string>, name: string): string {
 
 function rgb(tokens: Record<string, string>, name: string): Srgb {
   const value = colour(tokens, name);
+  if (/^#[a-f0-9]{6}$/i.test(value)) {
+    return [1, 3, 5].map((start) => parseInt(value.slice(start, start + 2), 16) / 255) as unknown as Srgb;
+  }
   const parsed = parseOklch(value);
-  if (!parsed) throw new Error(`token ${name} is not an oklch colour: ${value}`);
+  if (!parsed) throw new Error(`token ${name} is not a supported colour: ${value}`);
   return parsed;
 }
 
@@ -213,7 +216,7 @@ function themeTokens(): string[] {
 }
 
 describe('design token contract (WCAG 2.x measured)', () => {
-  it('defines every theme token with an oklch colour in :root', () => {
+  it('defines every theme token with a supported colour in :root', () => {
     const missing = themeTokens().filter((name) => !light[name]);
     expect(missing).toEqual([]);
   });
@@ -221,8 +224,22 @@ describe('design token contract (WCAG 2.x measured)', () => {
   it('feeds the primary from the clinic colour, with the palette as its fallback (S7)', () => {
     // `core/clinic/clinic-branding.ts` writes `--clinic-primary` on `:root` when
     // `branding.primaryColor` clears AA against white; otherwise this fallback paints.
-    expect(colour(light, 'primary')).toMatch(/^oklch\(/);
-    expect(light['--primary']).toBe('var(--clinic-primary, oklch(0.2046 0 0))');
+    expect(colour(light, 'primary')).toBe('#0F6B82');
+    expect(light['--primary']).toBe('var(--clinic-primary, #0F6B82)');
+  });
+
+  it('exposes the prototype palette, including the staff canvas', () => {
+    const theme = block('@theme inline');
+    expect(theme['--color-ink']).toBe('#0F2A33');
+    expect(theme['--color-deep']).toBe('#0B3B47');
+    expect(theme['--color-mist']).toBe('#EEF4F6');
+    expect(theme['--color-open']).toBe('#1F9D6B');
+    expect(colour(light, 'brand')).toBe('#0F6B82');
+    expect(block('app-staff-shell')['--background'].toUpperCase()).toBe(theme['--color-mist']);
+    expect(colour(light, 'card')).toBe('#FFFFFF');
+    for (const slug of AGENDA_STATUS_SLUGS) {
+      expect(contrast(rgb(light, `agenda-${slug}-ink`), rgb(light, `agenda-${slug}-bg`))).toBeGreaterThanOrEqual(TEXT);
+    }
   });
 
   it('pins color-scheme to the light theme', () => {

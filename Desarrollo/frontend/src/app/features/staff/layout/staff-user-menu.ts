@@ -45,18 +45,25 @@ const MENU_ITEM_DANGER = `${MENU_ITEM_BASE} text-destructive hover:bg-destructiv
     @if (session(); as user) {
       <button
         type="button"
+        ngPreserveWhitespaces
         aria-haspopup="menu"
         [attr.aria-expanded]="open()"
         [attr.aria-label]="triggerLabel()"
         (click)="toggle()"
         (keydown.arrowdown)="openWithFocus($event)"
-        class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-sm font-semibold text-secondary-foreground outline-none transition-colors hover:bg-secondary/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+        class="flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-ink/10 p-1 lg:pr-3 text-sm outline-none transition-colors hover:bg-mist focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
       >
+        <span data-avatar class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-deep font-semibold text-white">
         @if (photo(); as photoUrl) {
           <img [src]="photoUrl" alt="" class="size-full object-cover" />
         } @else {
           <span aria-hidden="true">{{ initials() }}</span>
         }
+        </span>
+        <span class="hidden min-w-0 text-left leading-tight lg:block">
+          <span class="block max-w-40 truncate font-medium">{{ user.name }}</span>
+          <span class="block text-xs text-ink/70">{{ user.role }}</span>
+        </span>
       </button>
 
       <!-- The tooltip repeats what the button already names, so it is a visual hint only. -->
@@ -119,15 +126,16 @@ export class StaffUserMenu {
 
   protected readonly menuSections = computed(() => sectionsFor(this.session()?.permissions ?? [], 'menu'));
   /**
-   * The initials are painted inside the button, so WCAG 2.5.3 wants them inside its
-   * accessible name as well (`label-content-name-mismatch`); the role keeps the
-   * information the old static block carried.
+   * The initials, the name and the role are painted inside the button, so WCAG 2.5.3
+   * (`label-content-name-mismatch`) wants that visible text inside its accessible name
+   * as one uninterrupted run: the sentence that describes the action comes after it, so
+   * the label starts with exactly what the eye reads.
    */
   protected readonly triggerLabel = computed(() => {
     const session = this.session();
     if (!session) return 'Cuenta';
     const initials = this.initials();
-    return `${initials ? `${initials}, ` : ''}cuenta de ${session.name}, ${session.role}`;
+    return `${initials ? `${initials}, ` : ''}${session.name}, ${session.role}. Abrir menú de cuenta`;
   });
   /** Initials of the first two names, without the `Dr./Dra.` title, while no photo answers. */
   protected readonly initials = computed(() =>

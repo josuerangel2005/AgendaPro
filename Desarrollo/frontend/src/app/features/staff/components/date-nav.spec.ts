@@ -32,16 +32,16 @@ describe('DateNav', () => {
 
   it('goes back to today and highlights "Hoy" only on today', () => {
     render('2026-10-20');
-    // Presentational assertion: the quiet chip fill moved from card-white to the
-    // shared `bg-secondary` fill, so it reads as a control on the card band.
-    expect(getByText(el, 'button', 'Hoy').classList).toContain('bg-secondary');
+    // Presentational assertion: the pill group keeps "Hoy" quiet (ink/60) when
+    // another day is selected, and fills it with the mist/brand token on today.
+    expect(getByText(el, 'button', 'Hoy').classList).toContain('text-ink/60');
     clickButton(el, 'Hoy');
     expect(emitted).toEqual(['2026-10-14']);
 
     render('2026-10-14');
     const today = getByText(el, 'button', 'Hoy').classList;
-    expect(today).toContain('border-primary');
-    expect(today).toContain('bg-accent');
+    expect(today).toContain('bg-mist');
+    expect(today).toContain('text-brand');
     expect(today).not.toContain('bg-card');
   });
 });

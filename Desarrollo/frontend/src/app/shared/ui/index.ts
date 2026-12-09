@@ -11,3 +11,5 @@ export * from './status-badge';
 export * from './stepper';
 export * from './whatsapp-bubble';
 export * from './multi-select-list';
+export * from './icon';
+export * from './toast';

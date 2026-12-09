@@ -12,22 +12,20 @@ import {
 import { DOCUMENT } from '@angular/common';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { LucideChartColumn, LucideCalendarDays, LucideClipboardList, LucideStethoscope, LucideUsers } from '@lucide/angular';
+import { ClinicConfigService } from '../../../core/clinic/clinic-config.service';
+import { shiftsForDate } from '../../../core/config/clinic';
+import { formatTimeFromMinutes, toDateKey } from '../../../core/domain';
 import { AppStore } from '../../../core/services/app-store.service';
 import { cn } from '../../../shared/ui/class-names';
 import { Logo } from '../../../shared/ui/logo';
+import { ToastHost } from '../../../shared/ui/toast';
 import { sectionsFor } from '../staff-sections';
 import { StaffUserMenu } from './staff-user-menu';
 
-/**
- * The section switcher is taste's software tab: the current section is the ink pill
- * with the ground as its label (the accent is the ink) on the header bar, and the
- * phone bar carries the same section with the brand ink over an underline, so the
- * chip never eats the width a phone needs for its labels.
- */
 const DESKTOP_LINK =
-  'flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium outline-none transition-colors select-none active:translate-y-px focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card';
-const DESKTOP_ACTIVE = 'bg-primary text-primary-foreground';
-const DESKTOP_INACTIVE = 'text-muted-foreground hover:bg-secondary hover:text-foreground';
+  'flex h-full min-h-11 items-center gap-2 border-b-2 px-3 text-sm font-medium outline-none transition-colors select-none active:translate-y-px focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card';
+const DESKTOP_ACTIVE = 'border-primary text-primary';
+const DESKTOP_INACTIVE = 'border-b-transparent text-ink/70 hover:text-ink';
 const MOBILE_LINK =
   'relative flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1.5 px-0.5 pt-3 pb-3.5 leading-tight outline-none transition-colors select-none active:translate-y-px focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset';
 const MOBILE_ACTIVE = 'text-primary';
@@ -57,6 +55,7 @@ const TOP_OFFSET = 16;
     RouterLink,
     RouterLinkActive,
     Logo,
+    ToastHost,
     StaffUserMenu,
     LucideCalendarDays,
     LucideClipboardList,
@@ -65,7 +64,7 @@ const TOP_OFFSET = 16;
     LucideUsers,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex min-h-dvh flex-col' },
+  host: { class: 'flex min-h-dvh flex-col bg-mist text-ink font-sans' },
   template: `
     @if (session(); as user) {
       <a
@@ -76,47 +75,64 @@ const TOP_OFFSET = 16;
       <!-- S3: the current header stays; it adopts the card band so the panel chrome
            sits on the canvas like the reference's top chrome. -->
       <header class="sticky top-0 z-20 border-b border-border bg-card">
-        <div class="mx-auto flex max-w-[1600px] items-center justify-between gap-2 px-3 py-2 sm:gap-4 sm:px-6">
-          <div class="flex min-w-0 items-center gap-6">
+        <div class="mx-auto grid h-16 max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-2 px-3 sm:gap-4 sm:px-6">
+          <div class="flex min-w-0 items-center gap-2">
             <app-logo [href]="sections()[0]?.href ?? '/'" />
-            <nav aria-label="Secciones del panel" class="hidden items-center gap-1 lg:flex">
-              @for (s of sections(); track s.href) {
-                <a
-                  [routerLink]="s.href"
-                  routerLinkActive=""
-                  ariaCurrentWhenActive="page"
-                  #desktop="routerLinkActive"
-                  [class]="cn(desktopLink, desktop.isActive ? desktopActive : desktopInactive)"
-                >
-                  @switch (s.id) {
-                    @case ('agenda') {
-                      <svg lucideCalendarDays class="size-5" aria-hidden="true"></svg>
-                    }
-                    @case ('mi-agenda') {
-                      <svg lucideClipboardList class="size-5" aria-hidden="true"></svg>
-                    }
-                    @case ('reportes') {
-                      <svg lucideChartColumn class="size-5" aria-hidden="true"></svg>
-                    }
-                    @case ('procedimientos') {
-                      <svg lucideStethoscope class="size-5" aria-hidden="true"></svg>
-                    }
-                    @case ('personal') {
-                      <svg lucideUsers class="size-5" aria-hidden="true"></svg>
-                    }
-                  }
-                  {{ s.label }}
-                </a>
-              }
-            </nav>
+            <small class="hidden truncate text-xs text-ink/70 2xl:block">Panel del personal</small>
           </div>
-          <div class="flex shrink-0 items-center gap-2 sm:gap-3">
+          <nav aria-label="Secciones del panel" class="hidden h-full items-stretch gap-1 lg:flex">
+            @for (s of sections(); track s.href) {
+              <a
+                [routerLink]="s.href"
+                routerLinkActive=""
+                ariaCurrentWhenActive="page"
+                #desktop="routerLinkActive"
+                [class]="cn(desktopLink, desktop.isActive ? desktopActive : desktopInactive)"
+              >
+                @switch (s.id) {
+                  @case ('agenda') {
+                    <svg lucideCalendarDays class="size-5" aria-hidden="true"></svg>
+                  }
+                  @case ('mi-agenda') {
+                    <svg lucideClipboardList class="size-5" aria-hidden="true"></svg>
+                  }
+                  @case ('reportes') {
+                    <svg lucideChartColumn class="size-5" aria-hidden="true"></svg>
+                  }
+                  @case ('procedimientos') {
+                    <svg lucideStethoscope class="size-5" aria-hidden="true"></svg>
+                  }
+                  @case ('personal') {
+                    <svg lucideUsers class="size-5" aria-hidden="true"></svg>
+                  }
+                }
+                {{ s.label }}
+              </a>
+            }
+          </nav>
+          <div class="flex shrink-0 items-center justify-end gap-2 sm:gap-3">
+            @if (clinicStatus(); as status) {
+              <span
+                class="hidden items-center gap-2 rounded-full bg-mist px-3 py-1.5 text-xs font-medium xl:inline-flex"
+                [class.text-success]="status.open"
+                [class.text-muted-foreground]="!status.open"
+                data-testid="clinic-status"
+              >
+                <span
+                  class="size-2 rounded-full"
+                  [class.bg-open]="status.open"
+                  [class.motion-safe:animate-pulse]="status.open"
+                  [class.bg-muted-foreground]="!status.open"
+                  aria-hidden="true"
+                ></span>
+                {{ status.label }}
+              </span>
+            }
             <app-staff-user-menu />
           </div>
         </div>
         <!-- Phone: one equal item per section, the icon over its label and the current
-             section in the brand ink over an underline (the pill stays on the header
-             bar, where there is room for it). Five sections no longer fit a 360px row,
+             section in the brand ink over an underline. Five sections no longer fit a 360px row,
              so from five up the bar wraps in pairs instead of cutting a label. Each
              class is bound on its own: a whole-string binding rewrites the class list
              on every change detection and restarts the collapse mid-flight. -->
@@ -175,15 +191,45 @@ const TOP_OFFSET = 16;
       </header>
       <main
         id="contenido"
-        class="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-6 px-4 py-6 [overflow-anchor:none] sm:px-6"
+        class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 [overflow-anchor:none] sm:px-6"
       >
         <router-outlet />
       </main>
+      <footer class="border-t border-border bg-card">
+        <div
+          class="mx-auto flex w-full max-w-7xl flex-col gap-1 px-4 py-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6"
+        >
+          <span>{{ clinic()?.name || clinicName() }}@if (clinic()?.address; as address) { · {{ address }} }</span>
+        </div>
+      </footer>
+      <app-toast-host />
     }
   `,
 })
 export class StaffShell {
   private readonly store = inject(AppStore);
+
+  private readonly clinicConfig = (() => {
+    try {
+      return inject(ClinicConfigService);
+    } catch {
+      return null;
+    }
+  })();
+
+  protected readonly clinic = computed(() => this.clinicConfig?.clinic() ?? null);
+  protected readonly clinicName = computed(() => this.clinic()?.shortName || this.clinic()?.name || 'AgendaPro');
+
+  protected readonly clinicStatus = computed(() => {
+    const clinic = this.clinicConfig?.clinic() ?? null;
+    if (!clinic) return null;
+    const now = this.store.now();
+    const minutes = now.getHours() * 60 + now.getMinutes();
+    const shifts = shiftsForDate(clinic, toDateKey(now));
+    const openShift = shifts.find((shift) => minutes >= shift.start && minutes < shift.end);
+    if (!openShift) return { open: false, label: 'Clínica cerrada' };
+    return { open: true, label: `Clínica abierta · cierra ${formatTimeFromMinutes(openShift.end)}` };
+  });
 
   protected readonly cn = cn;
   protected readonly desktopLink = DESKTOP_LINK;
