@@ -1,5 +1,6 @@
 package co.edu.unipamplona.villadent.modules.appointments.infrastructure.web;
 
+import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.DeletePatientDataUseCase;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.ManageAppointmentUseCase;
 import co.edu.unipamplona.villadent.modules.appointments.infrastructure.persistence.ManagedAppointmentClinicResolver;
 import co.edu.unipamplona.villadent.shared.tenancy.TenantContext;
@@ -22,12 +23,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class ManagedAppointmentController {
 
     private final ManageAppointmentUseCase manageAppointment;
+    private final DeletePatientDataUseCase deletePatientData;
     private final ManagedAppointmentClinicResolver clinicResolver;
 
     public ManagedAppointmentController(
             ManageAppointmentUseCase manageAppointment,
+            DeletePatientDataUseCase deletePatientData,
             ManagedAppointmentClinicResolver clinicResolver) {
         this.manageAppointment = manageAppointment;
+        this.deletePatientData = deletePatientData;
         this.clinicResolver = clinicResolver;
     }
 
@@ -55,6 +59,13 @@ public class ManagedAppointmentController {
             @Valid @RequestBody RescheduleAppointmentRequest request) {
         return inClinicOf(token, () -> ResponseEntity.ok(ManagedAppointmentResponse.from(
                 manageAppointment.reschedule(token, request.date(), request.time()))));
+    }
+
+    @PostMapping("/{token}/delete-data")
+    public ResponseEntity<DeletePatientDataResponse> deleteData(@PathVariable String token) {
+        return TenantContext.callWith(clinicResolver.requireClinic(token),
+                () -> ResponseEntity.ok(new DeletePatientDataResponse(
+                        deletePatientData.delete(token).deleted())));
     }
 
     private ResponseEntity<ManagedAppointmentResponse> inClinicOf(

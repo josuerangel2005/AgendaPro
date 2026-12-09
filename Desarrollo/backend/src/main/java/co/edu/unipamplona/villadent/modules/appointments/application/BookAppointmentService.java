@@ -1,6 +1,7 @@
 package co.edu.unipamplona.villadent.modules.appointments.application;
 
 import co.edu.unipamplona.villadent.modules.appointments.domain.error.ActiveAppointmentExistsException;
+import co.edu.unipamplona.villadent.modules.appointments.domain.error.DataConsentRequiredException;
 import co.edu.unipamplona.villadent.modules.appointments.domain.error.DentistDoesNotPerformProcedureException;
 import co.edu.unipamplona.villadent.modules.appointments.domain.model.Appointment;
 import co.edu.unipamplona.villadent.modules.appointments.domain.model.AppointmentOrigin;
@@ -12,6 +13,7 @@ import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivens.Cl
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivers.DentistResult;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivers.FindDentistUseCase;
 import co.edu.unipamplona.villadent.modules.patients.domain.ports.drivers.PatientResult;
+import co.edu.unipamplona.villadent.modules.patients.domain.ports.drivers.RecordPatientDataConsentUseCase;
 import co.edu.unipamplona.villadent.modules.patients.domain.ports.drivers.ResolvePatientUseCase;
 import co.edu.unipamplona.villadent.modules.procedures.domain.ports.drivers.FindProcedureUseCase;
 import co.edu.unipamplona.villadent.modules.procedures.domain.ports.drivers.ProcedureResult;
@@ -31,6 +33,7 @@ public class BookAppointmentService implements BookAppointmentUseCase {
     private final AppointmentRepository appointments;
     private final ScheduleReminderUseCase scheduleReminder;
     private final ConsumeVerificationTokenUseCase verificationTokens;
+    private final RecordPatientDataConsentUseCase consentRecorder;
     private final Clock clock;
     private final ClinicZonePort zones;
     private final EffectiveAvailability availability;
@@ -42,6 +45,7 @@ public class BookAppointmentService implements BookAppointmentUseCase {
             AppointmentRepository appointments,
             ScheduleReminderUseCase scheduleReminder,
             ConsumeVerificationTokenUseCase verificationTokens,
+            RecordPatientDataConsentUseCase consentRecorder,
             Clock clock,
             ClinicZonePort zones,
             EffectiveAvailability availability) {
@@ -51,6 +55,7 @@ public class BookAppointmentService implements BookAppointmentUseCase {
         this.appointments = appointments;
         this.scheduleReminder = scheduleReminder;
         this.verificationTokens = verificationTokens;
+        this.consentRecorder = consentRecorder;
         this.clock = clock;
         this.zones = zones;
         this.availability = availability;
@@ -59,6 +64,9 @@ public class BookAppointmentService implements BookAppointmentUseCase {
     @Override
     @Transactional
     public AppointmentResult book(BookAppointmentCommand command) {
+        if (command.origin() == AppointmentOrigin.WEB && !command.dataConsent()) {
+            throw new DataConsentRequiredException();
+        }
         DentistResult dentist = dentists.findById(command.dentistId())
                 .filter(DentistResult::active)
                 .orElseThrow(() -> new NotFoundException("No se encontró el odontólogo."));
@@ -101,6 +109,10 @@ public class BookAppointmentService implements BookAppointmentUseCase {
         }
         Appointment saved = appointments.save(appointment);
         scheduleReminder.schedule(saved.id());
+        if (command.origin() == AppointmentOrigin.WEB) {
+            consentRecorder.record(new RecordPatientDataConsentUseCase.RecordPatientDataConsentCommand(
+                    saved.patientId(), saved.id(), true));
+        }
         return toResult(saved, patient, dentist, procedure);
     }
 

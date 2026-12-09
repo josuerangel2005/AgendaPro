@@ -90,7 +90,8 @@ class TenantIsolationIntegrationTest {
                   "procedureId": %d,
                   "date": "%s",
                   "time": "09:00",
-                  "verificationToken": "%s"
+                  "verificationToken": "%s",
+                  "dataConsent": true
                 }
                 """.formatted(phone, dentistId, procedureId, date, token);
     }

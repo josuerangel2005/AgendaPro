@@ -16,5 +16,7 @@ public interface PatientRepository {
 
     List<Patient> findAll();
 
+    void clearReminderDiagnostics(Long patientId);
+
     Patient save(Patient patient);
 }

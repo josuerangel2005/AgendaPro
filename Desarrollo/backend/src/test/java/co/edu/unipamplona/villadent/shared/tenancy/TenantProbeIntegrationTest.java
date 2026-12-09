@@ -283,7 +283,7 @@ class TenantProbeIntegrationTest {
         int s = run("book slug B dentist A", post("/api/v1/public/appointments").header(SLUG, B)
                 .contentType(MediaType.APPLICATION_JSON).content("""
                         {"patientName":"Paciente Prueba","patientPhone":"%s","dentistId":%d,"procedureId":%d,
-                         "date":"%s","time":"09:00","verificationToken":"%s"}
+                         "date":"%s","time":"09:00","verificationToken":"%s","dataConsent":true}
                         """.formatted(phone, dentistA, procA, workingDay(), vt))).getResponse().getStatus();
         Integer rows = db.queryForObject("SELECT count(*) FROM citas WHERE id_odontologo = ?", Integer.class, dentistA);
         assertThat(rows).isZero();
@@ -298,7 +298,7 @@ class TenantProbeIntegrationTest {
         int s = run("book slug B with token of A", post("/api/v1/public/appointments").header(SLUG, B)
                 .contentType(MediaType.APPLICATION_JSON).content("""
                         {"patientName":"Paciente Prueba","patientPhone":"%s","dentistId":%d,"procedureId":%d,
-                         "date":"%s","time":"10:00","verificationToken":"%s"}
+                         "date":"%s","time":"10:00","verificationToken":"%s","dataConsent":true}
                         """.formatted(phone, dentistB, procedureB, workingDay(), vtA))).getResponse().getStatus();
         assertThat(s).isNotEqualTo(201);
     }

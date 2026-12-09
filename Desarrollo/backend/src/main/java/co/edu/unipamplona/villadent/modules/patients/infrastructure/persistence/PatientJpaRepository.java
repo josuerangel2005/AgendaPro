@@ -12,6 +12,15 @@ public interface PatientJpaRepository extends JpaRepository<PatientJpaEntity, Lo
 
     Optional<PatientJpaEntity> findByPhone(String phone);
 
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            UPDATE recordatorios r SET ultimo_error = NULL
+             FROM citas c
+             WHERE r.id_clinica = :clinicId AND c.id_clinica = r.id_clinica
+               AND r.id_cita = c.id_cita AND c.id_paciente = :patientId AND r.ultimo_error IS NOT NULL
+            """, nativeQuery = true)
+    void clearReminderDiagnostics(@Param("clinicId") Long clinicId, @Param("patientId") Long patientId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select patient from PatientJpaEntity patient where patient.phone = :phone")
     Optional<PatientJpaEntity> findByPhoneForUpdate(@Param("phone") String phone);

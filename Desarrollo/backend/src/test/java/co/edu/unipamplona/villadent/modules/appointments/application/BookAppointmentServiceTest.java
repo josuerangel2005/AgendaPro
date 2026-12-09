@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import co.edu.unipamplona.villadent.modules.appointments.domain.error.ActiveAppointmentExistsException;
 import co.edu.unipamplona.villadent.modules.appointments.domain.error.ClinicClosedException;
+import co.edu.unipamplona.villadent.modules.appointments.domain.error.DataConsentRequiredException;
 import co.edu.unipamplona.villadent.modules.appointments.domain.error.OutsideClinicHoursException;
 import co.edu.unipamplona.villadent.modules.appointments.domain.error.SlotTakenException;
 import co.edu.unipamplona.villadent.modules.appointments.domain.model.Appointment;
@@ -24,6 +25,7 @@ import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivers.FindDe
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivers.ListSchedulesUseCase;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivers.ScheduleResult;
 import co.edu.unipamplona.villadent.modules.patients.domain.ports.drivers.PatientResult;
+import co.edu.unipamplona.villadent.modules.patients.domain.ports.drivers.RecordPatientDataConsentUseCase;
 import co.edu.unipamplona.villadent.modules.patients.domain.ports.drivers.ResolvePatientUseCase;
 import co.edu.unipamplona.villadent.modules.patients.domain.ports.drivers.ResolvePatientUseCase.ResolvePatientCommand;
 import co.edu.unipamplona.villadent.modules.procedures.domain.ports.drivers.FindProcedureUseCase;
@@ -81,6 +83,9 @@ class BookAppointmentServiceTest {
     private ConsumeVerificationTokenUseCase verificationTokens;
 
     @Mock
+    private RecordPatientDataConsentUseCase consentRecorder;
+
+    @Mock
     private GetClinicScheduleUseCase clinicSchedules;
 
     private static final long CLINIC_ID = 1L;
@@ -93,7 +98,8 @@ class BookAppointmentServiceTest {
     void setUp() {
         service = new BookAppointmentService(
                 dentists, procedures, patients, appointments, scheduleReminder, verificationTokens,
-                CLOCK, zones, new EffectiveAvailability(schedules, clinicSchedules, () -> CLINIC_ID));
+                consentRecorder, CLOCK, zones,
+                new EffectiveAvailability(schedules, clinicSchedules, () -> CLINIC_ID));
     }
 
     private void activeDentistAndProcedure(int durationMinutes) {
@@ -129,7 +135,8 @@ class BookAppointmentServiceTest {
     private BookAppointmentCommand command(LocalDate date, LocalTime time, AppointmentOrigin origin) {
         String verificationToken = origin == AppointmentOrigin.WEB ? "verification-token" : null;
         return new BookAppointmentCommand(
-                "Ana María Rueda", "3001234567", 1L, 2L, date, time, origin, verificationToken);
+                "Ana María Rueda", "3001234567", 1L, 2L, date, time, origin, verificationToken,
+                origin == AppointmentOrigin.WEB);
     }
 
     /**
@@ -275,6 +282,45 @@ class BookAppointmentServiceTest {
         assertThat(saved.getValue().origin()).isEqualTo(AppointmentOrigin.WEB);
         assertThat(saved.getValue().durationMinutes()).isEqualTo(45);
         verify(scheduleReminder).schedule(7L);
+        verify(consentRecorder).record(
+                new RecordPatientDataConsentUseCase.RecordPatientDataConsentCommand(5L, 7L, true));
+    }
+
+    @Test
+    @DisplayName("CP-RF16-01: rejects a public booking without the data authorization")
+    void rejectsAPublicBookingWithoutDataConsent() {
+        BookAppointmentCommand withoutConsent = new BookAppointmentCommand(
+                "Ana María Rueda", "3001234567", 1L, 2L, MONDAY, LocalTime.of(9, 0),
+                AppointmentOrigin.WEB, "verification-token", false);
+
+        assertThatThrownBy(() -> service.book(withoutConsent))
+                .isInstanceOf(DataConsentRequiredException.class)
+                .hasMessage(DataConsentRequiredException.MESSAGE);
+
+        verify(appointments, never()).save(any());
+        verify(consentRecorder, never()).record(any());
+    }
+
+    @Test
+    @DisplayName("CP-RF16-01: a staff booking keeps working without any consent")
+    void allowsAStaffBookingWithoutDataConsent() {
+        activeDentistAndProcedure(30);
+        when(patients.resolve(new ResolvePatientCommand("Ana María Rueda", "3001234567")))
+                .thenReturn(new PatientResult(5L, "Ana María Rueda", "3001234567", true));
+        when(appointments.nextCode()).thenReturn("VD-1001");
+        when(appointments.save(any())).thenAnswer(invocation -> {
+            Appointment appointment = invocation.getArgument(0);
+            return new Appointment(
+                    7L, appointment.code(), appointment.patientId(), appointment.dentistId(),
+                    appointment.procedureId(), appointment.date(), appointment.time(),
+                    appointment.durationMinutes(), appointment.status(), appointment.origin(),
+                    appointment.tokenHash());
+        });
+
+        AppointmentResult result = service.book(command(LocalTime.of(9, 0), AppointmentOrigin.MANUAL));
+
+        assertThat(result.origin()).isEqualTo(AppointmentOrigin.MANUAL);
+        verify(consentRecorder, never()).record(any());
     }
 
     @Test

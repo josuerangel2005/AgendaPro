@@ -13,6 +13,8 @@ public interface AppointmentJpaRepository extends JpaRepository<AppointmentJpaEn
 
     List<AppointmentJpaEntity> findByDentistIdAndDate(Long dentistId, LocalDate date);
 
+    List<AppointmentJpaEntity> findByPatientId(Long patientId);
+
     List<AppointmentJpaEntity> findByDate(LocalDate date);
 
     @Query("""

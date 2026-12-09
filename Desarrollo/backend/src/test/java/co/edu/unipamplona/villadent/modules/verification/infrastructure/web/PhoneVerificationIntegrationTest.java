@@ -214,9 +214,30 @@ class PhoneVerificationIntegrationTest {
                   "procedureId": %d,
                   "date": "%s",
                   "time": "%s",
-                  "verificationToken": "%s"
+                  "verificationToken": "%s",
+                  "dataConsent": true
                 }
                 """.formatted(patientName, phone, dentist.id(), procedure.id(), date, time, verificationToken);
+    }
+
+    private String publicBookingJsonWithoutToken(
+            String patientName,
+            String phone,
+            Dentist dentist,
+            Procedure procedure,
+            LocalDate date,
+            LocalTime time) {
+        return """
+                {
+                  "patientName": "%s",
+                  "patientPhone": "%s",
+                  "dentistId": %d,
+                  "procedureId": %d,
+                  "date": "%s",
+                  "time": "%s",
+                  "dataConsent": true
+                }
+                """.formatted(patientName, phone, dentist.id(), procedure.id(), date, time);
     }
 
     private List<Appointment> occupying(Dentist dentist, LocalDate date) {
@@ -577,7 +598,7 @@ class PhoneVerificationIntegrationTest {
 
         mockMvc.perform(post(PUBLIC_APPOINTMENTS)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(bookingJson("Sin Token", phone, dentist, procedure, date, LocalTime.of(9, 0))))
+                        .content(publicBookingJsonWithoutToken("Sin Token", phone, dentist, procedure, date, LocalTime.of(9, 0))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("PHONE_NOT_VERIFIED"))
                 .andExpect(jsonPath("$.detail")

@@ -10,6 +10,13 @@ import org.springframework.data.repository.query.Param;
 public interface VerificationCodeJpaRepository
         extends JpaRepository<VerificationCodeJpaEntity, Long> {
 
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update VerificationCodeJpaEntity v set v.phone = 'REDACTED', v.invalidated = true, v.state = 'CONSUMED'
+             where v.clinicId = :clinicId and v.phone = :phone
+            """)
+    void anonymizePhone(@Param("clinicId") Long clinicId, @Param("phone") String phone);
+
     Optional<VerificationCodeJpaEntity> findFirstByPhoneOrderByIdDesc(String phone);
 
     Optional<VerificationCodeJpaEntity> findFirstByVerificationIdHash(String verificationIdHash);

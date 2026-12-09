@@ -23,5 +23,6 @@ public interface PatientPersistenceMapper {
     @Mapping(target = "active", source = "entity.active")
     @Mapping(target = "changeActive", ignore = true)
     @Mapping(target = "reactivate", ignore = true)
+    @Mapping(target = "anonymize", ignore = true)
     Patient toDomain(PatientJpaEntity entity);
 }

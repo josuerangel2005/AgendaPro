@@ -11,6 +11,13 @@ public interface VerificationTokenJpaRepository
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("""
+            update VerificationTokenJpaEntity v set v.phone = 'REDACTED'
+             where v.clinicId = :clinicId and v.phone = :phone
+            """)
+    void anonymizePhone(@Param("clinicId") Long clinicId, @Param("phone") String phone);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
             update VerificationTokenJpaEntity token
                set token.usedAt = :now
              where token.tokenHash = :tokenHash

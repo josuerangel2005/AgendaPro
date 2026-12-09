@@ -137,7 +137,7 @@ class ProcedureDentistCapabilityIntegrationTest {
         String verificationToken = PublicBookingTestSupport.obtainToken(mockMvc, phone);
         return """
                 {"patientName":"Paciente Ficticio","patientPhone":"%s","dentistId":%d,
-                 "procedureId":%d,"date":"%s","time":"%s","verificationToken":"%s"}
+                 "procedureId":%d,"date":"%s","time":"%s","verificationToken":"%s","dataConsent":true}
                 """.formatted(phone, dentist.id(), procedureId, date, time, verificationToken);
     }
 
