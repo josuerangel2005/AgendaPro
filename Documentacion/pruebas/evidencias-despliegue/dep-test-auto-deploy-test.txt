@@ -1,8 +1,8 @@
 # Prueba: Desarrollo/deploy/tests/auto-deploy-test.sh
-# Fecha (UTC): 2026-12-09T02:51:21Z
+# Fecha (UTC): 2026-12-09T12:58:02Z
 # Comando: bash Desarrollo/deploy/tests/auto-deploy-test.sh
 
-Test scratch: /home/josue/Documentos/Universidad/softwareII/proyecto-worktrees/docs-entregables-despliegue-cmmi/Desarrollo/deploy/auto-deploy-test.66XNKr
+Test scratch: /home/josue/Documentos/Universidad/softwareII/proyecto-worktrees/feat-offsite-backups/Desarrollo/deploy/auto-deploy-test.1Jy9wg
 PASS current
 PASS new
 PASS deploy-fails

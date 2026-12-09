@@ -1,0 +1,25 @@
+# Round-trip real: pg_dump -> GPG -> S3 (s3mock) -> descarga -> GPG -> pg_restore
+# Fecha (UTC): 2026-12-09T12:49:00Z
+# Comando: bash Desarrollo/deploy/tests/backup-roundtrip-test.sh
+
+Test scratch: /tmp/tmp.QjgCl0Ws3n
+Starting database and S3 test server
+ Network app-451113-1796820540_default Creating 
+ Network app-451113-1796820540_default Created 
+ Container app-451113-1796820540-db-1 Creating 
+ Container app-451113-1796820540-db-1 Created 
+ Container app-451113-1796820540-db-1 Starting 
+ Container app-451113-1796820540-db-1 Started 
+Seeding rows
+Building throwaway GPG key pair
+Running backup-db.sh
+Running restore-db.sh
+PASS clinicas rows=2
+PASS pacientes rows=3
+PASS citas rows=4
+PASS procedimientos rows=1
+PASS usuarios rows=5
+PASS roundtrip
+Scratch kept at /tmp/tmp.QjgCl0Ws3n
+
+# Resultado: exit 0

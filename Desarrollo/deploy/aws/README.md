@@ -49,6 +49,34 @@ Usa la salida `SshCommand` con la clave del operador y sigue la
 [guía de producción](../../docs/despliegue-produccion.md). Solo esa IPv4
 tiene acceso SSH; no lo abras a Internet para conectar el runner hospedado.
 
+## Respaldos cifrados en S3
+
+La misma plantilla crea el bucket privado `agendapro-backups-<cuenta>-<región>`
+y lo conecta a la instancia:
+
+- **Bucket privado**: bloqueo público total (`BlockPublicAcls`,
+  `BlockPublicPolicy`, `IgnorePublicAcls`, `RestrictPublicBuckets`), cifrado por
+  defecto SSE-S3 (`AES256`, sin KMS), versionado desactivado y regla de ciclo de
+  vida que expira los objetos de `backups/` a los **30 días**. La política de
+  borrado es `Retain`: eliminar el stack no borra los respaldos.
+- **Rol y perfil de instancia** `BackupRole` / `BackupInstanceProfile`, asociados
+  a la instancia EC2. Permisos mínimos: `s3:PutObject` y `s3:GetObject` sobre
+  `arn:aws:s3:::agendapro-backups-<cuenta>-<región>/backups/*`, y
+  `s3:ListBucket` sobre el bucket limitado con la condición
+  `s3:prefix = backups/*`. Sin `DeleteObject` y sin acceso a otros buckets.
+- **Salida** `BackupBucketName`: úsala como `BACKUP_S3_BUCKET` en la VM.
+
+La instancia mantiene IMDSv2 (`HttpTokens: required`) con un límite de saltos
+(`HttpPutResponseHopLimit: 2`) mayor que el valor por defecto. La CLI de AWS se
+ejecuta dentro de un contenedor Docker y ese salto de red adicional impide que
+con el límite de 1 obtenga las credenciales del rol de instancia desde
+`169.254.169.254`; con 2 el contenedor alcanza el servicio de metadatos y el
+respaldo puede subir sin claves de acceso en archivos. No subas el límite más de
+lo necesario ni desactives IMDSv2.
+
+El detalle operativo (cifrado GPG, restauración, claves) está en
+[`../README.md#respaldos`](../README.md#respaldos).
+
 ## Despliegue automático del API
 
 Instala los archivos de despliegue y configura la VM según la
@@ -83,6 +111,12 @@ para evitar cargos por créditos excedentes. Al agotarlos, baja el rendimiento
 de CPU. No se crean NAT Gateway, Load Balancer, RDS, volúmenes adicionales,
 monitorización detallada ni VPC endpoints.
 
+El bucket de respaldos usa S3 Standard: aproximadamente **USD 0,023 por GB-mes**
+en Ohio. Unos pocos MB de volcados diarios son centavos, pero **consumen los
+créditos del Free plan**. La cuenta creada después del 15 de julio de 2025 cierra
+a los seis meses si no se actualiza, y con ella el bucket: descarga una copia
+cifrada fuera de AWS periódicamente o actualiza el plan antes de esa fecha.
+
 ## Retirar el stack
 
 Antes de eliminarlo o reemplazar la instancia, descarga un respaldo PostgreSQL
@@ -95,4 +129,13 @@ aws cloudformation delete-stack --profile agendapro --region us-east-2 \
   --stack-name agendapro-free-tier
 aws cloudformation wait stack-delete-complete --profile agendapro --region us-east-2 \
   --stack-name agendapro-free-tier
+```
+
+El bucket de respaldos tiene `DeletionPolicy: Retain`: sobrevive al borrado del
+stack y sigue generando cargos. Descarga y verifica sus objetos y, solo cuando
+ya no los necesites, elimínalo a mano:
+
+```bash
+aws s3 sync s3://agendapro-backups-<cuenta>-us-east-2 ./respaldos-fuera-de-aws
+aws s3 rb s3://agendapro-backups-<cuenta>-us-east-2 --force
 ```
