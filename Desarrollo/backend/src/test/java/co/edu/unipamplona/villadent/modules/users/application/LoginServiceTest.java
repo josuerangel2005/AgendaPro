@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.PlatformClinicRepository;
 import co.edu.unipamplona.villadent.modules.users.domain.error.EmailNotVerifiedException;
 import co.edu.unipamplona.villadent.modules.users.domain.error.InvalidCredentialsException;
 import co.edu.unipamplona.villadent.modules.users.domain.model.Role;
@@ -47,12 +48,15 @@ class LoginServiceTest {
     @Mock
     private MfaChallengeTokens challenges;
 
+    @Mock
+    private PlatformClinicRepository clinics;
+
     private LoginService service;
 
     @BeforeEach
     void setUp() {
         service = new LoginService(
-                users, passwordHasher, tokenGenerator, new MfaPolicy(false), challenges);
+                users, passwordHasher, tokenGenerator, new MfaPolicy(false), challenges, clinics);
     }
 
     @Test

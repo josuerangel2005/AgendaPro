@@ -78,4 +78,30 @@ public class RateLimitConfiguration {
         registration.setOrder(RATE_LIMIT_FILTER_ORDER);
         return registration;
     }
+
+    /** One counter of its own: an exhausted signup quota never blocks a booking. */
+    @Bean
+    public SlidingWindowRateLimiter clinicSignupRateLimiter(Clock clock) {
+        return new SlidingWindowRateLimiter(clock, PUBLIC_WINDOW);
+    }
+
+    @Bean
+    public ClinicSignupRateLimitFilter clinicSignupRateLimitFilter(
+            ClientIpResolver clientIpResolver,
+            ObjectMapper objectMapper,
+            SlidingWindowRateLimiter clinicSignupRateLimiter,
+            @Value("${app.rate-limit.enabled:true}") boolean enabled,
+            @Value("${app.rate-limit.signup-per-hour:5}") int signupPerHour) {
+        return new ClinicSignupRateLimitFilter(
+                clientIpResolver, objectMapper, clinicSignupRateLimiter, enabled, signupPerHour);
+    }
+
+    @Bean
+    public FilterRegistrationBean<ClinicSignupRateLimitFilter> clinicSignupRateLimitFilterRegistration(
+            ClinicSignupRateLimitFilter filter) {
+        FilterRegistrationBean<ClinicSignupRateLimitFilter> registration =
+                new FilterRegistrationBean<>(filter);
+        registration.setOrder(RATE_LIMIT_FILTER_ORDER);
+        return registration;
+    }
 }

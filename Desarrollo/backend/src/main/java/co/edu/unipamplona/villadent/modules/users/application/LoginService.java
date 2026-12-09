@@ -1,6 +1,7 @@
 package co.edu.unipamplona.villadent.modules.users.application;
 
 import co.edu.unipamplona.villadent.modules.users.domain.error.EmailNotVerifiedException;
+import co.edu.unipamplona.villadent.modules.users.domain.error.ClinicSignupPendingException;
 import co.edu.unipamplona.villadent.modules.users.domain.error.InvalidCredentialsException;
 import co.edu.unipamplona.villadent.modules.users.domain.model.MfaPolicy;
 import co.edu.unipamplona.villadent.modules.users.domain.model.User;
@@ -27,18 +28,23 @@ public class LoginService implements LoginUseCase {
     private final TokenGenerator tokenGenerator;
     private final MfaPolicy mfaPolicy;
     private final MfaChallengeTokens challenges;
+    private final co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.PlatformClinicRepository
+            clinics;
 
     public LoginService(
             UserRepository users,
             PasswordHasher passwordHasher,
             TokenGenerator tokenGenerator,
             MfaPolicy mfaPolicy,
-            MfaChallengeTokens challenges) {
+            MfaChallengeTokens challenges,
+            co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.PlatformClinicRepository
+                    clinics) {
         this.users = users;
         this.passwordHasher = passwordHasher;
         this.tokenGenerator = tokenGenerator;
         this.mfaPolicy = mfaPolicy;
         this.challenges = challenges;
+        this.clinics = clinics;
     }
 
     /**
@@ -72,6 +78,11 @@ public class LoginService implements LoginUseCase {
         // the account is born verified when its clinic cannot deliver a link, so there is
         // no second path that could lock somebody out.
         if (!user.isEmailVerified()) {
+            // A clinic registered from the public site is still inactive and has its own
+            // confirmation link: the way out is that link, not the staff verification.
+            if (user.clinicId() != null && clinics.isPendingSignup(user.clinicId())) {
+                throw new ClinicSignupPendingException();
+            }
             throw new EmailNotVerifiedException();
         }
         // The second factor stops the episode here: the challenge is not a session, it

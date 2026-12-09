@@ -62,8 +62,11 @@ public class UserConfig {
             PasswordHasher passwordHasher,
             TokenGenerator tokenGenerator,
             MfaPolicy mfaPolicy,
-            MfaChallengeTokens challenges) {
-        return new LoginService(users, passwordHasher, tokenGenerator, mfaPolicy, challenges);
+            MfaChallengeTokens challenges,
+            co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.PlatformClinicRepository
+                    platformClinics) {
+        return new LoginService(
+                users, passwordHasher, tokenGenerator, mfaPolicy, challenges, platformClinics);
     }
 
     /**

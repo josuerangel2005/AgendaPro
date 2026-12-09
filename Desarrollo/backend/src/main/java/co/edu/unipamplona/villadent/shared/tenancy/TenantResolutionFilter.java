@@ -31,6 +31,7 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
     private static final String PLATFORM_PREFIX = "/api/v1/platform/";
     private static final String MANAGE_LINK_PREFIX = "/api/v1/public/appointments/manage/";
     private static final String LOGIN_PATH = "/api/v1/auth/login";
+    private static final String SIGNUP_PREFIX = "/api/v1/public/signup";
 
     private final FindClinicBySlugUseCase findClinicBySlug;
     private final String platformDomain;
@@ -150,6 +151,11 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
             TenantContext.set(null);
             return true;
         }
+        if (path.startsWith(SIGNUP_PREFIX)) {
+            // The public signup runs before a clinic exists: no tenant to resolve.
+            TenantContext.set(null);
+            return true;
+        }
         Optional<Clinic> clinic = resolvePublicClinic(request);
         if (clinic.isEmpty()) {
             writeProblem(response, 404, "clinic_not_found", "No se encontró la clínica.");
@@ -208,7 +214,11 @@ public class TenantResolutionFilter extends OncePerRequestFilter {
     }
 
     private boolean selectLoginClinic(Optional<Clinic> clinic, HttpServletResponse response) throws IOException {
-        if (clinic.isEmpty() || !clinic.get().active()) {
+        // A clinic of a public signup is still inactive, but its administrator has to
+        // reach the login to be told that the address is not confirmed yet.
+        if (clinic.isEmpty()
+                || (!clinic.get().active()
+                        && !findClinicBySlug.isPendingSignup(clinic.get().id()))) {
             writeProblem(response, 404, "clinic_not_found", "No se encontró la clínica.");
             return false;
         }

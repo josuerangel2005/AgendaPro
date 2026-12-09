@@ -6,6 +6,7 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.model.EmailCredential
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ReminderTimes;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.WhatsAppCredentials;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ClinicDataExport;
+import co.edu.unipamplona.villadent.modules.users.domain.model.Role;
 import co.edu.unipamplona.villadent.modules.users.domain.model.User;
 import java.time.Instant;
 import java.util.List;
@@ -25,6 +26,12 @@ public interface PlatformClinicRepository {
 
     boolean existsBySlug(String slug);
 
+    /**
+     * Whether the clinic is a public signup still waiting for the confirmation of its
+     * administrator: inactive, without {@code confirmada_en} and not a tombstone.
+     */
+    boolean isPendingSignup(long clinicId);
+
     /** The current verified domain of the clinic; a released claim never counts. */
     Optional<String> findVerifiedDomain(long clinicId);
 
@@ -37,7 +44,7 @@ public interface PlatformClinicRepository {
 
     boolean phoneNumberIdInUse(String phoneNumberId, long exceptClinicId);
 
-    /** Creates the clinic, its settings, its schedule and its first auxiliary atomically. */
+    /** Creates the clinic, its settings, its schedule and its first account atomically. */
     Clinic provision(NewClinic clinic);
 
     void setActive(long clinicId, boolean active);
@@ -66,7 +73,7 @@ public interface PlatformClinicRepository {
     void saveEmailCredentials(long clinicId, EmailCredentials credentials, Long createdBy);
 
 
-    /** The 25 tables that hold clinic-scoped rows, including the {@code clinicas} tombstone. */
+    /** The 26 tables that hold clinic-scoped rows, including the {@code clinicas} tombstone. */
     Set<String> CLINIC_SCOPED_TABLES = Set.of(
             "clinicas",
             "dominios_clinica",
@@ -89,6 +96,7 @@ public interface PlatformClinicRepository {
             "codigos_recuperacion_mfa",
             "auxiliares",
             "tokens_restablecimiento_password",
+            "tokens_registro_clinica",
             "intenciones_embedded_signup",
             "imagenes_clinica",
             "codigos_cambio_password",
@@ -116,6 +124,14 @@ public interface PlatformClinicRepository {
             List<String> dentistPublicIds) {
     }
 
+    /**
+     * One new clinic.
+     *
+     * <p>{@code confirmedAt} is the moment the clinic becomes active and public; a
+     * {@code null} value creates a public signup that stays inactive until its
+     * administrator confirms the address. {@code firstRoles} is the role set of the first
+     * account.
+     */
     record NewClinic(
             String slug,
             String name,
@@ -126,6 +142,8 @@ public interface PlatformClinicRepository {
             ClinicSchedule schedule,
             ReminderTimes reminderTimes,
             User firstAssistant,
-            Long createdBy) {
+            Long createdBy,
+            Instant confirmedAt,
+            Set<Role> firstRoles) {
     }
 }

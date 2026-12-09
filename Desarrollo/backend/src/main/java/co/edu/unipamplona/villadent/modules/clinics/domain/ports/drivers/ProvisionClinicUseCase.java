@@ -1,5 +1,8 @@
 package co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers;
 
+import co.edu.unipamplona.villadent.modules.users.domain.model.Role;
+import java.util.Set;
+
 public interface ProvisionClinicUseCase {
 
     ProvisionClinicResult provision(ProvisionClinicCommand command);
@@ -17,6 +20,15 @@ public interface ProvisionClinicUseCase {
     record ProvisionClinicResult(PlatformClinicSummary clinic, boolean invitationDelivered) {
     }
 
+    /**
+     * One creation of a clinic with its first account.
+     *
+     * <p>{@code firstRoles} is the role set of that first account and
+     * {@code assistantInvitation} says whether the first-assistant invitation link must be
+     * sent when the account is born pending. The platform panel keeps the historical
+     * combination (reception plus administration, invitation always due); the public
+     * signup asks for an administrator only and confirms the address with its own link.
+     */
     record ProvisionClinicCommand(
             String slug,
             String name,
@@ -25,6 +37,23 @@ public interface ProvisionClinicUseCase {
             String assistantName,
             String assistantEmail,
             String assistantPassword,
-            Long createdBy) {
+            Long createdBy,
+            Set<Role> firstRoles,
+            boolean assistantInvitation,
+            boolean pending) {
+
+        /** The platform panel form: reception plus administration, invitation always due. */
+        public ProvisionClinicCommand(
+                String slug,
+                String name,
+                String shortName,
+                String appointmentPrefix,
+                String assistantName,
+                String assistantEmail,
+                String assistantPassword,
+                Long createdBy) {
+            this(slug, name, shortName, appointmentPrefix, assistantName, assistantEmail,
+                    assistantPassword, createdBy, Set.of(Role.AUXILIAR, Role.ADMIN), true, false);
+        }
     }
 }

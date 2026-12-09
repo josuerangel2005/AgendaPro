@@ -171,6 +171,11 @@ public final class BrandedEmail {
                 : escapeHtml(brand.name()) + " · Enviado con AgendaPro";
     }
 
+    /** HTML-safe text for a value typed by a user, ready to be embedded in a body. */
+    public static String escape(String value) {
+        return escapeHtml(value);
+    }
+
     /** HTML-safe text: names are typed by an operator and must not inject markup. */
     private static String escapeHtml(String value) {
         return value

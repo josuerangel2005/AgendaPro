@@ -295,6 +295,7 @@ public class SecurityConfig {
                     .requestMatchers("/api/v1/dentists/**", "/api/v1/procedures/**")
                         .hasAuthority("servicios:gestionar")
                     .requestMatchers("/api/v1/patients/**").hasAuthority("pacientes:gestionar")
+                    .requestMatchers("/api/v1/onboarding/**").hasRole("ADMIN")
                     .requestMatchers(HttpMethod.GET, "/api/v1/appointments/**")
                         .hasAnyAuthority("agenda:ver_todas", "agenda:ver_propia")
                     .requestMatchers(HttpMethod.POST, "/api/v1/appointments")
