@@ -245,7 +245,11 @@ describe('staff pages', () => {
     expect(el.querySelector('app-assistant-profile-page')).not.toBeNull();
     expect(el.querySelector('app-dentist-profile-page')).toBeNull();
     expect(text(el)).toContain('Nuestro equipo');
-    expect(el.querySelector('app-change-password-form')).not.toBeNull();
+    (getByText(el, '[role="tab"]', 'Avanzado') as HTMLElement).click();
+    harness.detectChanges();
+    expect(text(el)).toContain('Seguridad');
+    expect(getByText(el, 'button', 'Cambiar contraseña')).toBeTruthy();
+    expect(el.querySelector('app-change-password-form')).toBeNull();
     expect(text(el)).toContain('Primer nombre');
     expect(text(el)).not.toContain('Título académico');
   });
@@ -256,7 +260,11 @@ describe('staff pages', () => {
     expect(getByText(el, '[role="menuitem"]', 'Mi perfil').getAttribute('href')).toBe('/panel/mi-perfil');
     expect(el.querySelector('app-dentist-profile-page')).not.toBeNull();
     expect(el.querySelector('app-assistant-profile-page')).toBeNull();
-    expect(el.querySelector('app-change-password-form')).not.toBeNull();
+    (getByText(el, '[role="tab"]', 'Avanzado') as HTMLElement).click();
+    harness.detectChanges();
+    expect(text(el)).toContain('Seguridad');
+    expect(getByText(el, 'button', 'Cambiar contraseña')).toBeTruthy();
+    expect(el.querySelector('app-change-password-form')).toBeNull();
     expect(text(el)).toContain('Primer nombre');
     const firstName = el.querySelector('#perfil-primer-nombre') as HTMLInputElement;
     expect(firstName.value).toBe('Laura');
