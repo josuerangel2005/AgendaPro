@@ -1,12 +1,16 @@
 package co.edu.unipamplona.villadent.modules.clinics.infrastructure.persistence;
 
+import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicPlan;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "clinicas")
@@ -46,6 +50,13 @@ public class ClinicaJpaEntity {
 
     @Column(name = "eliminada_en")
     private Instant deletedAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "plan", nullable = false, length = 20)
+    private ClinicPlan plan;
+
+    @Column(name = "plan_vence_en")
+    private LocalDate planExpiresOn;
 
     public Long getId() {
         return id;
@@ -133,5 +144,21 @@ public class ClinicaJpaEntity {
 
     public void setDeletedAt(Instant deletedAt) {
         this.deletedAt = deletedAt;
+    }
+
+    public ClinicPlan getPlan() {
+        return plan;
+    }
+
+    public void setPlan(ClinicPlan plan) {
+        this.plan = plan;
+    }
+
+    public LocalDate getPlanExpiresOn() {
+        return planExpiresOn;
+    }
+
+    public void setPlanExpiresOn(LocalDate planExpiresOn) {
+        this.planExpiresOn = planExpiresOn;
     }
 }

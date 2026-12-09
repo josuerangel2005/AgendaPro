@@ -23,6 +23,18 @@ public interface AppointmentRepository {
 
     long countActiveByPatientFrom(Long patientId, LocalDate from);
 
+    /**
+     * Appointments whose date falls in the month, cancelled excluded (RF19): they are
+     * the ones the Gratis plan counts against its monthly limit.
+     */
+    long countInMonth(LocalDate from, LocalDate to);
+
+    /**
+     * Locks the clinic row for the rest of the booking transaction, so two concurrent
+     * bookings cannot both read the same monthly count and both pass the limit.
+     */
+    void lockClinicForBooking();
+
     String nextCode();
 
     /** Total number of stored appointments, in any status. */

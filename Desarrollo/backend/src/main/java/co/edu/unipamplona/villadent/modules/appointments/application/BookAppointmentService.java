@@ -1,6 +1,7 @@
 package co.edu.unipamplona.villadent.modules.appointments.application;
 
 import co.edu.unipamplona.villadent.modules.appointments.domain.error.ActiveAppointmentExistsException;
+import co.edu.unipamplona.villadent.modules.appointments.domain.error.AppointmentPlanLimitException;
 import co.edu.unipamplona.villadent.modules.appointments.domain.error.DataConsentRequiredException;
 import co.edu.unipamplona.villadent.modules.appointments.domain.error.DentistDoesNotPerformProcedureException;
 import co.edu.unipamplona.villadent.modules.appointments.domain.model.Appointment;
@@ -9,6 +10,7 @@ import co.edu.unipamplona.villadent.modules.appointments.domain.model.Availabili
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.AppointmentResult;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.BookAppointmentUseCase;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivens.AppointmentRepository;
+import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivens.ClinicPlanPort;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivens.ClinicZonePort;
 import co.edu.unipamplona.villadent.modules.audit.domain.model.AuditAction;
 import co.edu.unipamplona.villadent.modules.audit.domain.model.AuditTargetType;
@@ -25,6 +27,7 @@ import co.edu.unipamplona.villadent.modules.reminders.domain.ports.drivers.Sched
 import co.edu.unipamplona.villadent.modules.verification.domain.ports.drivers.ConsumeVerificationTokenUseCase;
 import co.edu.unipamplona.villadent.shared.error.NotFoundException;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +45,7 @@ public class BookAppointmentService implements BookAppointmentUseCase {
     private final ClinicZonePort zones;
     private final EffectiveAvailability availability;
     private final RecordAuditEntryUseCase audit;
+    private final ClinicPlanPort plans;
 
     public BookAppointmentService(
             FindDentistUseCase dentists,
@@ -54,7 +58,8 @@ public class BookAppointmentService implements BookAppointmentUseCase {
             Clock clock,
             ClinicZonePort zones,
             EffectiveAvailability availability,
-            RecordAuditEntryUseCase audit) {
+            RecordAuditEntryUseCase audit,
+            ClinicPlanPort plans) {
         this.dentists = dentists;
         this.procedures = procedures;
         this.patients = patients;
@@ -66,6 +71,7 @@ public class BookAppointmentService implements BookAppointmentUseCase {
         this.zones = zones;
         this.availability = availability;
         this.audit = audit;
+        this.plans = plans;
     }
 
     @Override
@@ -94,6 +100,8 @@ public class BookAppointmentService implements BookAppointmentUseCase {
         if (!bookable) {
             throw day.rejection(command.time(), conflictMessage(command.origin()));
         }
+
+        ensureWithinPlan(command.date());
 
         PatientResult patient = patients.resolve(
                 new ResolvePatientUseCase.ResolvePatientCommand(command.patientName(), command.patientPhone()));
@@ -127,6 +135,28 @@ public class BookAppointmentService implements BookAppointmentUseCase {
                     saved.patientId(), saved.id(), true));
         }
         return toResult(saved, patient, dentist, procedure);
+    }
+
+    /**
+     * Enforces the monthly appointment limit of the Gratis plan (RF19, S3).
+     *
+     * <p>The clinic row is locked first, inside the booking transaction, so two concurrent
+     * bookings cannot both read the same count and both pass. The month is the clinic's
+     * calendar month and the count excludes cancelled appointments only.
+     */
+    /** The monthly limit applies to the calendar month the new appointment falls in. */
+    private void ensureWithinPlan(LocalDate appointmentDate) {
+        Integer limit = plans.appointmentLimit();
+        if (limit == null) {
+            return;
+        }
+        appointments.lockClinicForBooking();
+        long current = appointments.countInMonth(
+                appointmentDate.withDayOfMonth(1),
+                appointmentDate.withDayOfMonth(appointmentDate.lengthOfMonth()));
+        if (current >= limit) {
+            throw new AppointmentPlanLimitException();
+        }
     }
 
     /**

@@ -79,6 +79,22 @@ public class AppointmentPersistenceAdapter implements AppointmentRepository {
     }
 
     @Override
+    public long countInMonth(LocalDate from, LocalDate to) {
+        return appointments.countByDateBetweenAndStatusNot(
+                from, to, AppointmentStatus.CANCELADA);
+    }
+
+    @Override
+    public void lockClinicForBooking() {
+        Long clinicId = TenantContext.requireClinicId();
+        entityManager.createNativeQuery("""
+                select id_clinica from clinicas where id_clinica = :clinicId for update
+                """)
+                .setParameter("clinicId", clinicId)
+                .getSingleResult();
+    }
+
+    @Override
     public long count() {
         return appointments.count();
     }

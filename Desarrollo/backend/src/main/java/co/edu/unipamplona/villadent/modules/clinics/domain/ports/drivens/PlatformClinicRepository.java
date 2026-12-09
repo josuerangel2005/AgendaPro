@@ -1,6 +1,7 @@
 package co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens;
 
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.Clinic;
+import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicPlan;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicSchedule;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.EmailCredentials;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ReminderTimes;
@@ -9,6 +10,7 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ClinicD
 import co.edu.unipamplona.villadent.modules.users.domain.model.Role;
 import co.edu.unipamplona.villadent.modules.users.domain.model.User;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -48,6 +50,12 @@ public interface PlatformClinicRepository {
     Clinic provision(NewClinic clinic);
 
     void setActive(long clinicId, boolean active);
+
+    /**
+     * Stores the subscription plan of the clinic (RF19, S4). {@code expiresOn} is the
+     * expiry of a Pro plan, or {@code null} for no expiry and for Gratis.
+     */
+    void setPlan(long clinicId, ClinicPlan plan, LocalDate expiresOn);
 
     /**
      * Marks the previous domains unverified and claims the new one. A domain that was
@@ -145,6 +153,7 @@ public interface PlatformClinicRepository {
             User firstAssistant,
             Long createdBy,
             Instant confirmedAt,
-            Set<Role> firstRoles) {
+            Set<Role> firstRoles,
+            ClinicPlan plan) {
     }
 }

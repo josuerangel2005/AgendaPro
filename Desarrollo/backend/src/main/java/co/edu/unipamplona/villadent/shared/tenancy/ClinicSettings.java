@@ -4,6 +4,7 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.model.Clinic;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ReminderTimes;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.ClinicRepository;
 import co.edu.unipamplona.villadent.shared.clock.ClockConfig;
+import java.time.Clock;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Optional;
@@ -25,14 +26,37 @@ public class ClinicSettings implements
         co.edu.unipamplona.villadent.modules.reports.domain.ports.drivens.ClinicZonePort,
         co.edu.unipamplona.villadent.modules.reminders.domain.ports.drivens.ClinicReminderPolicyPort,
         co.edu.unipamplona.villadent.modules.patients.domain.ports.drivens.ClinicCountryPort,
-        co.edu.unipamplona.villadent.modules.patients.domain.ports.drivens.ClinicPrivacyPolicyPort {
+        co.edu.unipamplona.villadent.modules.patients.domain.ports.drivens.ClinicPrivacyPolicyPort,
+        co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivens.ClinicPlanPort,
+        co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivens.ClinicPlanPort {
 
     private static final String DEFAULT_COUNTRY_CODE = "57";
 
     private final ClinicRepository clinics;
+    private final Clock clock;
 
-    public ClinicSettings(ClinicRepository clinics) {
+    public ClinicSettings(ClinicRepository clinics, Clock clock) {
         this.clinics = clinics;
+        this.clock = clock;
+    }
+
+    @Override
+    public Integer appointmentLimit() {
+        return currentClinic()
+                .map(clinic -> clinic.effectivePlan(clock).appointmentLimit())
+                .orElse(null);
+    }
+
+    @Override
+    public Integer dentistLimit() {
+        return currentClinic()
+                .map(clinic -> clinic.effectivePlan(clock).dentistLimit())
+                .orElse(null);
+    }
+
+    @Override
+    public void lockForDentistLimit() {
+        TenantContext.currentClinicId().ifPresent(clinics::lockForUpdate);
     }
 
     @Override

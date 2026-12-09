@@ -6,4 +6,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface DentistJpaRepository extends JpaRepository<DentistJpaEntity, Long> {
 
     Optional<DentistJpaEntity> findByUserId(Long userId);
+
+    long countByActiveTrue();
 }

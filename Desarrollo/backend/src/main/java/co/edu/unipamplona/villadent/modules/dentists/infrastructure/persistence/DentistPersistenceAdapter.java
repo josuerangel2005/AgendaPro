@@ -35,6 +35,11 @@ public class DentistPersistenceAdapter implements DentistRepository {
     }
 
     @Override
+    public long countActive() {
+        return dentists.countByActiveTrue();
+    }
+
+    @Override
     public Dentist save(Dentist dentist) {
         DentistJpaEntity entity = dentist.id() == null
                 ? new DentistJpaEntity()

@@ -12,5 +12,8 @@ public interface DentistRepository {
 
     List<Dentist> findAll();
 
+    /** Active dentists of the clinic of the current work, for the plan limit. */
+    long countActive();
+
     Dentist save(Dentist dentist);
 }

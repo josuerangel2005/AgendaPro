@@ -1,8 +1,10 @@
 package co.edu.unipamplona.villadent.modules.clinics.infrastructure.persistence;
 
+import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -11,6 +13,11 @@ public interface ClinicaJpaRepository extends JpaRepository<ClinicaJpaEntity, Lo
     Optional<ClinicaJpaEntity> findBySlugAndDeletedAtIsNull(String slug);
 
     Optional<ClinicaJpaEntity> findByIdAndDeletedAtIsNull(Long id);
+
+    /** Row lock used by the plan limits; released when the current transaction ends. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from ClinicaJpaEntity c where c.id = :id and c.deletedAt is null")
+    Optional<ClinicaJpaEntity> findWithLockByIdAndDeletedAtIsNull(@Param("id") Long id);
 
     @Query(value = """
             SELECT c.*

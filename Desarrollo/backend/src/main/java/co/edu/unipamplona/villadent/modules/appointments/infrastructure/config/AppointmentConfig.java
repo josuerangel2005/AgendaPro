@@ -5,6 +5,7 @@ import co.edu.unipamplona.villadent.modules.appointments.application.Appointment
 import co.edu.unipamplona.villadent.modules.appointments.application.AttachManageTokenService;
 import co.edu.unipamplona.villadent.modules.appointments.application.BookAppointmentService;
 import co.edu.unipamplona.villadent.modules.appointments.application.ChangeAppointmentStatusService;
+import co.edu.unipamplona.villadent.modules.appointments.application.ClinicAppointmentUsageService;
 import co.edu.unipamplona.villadent.modules.appointments.application.DeletePatientDataService;
 import co.edu.unipamplona.villadent.modules.appointments.application.EffectiveAvailability;
 import co.edu.unipamplona.villadent.modules.appointments.application.GetReminderAppointmentService;
@@ -17,6 +18,7 @@ import co.edu.unipamplona.villadent.modules.appointments.application.GetAvailabi
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.AttachManageTokenUseCase;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.BookAppointmentUseCase;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.ChangeAppointmentStatusUseCase;
+import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.ClinicAppointmentUsageUseCase;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.DeletePatientDataUseCase;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.GetReminderAppointmentUseCase;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.ManageAppointmentUseCase;
@@ -26,6 +28,7 @@ import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.Ge
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.GetAppointmentReportUseCase;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.GetAvailabilityUseCase;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivens.AppointmentRepository;
+import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivens.ClinicPlanPort;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivens.ClinicZonePort;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetClinicScheduleUseCase;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivers.FindDentistUseCase;
@@ -79,10 +82,17 @@ public class AppointmentConfig {
             Clock clock,
             ClinicZonePort zones,
             EffectiveAvailability availability,
-            RecordAuditEntryUseCase audit) {
+            RecordAuditEntryUseCase audit,
+            ClinicPlanPort plans) {
         return new BookAppointmentService(
                 dentists, procedures, patients, appointments, scheduleReminder,
-                verificationTokens, consentRecorder, clock, zones, availability, audit);
+                verificationTokens, consentRecorder, clock, zones, availability, audit, plans);
+    }
+
+    @Bean
+    public ClinicAppointmentUsageUseCase clinicAppointmentUsageUseCase(
+            AppointmentRepository appointments, Clock clock, ClinicZonePort zones) {
+        return new ClinicAppointmentUsageService(appointments, clock, zones);
     }
 
     @Bean

@@ -1,5 +1,6 @@
 package co.edu.unipamplona.villadent.modules.clinics.infrastructure.web;
 
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ChangeClinicPlanUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ClinicDataExport;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ExportClinicDataUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ListPlatformClinicsUseCase;
@@ -37,6 +38,7 @@ public class PlatformClinicController {
     private final ListPlatformClinicsUseCase listClinics;
     private final ProvisionClinicUseCase provisionClinic;
     private final UpdatePlatformClinicUseCase updateClinic;
+    private final ChangeClinicPlanUseCase changeClinicPlan;
     private final ReleaseClinicDomainUseCase releaseClinicDomain;
     private final SaveClinicWhatsAppCredentialsUseCase saveCredentials;
     private final SaveClinicEmailCredentialsUseCase saveEmailCredentials;
@@ -50,6 +52,7 @@ public class PlatformClinicController {
             ListPlatformClinicsUseCase listClinics,
             ProvisionClinicUseCase provisionClinic,
             UpdatePlatformClinicUseCase updateClinic,
+            ChangeClinicPlanUseCase changeClinicPlan,
             ReleaseClinicDomainUseCase releaseClinicDomain,
             SaveClinicWhatsAppCredentialsUseCase saveCredentials,
             SaveClinicEmailCredentialsUseCase saveEmailCredentials,
@@ -61,6 +64,7 @@ public class PlatformClinicController {
         this.listClinics = listClinics;
         this.provisionClinic = provisionClinic;
         this.updateClinic = updateClinic;
+        this.changeClinicPlan = changeClinicPlan;
         this.releaseClinicDomain = releaseClinicDomain;
         this.saveCredentials = saveCredentials;
         this.saveEmailCredentials = saveEmailCredentials;
@@ -87,6 +91,17 @@ public class PlatformClinicController {
     public PlatformClinicResponse update(
             @PathVariable long id, @Valid @RequestBody UpdatePlatformClinicRequest request) {
         return mapper.toPlatformResponse(updateClinic.update(id, mapper.toUpdateCommand(request)));
+    }
+
+    /**
+     * RF19, S4: changes the plan and its expiry after an off-platform payment. The change
+     * lands in the platform audit log as «Cambiar plan».
+     */
+    @PatchMapping("/{id}/plan")
+    public PlatformClinicResponse changePlan(
+            @PathVariable long id, @Valid @RequestBody UpdateClinicPlanRequest request) {
+        return mapper.toPlatformResponse(
+                changeClinicPlan.change(id, mapper.toChangePlanCommand(request)));
     }
 
     /**

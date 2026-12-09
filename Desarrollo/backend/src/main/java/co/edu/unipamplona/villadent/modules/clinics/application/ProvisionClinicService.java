@@ -107,7 +107,8 @@ public class ProvisionClinicService implements ProvisionClinicUseCase {
                 assistant,
                 command.createdBy(),
                 command.pending() ? null : clock.instant(),
-                firstRoles));
+                firstRoles,
+                command.plan()));
         if (verifiedAt.isEmpty() && command.assistantInvitation()) {
             // After the commit of the clinic: the token belongs to the new clinic and the
             // link leaves from the mailbox that can write for it. This is the only step

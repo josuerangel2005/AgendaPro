@@ -165,6 +165,6 @@ class SaveClinicEmailCredentialsServiceTest {
 
     private static Clinic clinic() {
         return new Clinic(CLINIC_ID, new ClinicSlug("villadent"), "Centro Odontológico Villadent",
-                "Villadent", null, null, null, "America/Bogota", "57", true, null);
+                "Villadent", null, null, null, "America/Bogota", "57", true, null, co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicPlan.PRO, null);
     }
 }

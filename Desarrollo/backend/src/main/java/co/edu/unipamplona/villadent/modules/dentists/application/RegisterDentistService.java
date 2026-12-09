@@ -4,10 +4,12 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicDaySchedu
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicSchedule;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicShift;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetClinicScheduleUseCase;
+import co.edu.unipamplona.villadent.modules.dentists.domain.error.DentistPlanLimitException;
 import co.edu.unipamplona.villadent.modules.dentists.domain.model.Dentist;
 import co.edu.unipamplona.villadent.modules.dentists.domain.model.Schedule;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivers.DentistResult;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivers.RegisterDentistUseCase;
+import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivens.ClinicPlanPort;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivens.DentistRepository;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivens.ScheduleRepository;
 import co.edu.unipamplona.villadent.shared.error.ConflictException;
@@ -22,16 +24,19 @@ public class RegisterDentistService implements RegisterDentistUseCase {
     private final ScheduleRepository schedules;
     private final GetClinicScheduleUseCase clinicSchedules;
     private final LongSupplier clinicId;
+    private final ClinicPlanPort plans;
 
     public RegisterDentistService(
             DentistRepository dentists,
             ScheduleRepository schedules,
             GetClinicScheduleUseCase clinicSchedules,
-            LongSupplier clinicId) {
+            LongSupplier clinicId,
+            ClinicPlanPort plans) {
         this.dentists = dentists;
         this.schedules = schedules;
         this.clinicSchedules = clinicSchedules;
         this.clinicId = clinicId;
+        this.plans = plans;
     }
 
     @Override
@@ -41,6 +46,14 @@ public class RegisterDentistService implements RegisterDentistUseCase {
             throw new ConflictException(
                     "DENTIST_USER_ALREADY_LINKED",
                     "Ya existe un odontólogo vinculado a ese usuario.");
+        }
+        Integer dentistLimit = plans.dentistLimit();
+        if (dentistLimit != null) {
+            // The lock serializes concurrent activations of this clinic before the count.
+            plans.lockForDentistLimit();
+            if (dentists.countActive() >= dentistLimit) {
+                throw new DentistPlanLimitException();
+            }
         }
         Dentist dentist = Dentist.create(command.name(), command.specialty(), command.userId());
         var profile = command.initialProfile();

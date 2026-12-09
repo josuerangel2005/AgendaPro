@@ -13,6 +13,8 @@ import co.edu.unipamplona.villadent.modules.dentists.application.RegisterDentist
 import co.edu.unipamplona.villadent.modules.dentists.application.SetDentistActiveService;
 import co.edu.unipamplona.villadent.modules.dentists.application.SetScheduleActiveService;
 import co.edu.unipamplona.villadent.modules.dentists.application.UpdateDentistIdentityService;
+import co.edu.unipamplona.villadent.modules.dentists.application.ClinicDentistUsageService;
+import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivers.ClinicDentistUsageUseCase;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivers.AddScheduleUseCase;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivers.FindDentistByUserIdUseCase;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivers.FindDentistUseCase;
@@ -23,6 +25,7 @@ import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivers.Regist
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivers.SetDentistActiveUseCase;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivers.SetScheduleActiveUseCase;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivers.UpdateDentistIdentityUseCase;
+import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivens.ClinicPlanPort;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivens.ClinicZonePort;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivens.DentistRepository;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivens.FutureAppointmentQuery;
@@ -45,8 +48,15 @@ public class DentistConfig {
     public RegisterDentistUseCase registerDentistUseCase(
             DentistRepository dentists,
             ScheduleRepository schedules,
-            GetClinicScheduleUseCase clinicSchedules) {
-        return new RegisterDentistService(dentists, schedules, clinicSchedules, TenantContext::requireClinicId);
+            GetClinicScheduleUseCase clinicSchedules,
+            ClinicPlanPort plans) {
+        return new RegisterDentistService(
+                dentists, schedules, clinicSchedules, TenantContext::requireClinicId, plans);
+    }
+
+    @Bean
+    public ClinicDentistUsageUseCase clinicDentistUsageUseCase(DentistRepository dentists) {
+        return new ClinicDentistUsageService(dentists);
     }
 
     @Bean
@@ -79,8 +89,9 @@ public class DentistConfig {
             DentistRepository dentists,
             FutureAppointmentQuery futureAppointments,
             Clock clock,
-            ClinicZonePort zones) {
-        return new SetDentistActiveService(dentists, futureAppointments, clock, zones);
+            ClinicZonePort zones,
+            ClinicPlanPort plans) {
+        return new SetDentistActiveService(dentists, futureAppointments, clock, zones, plans);
     }
 
     @Bean

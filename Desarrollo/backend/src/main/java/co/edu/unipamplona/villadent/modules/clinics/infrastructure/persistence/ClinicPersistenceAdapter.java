@@ -68,6 +68,11 @@ public class ClinicPersistenceAdapter implements ClinicRepository {
     }
 
     @Override
+    public void lockForUpdate(Long clinicId) {
+        clinics.findWithLockByIdAndDeletedAtIsNull(clinicId);
+    }
+
+    @Override
     public List<Clinic> findAllActive() {
         return clinics.findByActiveTrueOrderByIdAsc().stream()
                 .map(mapper::toDomain)

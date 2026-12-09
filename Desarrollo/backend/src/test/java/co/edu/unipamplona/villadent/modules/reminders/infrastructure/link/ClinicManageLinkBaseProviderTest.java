@@ -90,6 +90,6 @@ class ClinicManageLinkBaseProviderTest {
     private static Clinic clinic() {
         return new Clinic(
                 CLINIC_ID, new ClinicSlug("clinica-b"), "Clínica B", "Clínica B",
-                "Calle 1", "3001234567", null, "America/Bogota", "57", true, null);
+                "Calle 1", "3001234567", null, "America/Bogota", "57", true, null, co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicPlan.PRO, null);
     }
 }
