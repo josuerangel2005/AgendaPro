@@ -1,0 +1,14 @@
+# Pruebas de backup-db.sh con docker y gpg simulados
+# Fecha (UTC): 2026-12-09T12:57:32Z
+# Comando: bash Desarrollo/deploy/tests/backup-test.sh
+
+Test scratch: /tmp/tmp.3F39nEYXYD
+PASS disabled
+PASS happy
+PASS upload-fails
+PASS gpg-fails
+PASS head-mismatch
+PASS key-missing
+PASS stale-upload
+
+# Resultado: exit 0

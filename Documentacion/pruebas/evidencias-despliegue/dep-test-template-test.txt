@@ -1,0 +1,7 @@
+# Pruebas estructurales de la plantilla CloudFormation (IMDSv2, hop limit, IAM)
+# Fecha (UTC): 2026-12-09T12:57:32Z
+# Comando: bash Desarrollo/deploy/tests/template-test.sh
+
+PASS CloudFormation backup template structure
+
+# Resultado: exit 0
