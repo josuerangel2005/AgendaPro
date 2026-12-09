@@ -15,6 +15,7 @@ import {
   ClinicEmailDto,
   ClinicEmailPayload,
   ClinicGalleryImageDto,
+  ClinicMetricsDto,
   ClinicPlanDto,
   ClinicSettingsDto,
   ClinicWhatsAppDto,
@@ -725,6 +726,18 @@ export class ClinicApi {
   async platformClinics(): Promise<PlatformClinicDto[]> {
     return this.request(
       this.http.get<PlatformClinicDto[]>('/api/v1/platform/clinics', { headers: this.auth() }),
+    );
+  }
+
+  /**
+   * RNF08: one clinic's usage counters for the platform panel. Needs a PLATAFORMA
+   * token; the backend answers 403 to any other role and 404 to an unknown clinic.
+   */
+  async platformClinicMetrics(id: number): Promise<ClinicMetricsDto> {
+    return this.request(
+      this.http.get<ClinicMetricsDto>(`/api/v1/platform/clinics/${id}/metrics`, {
+        headers: this.auth(),
+      }),
     );
   }
 
