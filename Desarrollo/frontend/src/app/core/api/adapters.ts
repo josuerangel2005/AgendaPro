@@ -121,6 +121,7 @@ export function mapProcedure(dto: ProcedureDto): Procedure {
 export function mapStaffAppointment(dto: StaffAppointmentDto): Appointment {
   return {
     id: String(dto.id),
+    patientId: dto.patientId,
     code: dto.code,
     dentistId: String(dto.dentistId),
     procedureId: String(dto.procedureId),

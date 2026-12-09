@@ -263,12 +263,17 @@ export async function sendPublicPhoneCode(
   await sendInboundMessage(api, phone, `Mi código de verificación Villadent es ${code}`);
 }
 
+export async function acceptPublicConsent(page: Page): Promise<void> {
+  await page.getByLabel(/Autorizo el tratamiento de mis datos personales/).check();
+}
+
 export async function verifyPublicPhone(
   page: Page,
   api: APIRequestContext,
   phone: string,
 ): Promise<void> {
   await sendPublicPhoneCode(page, api, phone);
+  await acceptPublicConsent(page);
   await expect(page.getByText('Número verificado')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Confirmar cita' })).toBeEnabled();
 }

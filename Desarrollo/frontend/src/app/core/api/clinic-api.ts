@@ -47,6 +47,8 @@ export interface BookAppointmentPayload {
   time: string;
   /** Opaque token from the phone verification; the backend requires it on public bookings. */
   verificationToken?: string;
+  /** Public bookings only: the patient explicitly authorizes data processing and WhatsApp messages. */
+  dataConsent?: boolean;
 }
 
 /** Staff catalog entry with the dentists who perform the procedure. */
@@ -412,6 +414,31 @@ export class ClinicApi {
         { date, time },
       ),
     );
+  }
+
+  /** Patient self-service deletion: cancels future appointments and anonymizes the patient. */
+  async deleteManagedData(token: string): Promise<{ deleted: boolean }> {
+    return this.request(
+      this.http.post<{ deleted: boolean }>(
+        `/api/v1/public/appointments/manage/${encodeURIComponent(token)}/delete-data`,
+        {},
+      ),
+    );
+  }
+
+  /** Staff-only export of one patient's data and authorization records. */
+  async exportPatient(id: number): Promise<{ blob: Blob; filename: string }> {
+    const response = await this.request(
+      this.http.get(`/api/v1/patients/${id}/export`, {
+        headers: this.auth(),
+        responseType: 'blob',
+        observe: 'response',
+      }),
+    );
+    return {
+      blob: response.body ?? new Blob(),
+      filename: this.filename(response) ?? `paciente-${id}.json`,
+    };
   }
 
   async agenda(date: string, dentistId?: string): Promise<StaffAppointmentDto[]> {

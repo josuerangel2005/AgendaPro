@@ -89,10 +89,16 @@ describe('BookingFlow', () => {
   }
 
   /** Starts the verification and lets the first poll answer (verified by default). */
-  async function verifyPhone(): Promise<void> {
-    clickButton(el, 'Verificar por WhatsApp');
-    await refresh();
-  }
+async function verifyPhone(): Promise<void> {
+  clickButton(el, 'Verificar por WhatsApp');
+  await refresh();
+}
+
+async function acceptConsent(): Promise<void> {
+  const box = el.querySelector('#booking-consent') as HTMLInputElement;
+  box.click();
+  await refresh();
+}
 
   it('starts on step 1 with the continue button focusable and explained', () => {
     create();
@@ -204,6 +210,7 @@ describe('BookingFlow', () => {
     expect(getByText<HTMLButtonElement>(el, 'button', 'Verificar por WhatsApp')).toBeTruthy();
 
     await verifyPhone();
+    await acceptConsent();
     expect(api.startPhoneVerification).toHaveBeenCalledWith('3009998877');
     expect(api.exchangeVerificationToken).toHaveBeenCalledWith('v-1');
     const confirmButton = getByText<HTMLButtonElement>(el, 'button', 'Confirmar cita');
@@ -223,6 +230,7 @@ describe('BookingFlow', () => {
         patientName: 'Ana Pérez',
         origin: 'Web',
         verificationToken: 'vt-1',
+        dataConsent: true,
       }),
     );
     expect(text(el)).toContain('¡Tu cita quedó agendada!');
@@ -274,6 +282,52 @@ describe('BookingFlow', () => {
     expect(link?.getAttribute('href')).toBe('/privacidad');
   });
 
+  it('CP-RF16-01: shows an unchecked consent box with a privacy link on the final step', async () => {
+    create();
+    await pickSlot();
+    clickButton(el, 'Continuar');
+    await refresh();
+    await fillPatient('Ana Pérez', '3009998877');
+
+    const box = el.querySelector('#booking-consent') as HTMLInputElement;
+    expect(box).not.toBeNull();
+    expect(box.type).toBe('checkbox');
+    expect(box.checked).toBe(false);
+    expect(text(el)).toContain(
+      'Autorizo el tratamiento de mis datos personales y el envío de mensajes por WhatsApp según la',
+    );
+    const link = Array.from(el.querySelectorAll('a')).find(
+      (anchor) => text(anchor) === 'política de privacidad',
+    );
+    expect(link?.getAttribute('href')).toBe('/privacidad');
+  });
+
+  it('CP-RF16-01: blocks booking until the patient authorizes data processing', async () => {
+    create();
+    await pickSlot();
+    clickButton(el, 'Continuar');
+    await refresh();
+    await fillPatient('Ana Pérez', '3009998877');
+    await verifyPhone();
+
+    clickButton(el, 'Confirmar cita');
+    await refresh();
+
+    expect(store.createAppointment).not.toHaveBeenCalled();
+    const error = el.querySelector('#booking-consent-error') as HTMLElement;
+    expect(error).not.toBeNull();
+    expect(error.getAttribute('role')).toBe('alert');
+    expect(text(error)).toContain('Debes autorizar el tratamiento de tus datos para agendar la cita.');
+    const box = el.querySelector('#booking-consent') as HTMLInputElement;
+    expect(box.getAttribute('aria-describedby')).toBe('booking-consent-error');
+    expect(box.getAttribute('aria-invalid')).toBe('true');
+
+    box.click();
+    fixture.detectChanges();
+    expect(box.getAttribute('aria-describedby')).toBeNull();
+    expect(el.querySelector('#booking-consent-error')).toBeNull();
+  });
+
   it('keeps the patient on step 2 while the data is invalid', async () => {
     create();
     await pickSlot();
@@ -293,6 +347,7 @@ describe('BookingFlow', () => {
     await refresh();
     await fillPatient('Rosa Elvira Jaimes', '313 555 6677');
     await verifyPhone();
+    await acceptConsent();
     clickButton(el, 'Confirmar cita');
     await refresh();
 
@@ -338,6 +393,7 @@ describe('BookingFlow', () => {
     await fillPatient('Ana Pérez', '300 999 8877');
 
     await verifyPhone();
+    await acceptConsent();
     clickButton(el, 'Confirmar cita');
     await refresh();
 
@@ -359,6 +415,7 @@ describe('BookingFlow', () => {
     await fillPatient('Ana Pérez', '300 999 8877');
 
     await verifyPhone();
+    await acceptConsent();
     clickButton(el, 'Confirmar cita');
     await refresh();
 
@@ -381,6 +438,7 @@ describe('BookingFlow', () => {
     await fillPatient('Ana Pérez', '300 999 8877');
 
     await verifyPhone();
+    await acceptConsent();
     clickButton(el, 'Confirmar cita');
     await refresh();
 
@@ -461,6 +519,7 @@ describe('BookingFlow', () => {
     await refresh();
     await fillPatient('Ana Pérez', '300 999 8877');
     await verifyPhone();
+    await acceptConsent();
     clickButton(el, 'Confirmar cita');
     await refresh();
 
@@ -513,11 +572,13 @@ describe('BookingFlow', () => {
     expect(confirm().disabled).toBe(false);
     expect(el.querySelector(`a[href="${WHATSAPP_URL}"]`)).toBeNull();
 
+    (el.querySelector('#booking-consent') as HTMLInputElement).click();
+    fixture.detectChanges();
     confirm().click();
     await vi.advanceTimersByTimeAsync(0);
     fixture.detectChanges();
     expect(store.createAppointment).toHaveBeenCalledWith(
-      expect.objectContaining({ verificationToken: 'vt-1' }),
+      expect.objectContaining({ verificationToken: 'vt-1', dataConsent: true }),
     );
     expect(text(el)).toContain('¡Tu cita quedó agendada!');
   });
@@ -623,6 +684,7 @@ describe('BookingFlow', () => {
     await refresh();
     await fillPatient('Ana Pérez', '300 999 8877');
     await verifyPhone();
+    await acceptConsent();
     clickButton(el, 'Confirmar cita');
     await refresh();
 

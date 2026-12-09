@@ -297,6 +297,7 @@ export async function bookPublic(
       date: target.date,
       time: target.time,
       verificationToken,
+      dataConsent: true,
     },
   });
   expect(response.status()).toBe(201);

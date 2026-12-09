@@ -337,7 +337,10 @@ export class AppStore {
   }
 
   async createAppointment(
-    input: NewAppointmentInput & { verificationToken?: string },
+    input: NewAppointmentInput & {
+      verificationToken?: string;
+      dataConsent?: boolean;
+    },
   ): Promise<CreateAppointmentResult> {
     // The backend is authoritative for dentist, procedure, duration and conflicts.
     const payload = {
@@ -356,9 +359,11 @@ export class AppStore {
         return { ok: true, appointment: created };
       }
       const created = mapPublicAppointment(
-        await this.api.bookPublic(
-          input.verificationToken ? { ...payload, verificationToken: input.verificationToken } : payload,
-        ),
+        await this.api.bookPublic({
+          ...payload,
+          dataConsent: true,
+          ...(input.verificationToken ? { verificationToken: input.verificationToken } : {}),
+        }),
         input.patientName,
         input.patientPhone,
       );
@@ -438,6 +443,12 @@ export class AppStore {
     return mapManagedAppointment(await this.api.cancelManaged(token));
   }
 
+  /** Deletes the patient's data from the manage link; returns whether the server applied it. */
+  async deleteManagedData(token: string): Promise<boolean> {
+    const result = await this.api.deleteManagedData(token);
+    return result.deleted;
+  }
+
   async rescheduleManaged(
     token: string,
     date: string,
@@ -478,6 +489,10 @@ export class AppStore {
 
   async downloadReportPdf(id: number, from: string, to: string) {
     return this.api.downloadReportPdf(id, from, to);
+  }
+
+  async exportPatient(id: number) {
+    return this.api.exportPatient(id);
   }
 
   private upsert(appointment: Appointment): void {

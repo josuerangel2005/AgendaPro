@@ -42,6 +42,7 @@ const START_ERROR_MESSAGE = 'No pudimos iniciar la verificación. Intenta de nue
 const SAVE_ERROR_MESSAGE = 'No pudimos guardar tu cita. Revisa tu conexión e intenta de nuevo.';
 const PHONE_HINT = '10 dígitos. Lo verificaremos por WhatsApp y a este número enviaremos el recordatorio.';
 const PHONE_NOT_VERIFIED_MESSAGE = 'Verifica tu número de celular para confirmar la cita.';
+const CONSENT_MESSAGE = 'Debes autorizar el tratamiento de tus datos para agendar la cita.';
 const CODE_ERRORS: Record<string, string> = {
   CODE_EXPIRED: 'El código venció. Solicita uno nuevo.',
   TOO_MANY_ATTEMPTS: 'Superaste los intentos permitidos. Solicita un código nuevo.',
@@ -239,6 +240,24 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
                     <strong>{{ reminderText(selection()) }}</strong>.
                   </span>
                 </p>
+                <label class="flex items-start gap-3 rounded-xl border border-border bg-muted p-4 text-sm leading-relaxed text-pretty">
+                  <input
+                    id="booking-consent"
+                    type="checkbox"
+                    class="mt-1 size-4 shrink-0 accent-primary"
+                    [checked]="dataConsent()"
+                    (change)="onConsentChange($event)"
+                    [attr.aria-describedby]="consentError() ? 'booking-consent-error' : null"
+                    [attr.aria-invalid]="consentError() ? 'true' : null"
+                  />
+                  <span>
+                    Autorizo el tratamiento de mis datos personales y el envío de mensajes por WhatsApp según la
+                    <a routerLink="/privacidad" class="rounded-sm font-medium text-primary underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card">política de privacidad</a>.
+                  </span>
+                </label>
+                @if (consentError(); as error) {
+                  <p id="booking-consent-error" role="alert" class="text-sm font-medium text-destructive">{{ error }}</p>
+                }
                 @if (requestError(); as error) {
                   <p appAlertMessage>{{ error }}</p>
                 }
@@ -373,6 +392,8 @@ export class BookingFlow implements OnInit, OnDestroy {
   protected readonly phoneHint = PHONE_HINT;
   protected readonly created = signal<Appointment | null>(null);
   protected readonly saving = signal(false);
+  protected readonly dataConsent = signal(false);
+  protected readonly consentError = signal<string | null>(null);
 
   // WhatsApp phone verification (S5): start, show the code and poll for the token.
   protected readonly verificationState = signal<VerificationState>('idle');
@@ -506,6 +527,12 @@ export class BookingFlow implements OnInit, OnDestroy {
       // Typing the phone after a reload may find a token saved for that same number.
       this.restoreVerification(updated);
     }
+  }
+
+  protected onConsentChange(event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.dataConsent.set(checked);
+    if (checked) this.consentError.set(null);
   }
 
   protected goToStep2(): void {
@@ -728,6 +755,17 @@ export class BookingFlow implements OnInit, OnDestroy {
   }
 
   protected async confirm(): Promise<void> {
+    if (!this.dataConsent()) {
+      this.consentError.set(CONSENT_MESSAGE);
+      afterNextRender(
+        () =>
+          (this.host.nativeElement.querySelector('#booking-consent') as HTMLInputElement | null)?.focus({
+            preventScroll: true,
+          }),
+        { injector: this.injector },
+      );
+      return;
+    }
     if (this.saving() || this.verificationState() !== 'verified') return;
     const phone = normalizePhone(this.patient().phone);
     if (this.verifiedPhone !== phone || !this.verificationToken) {
@@ -749,6 +787,7 @@ export class BookingFlow implements OnInit, OnDestroy {
         time: this.selection().time,
         origin: 'Web',
         verificationToken: this.verificationToken,
+        dataConsent: true,
       });
       if (result.ok) {
         this.created.set(result.appointment);

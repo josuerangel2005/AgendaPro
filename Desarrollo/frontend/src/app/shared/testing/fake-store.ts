@@ -218,6 +218,11 @@ export function createFakeStore(options: { now?: Date; session?: Session | null;
       ok: true as const,
       appointment: makeAppointment({ date, time, status: 'Reprogramada' }),
     })),
+    deleteManagedData: vi.fn(async (_token: string) => true),
+    exportPatient: vi.fn(async (id: number) => ({
+      blob: new Blob(['{}'], { type: 'application/json' }),
+      filename: `paciente-${id}.json`,
+    })),
     report: vi.fn(async (_from: string, _to: string, _dentistId?: string): Promise<ReportDto> => ({
       from: '',
       to: '',

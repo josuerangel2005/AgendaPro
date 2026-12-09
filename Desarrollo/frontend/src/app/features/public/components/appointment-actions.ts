@@ -20,7 +20,7 @@ import { AlertMessage } from '../../../shared/ui/alert-message';
 import { ResultPanel } from './result-panel';
 import { SlotPicker, SlotSelection } from '../../../shared/booking/slot-picker';
 
-type View = 'summary' | 'reschedule' | 'confirmed' | 'cancelled' | 'rescheduled';
+type View = 'summary' | 'reschedule' | 'confirmed' | 'cancelled' | 'rescheduled' | 'deleted';
 
 const CONFLICT_MESSAGE = 'Este horario acaba de ser ocupado. Por favor elige otro.';
 
@@ -132,6 +132,17 @@ const CONFLICT_MESSAGE = 'Este horario acaba de ser ocupado. Por favor elige otr
             </div>
           </div>
         }
+        @case ('deleted') {
+          <app-result-panel
+            tone="muted"
+            heading="Tus datos fueron eliminados."
+            text="Cancelamos tus citas futuras y anonimizamos tus datos personales. Este enlace ya no permite gestionar la cita."
+          >
+            <svg icon lucideCircleX class="size-8" aria-hidden="true"></svg>
+            <a appBigButton size="lg" [full]="true" routerLink="/agendar">Agendar mi cita</a>
+            <a appBigButton variant="secondary" size="lg" [full]="true" routerLink="/">Volver al inicio</a>
+          </app-result-panel>
+        }
         @default {
           @let active = isActive();
           <div class="flex flex-col gap-6">
@@ -143,6 +154,10 @@ const CONFLICT_MESSAGE = 'Este horario acaba de ser ocupado. Por favor elige otr
             </header>
 
             <dl appAppointmentSummary [appointment]="cita"></dl>
+
+            @if (notice(); as message) {
+              <p appAlertMessage>{{ message }}</p>
+            }
 
             @if (active) {
               <div class="flex flex-col gap-3">
@@ -172,6 +187,17 @@ const CONFLICT_MESSAGE = 'Este horario acaba de ser ocupado. Por favor elige otr
                   (click)="confirmCancel.set(true)"
                 >
                   <svg lucideCircleX aria-hidden="true"></svg> Cancelar cita
+                </button>
+                <button
+                  type="button"
+                  appBigButton
+                  variant="secondary"
+                  size="xl"
+                  [full]="true"
+                  class="text-destructive!"
+                  (click)="confirmDelete.set(true)"
+                >
+                  <svg lucideCircleX aria-hidden="true"></svg> Eliminar mis datos
                 </button>
               </div>
             } @else {
@@ -207,6 +233,23 @@ const CONFLICT_MESSAGE = 'Este horario acaba de ser ocupado. Por favor elige otr
                 </button>
                 <button type="button" appBigButton variant="secondary" size="lg" [full]="true" (click)="confirmCancel.set(false)">
                   No, conservar mi cita
+                </button>
+              </div>
+            </app-modal>
+
+            <app-modal
+              [open]="confirmDelete()"
+              (closed)="confirmDelete.set(false)"
+              title="¿Seguro que deseas eliminar tus datos?"
+              description="Se cancelarán tus citas futuras activas, tus datos personales se anonimizarán y este enlace dejará de funcionar."
+              size="sm"
+            >
+              <div class="flex flex-col gap-3">
+                <button type="button" appBigButton variant="danger" size="lg" [full]="true" (click)="deleteData()">
+                  Sí, eliminar mis datos
+                </button>
+                <button type="button" appBigButton variant="secondary" size="lg" [full]="true" (click)="confirmDelete.set(false)">
+                  No, conservar mis datos
                 </button>
               </div>
             </app-modal>
@@ -264,11 +307,14 @@ export class AppointmentActions implements OnInit {
         return 'Tu cita fue cancelada.';
       case 'rescheduled':
         return 'Tu cita fue reprogramada.';
+      case 'deleted':
+        return 'Tus datos fueron eliminados.';
       default:
         return 'Detalles de tu cita.';
     }
   });
   protected readonly confirmCancel = signal(false);
+  protected readonly confirmDelete = signal(false);
   protected readonly notice = signal<string | null>(null);
   protected readonly releasedSlot = signal<{ date: string; time: string } | null>(null);
   /** New slot for rescheduling: same dentist and procedure, day and hour to choose. */
@@ -337,6 +383,21 @@ export class AppointmentActions implements OnInit {
       this.view.set('cancelled');
     } catch {
       this.notice.set('No pudimos cancelar tu cita. Intenta de nuevo.');
+    } finally {
+      this.saving.set(false);
+      this.scrollToTop();
+    }
+  }
+
+  protected async deleteData(): Promise<void> {
+    if (!this.appointment() || this.saving()) return;
+    this.saving.set(true);
+    try {
+      await this.store.deleteManagedData(this.token());
+      this.confirmDelete.set(false);
+      this.view.set('deleted');
+    } catch {
+      this.notice.set('No pudimos eliminar tus datos. Intenta de nuevo.');
     } finally {
       this.saving.set(false);
       this.scrollToTop();

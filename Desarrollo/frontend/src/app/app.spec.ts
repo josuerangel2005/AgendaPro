@@ -204,8 +204,9 @@ describe('App', () => {
     expect(titles).toEqual([
       'AgendaPro',
       'Agendar cita · AgendaPro',
-      'Tu cita · AgendaPro',
-      'Verificar correo',
+    'Tu cita · AgendaPro',
+    'Política de privacidad · AgendaPro',
+    'Verificar correo',
       'Ingreso del personal · AgendaPro',
       'Recuperar contraseña · AgendaPro',
       'Restablecer contraseña · AgendaPro',
