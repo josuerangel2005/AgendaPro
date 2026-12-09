@@ -23,7 +23,7 @@ import { cn } from './class-names';
               cn(
                 'flex size-9 shrink-0 items-center justify-center rounded-full border text-sm font-semibold tabular-nums',
                 done && 'border-primary bg-primary text-primary-foreground',
-                active && 'border-primary bg-card text-primary',
+                active && 'border-primary bg-primary text-primary-foreground',
                 !done && !active && 'border-border bg-card text-muted-foreground'
               )
             "

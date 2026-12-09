@@ -99,6 +99,26 @@ describe('SlotPicker', () => {
     expect(text(cards[0])).toContain('Dr. Andrés Peña');
   });
 
+  it('showcase: offers the procedures as cards instead of a select', async () => {
+    const el = await render({ dentistId: '', procedureId: '', date: '', time: '' }, { showcase: true });
+    expect(el.querySelector('#sp-proc-select')).toBeNull();
+
+    const group = el.querySelector('[aria-label="Procedimiento"]') as HTMLElement;
+    expect(group).not.toBeNull();
+    const cards = Array.from(group.querySelectorAll<HTMLButtonElement>('button'));
+    expect(cards).toHaveLength(store.procedures().length);
+    expect(cards[0].getAttribute('role')).toBe('radio');
+    expect(text(cards[0])).toContain(store.procedures()[0].name);
+    expect(text(cards[0])).toContain('30 min');
+
+    cards[0].click();
+    expect(emitted.at(-1)?.procedureId).toBe(store.procedures()[0].id);
+
+    fixture.componentRef.setInput('value', emitted.at(-1));
+    fixture.detectChanges();
+    expect(cards[0].getAttribute('aria-checked')).toBe('true');
+  });
+
   it('says so when no active dentist performs the chosen procedure', async () => {
     const procedures = [{ id: 'p1', name: 'Blanqueamiento', durationMinutes: 60, priceCop: 90000, dentistIds: ['d9'] }];
     const el = await render(
@@ -161,10 +181,18 @@ describe('SlotPicker', () => {
     const days = el.querySelectorAll<HTMLButtonElement>('[aria-label="Día"] button');
     expect(days).toHaveLength(7);
     expect(days[0].disabled).toBe(true); // Monday 12
+    expect(text(days[0])).toContain('Pasado');
     expect(days[2].disabled).toBe(false); // today
     expect(text(days[2])).toContain('Hoy');
     expect(el.querySelector<HTMLButtonElement>('[aria-label="Semana anterior"]')?.disabled).toBe(true);
     expect(text(el)).toContain('12 - 18 de octubre de 2026');
+  });
+
+  it('keeps the four steps in one column and three dentist cards from sm', async () => {
+    const el = await render({ dentistId: '', procedureId: 'p1', date: '', time: '' });
+    const grid = el.querySelector('[aria-label="Odontólogo"]') as HTMLElement;
+    expect(grid.className).toContain('sm:grid-cols-3');
+    expect(grid.className).not.toContain('lg:grid-cols-1');
   });
 
   it('marks Saturday as closed and keeps Sunday selectable', async () => {
@@ -178,7 +206,15 @@ describe('SlotPicker', () => {
     const sunday = days[6];
     expect(text(sunday)).toContain('Dom');
     expect(sunday.disabled).toBe(false);
-    expect(sunday.getAttribute('aria-label')).toBeNull();
+    expect(sunday.getAttribute('aria-label')).toBe('domingo 18 de octubre de 2026');
+  });
+
+  it('names every day with its full date and state for assistive tech', async () => {
+    const el = await render({ dentistId: 'd1', procedureId: 'p1', date: '', time: '' });
+    const days = Array.from(el.querySelectorAll<HTMLButtonElement>('[aria-label="Día"] button'));
+    expect(days[0].getAttribute('aria-label')).toBe('lunes 12 de octubre de 2026: día pasado');
+    expect(days[2].getAttribute('aria-label')).toBe('miércoles 14 de octubre de 2026, hoy');
+    expect(days[3].getAttribute('aria-label')).toBe('jueves 15 de octubre de 2026');
   });
 
   it('offers the Sunday morning slots when Sunday is chosen', async () => {
@@ -267,13 +303,52 @@ describe('SlotPicker', () => {
     expect(next.className).not.toContain('${');
   });
 
-  it('applies the empty hint styles through a real class binding', async () => {
+  it('keeps the empty hints as plain text, without dashed placeholder boxes', async () => {
     const el = await render({ dentistId: '', procedureId: '', date: '', time: '' });
     const hint = Array.from(el.querySelectorAll('p')).find((p) =>
       text(p).includes('para ver los horarios disponibles'),
     ) as HTMLElement;
-    expect(hint.className).toContain('border-dashed');
+    expect(hint.className).toContain('text-muted-foreground');
+    expect(hint.className).not.toContain('border-dashed');
     expect(hint.className).not.toContain('${');
+  });
+
+  it('announces the available hours in a dedicated status, not the whole section', async () => {
+    const el = await render({ dentistId: 'd1', procedureId: 'p1', date: THURSDAY, time: '' });
+    const hours = el.querySelector('[aria-labelledby="sp-hora"]') as HTMLElement;
+    expect(hours.hasAttribute('aria-live')).toBe(false);
+    const status = hours.querySelector('[role="status"]') as HTMLElement;
+    expect(status.className).toContain('sr-only');
+    expect(text(status)).toBe('6 horarios disponibles el jueves 15 de octubre de 2026.');
+  });
+
+  it('keeps the day grid at four columns and the hour chips at the 44px bar', async () => {
+    const el = await render({ dentistId: 'd1', procedureId: 'p1', date: THURSDAY, time: '' });
+    const grid = el.querySelector('[aria-label="Día"]') as HTMLElement;
+    expect(grid.className).toContain('grid-cols-4');
+    expect(grid.className).toContain('sm:grid-cols-7');
+    const chip = el.querySelector('[aria-label="Horarios de la mañana"] button') as HTMLElement;
+    expect(chip.className).toContain('min-h-11');
+  });
+
+  it('labels the time groups in sentence case', async () => {
+    const el = await render({ dentistId: 'd1', procedureId: 'p1', date: THURSDAY, time: '' });
+    const groups = Array.from(el.querySelectorAll('[aria-label^="Horarios de la"]'));
+    expect(groups).toHaveLength(2);
+    for (const group of groups) {
+      const label = group.previousElementSibling as HTMLElement;
+      expect(label.className).not.toContain('uppercase');
+      expect(text(label)).toMatch(/^(Mañana|Tarde)$/);
+    }
+  });
+
+  it('prints «Consultar» when the procedure has no price instead of «$ 0»', async () => {
+    const procedures = [
+      { id: 'p1', name: 'Valoración', durationMinutes: 30, priceCop: 0, dentistIds: ['d1'] },
+    ];
+    const el = await render({ dentistId: '', procedureId: '', date: '', time: '' }, { procedures });
+    const option = (el.querySelector('#sp-proc-select') as HTMLSelectElement).options[1];
+    expect(option.textContent?.trim()).toBe('Valoración · 30 min · Consultar');
   });
 
   it('supports radiogroups with roving tabindex and arrow keys', async () => {

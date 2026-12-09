@@ -1,9 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { LucideLockKeyhole } from '@lucide/angular';
+import { LucideLockKeyhole, LucideMenu, LucideX } from '@lucide/angular';
 import { ClinicConfigService } from '../../core/clinic/clinic-config.service';
 import { scheduleLines, whatsappLink } from '../../core/config/clinic';
-import { Logo, NEUTRAL_LOGO } from './logo';
+import { NEUTRAL_LOGO } from './logo';
 
 /** Digits of a phone number, so the same number written two ways is still one number. */
 function digitsOnly(value: string): string {
@@ -12,50 +20,205 @@ function digitsOnly(value: string): string {
 
 @Component({
   selector: 'header[appPublicHeader]',
-  imports: [Logo, LucideLockKeyhole, RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, LucideLockKeyhole, LucideMenu, LucideX],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // A band of card on the canvas, divided by the same hairline every other block uses.
-  host: { class: 'border-b border-border bg-card' },
+  host: {
+    class: 'sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur',
+    '(document:keydown.escape)': 'onEscape()',
+  },
   template: `
-    <div class="public-container flex items-center justify-between gap-2 py-2.5 sm:gap-4">
-      <app-logo class="shrink-0" />
-      <div class="flex min-w-0 items-center gap-1">
-        <!-- Hidden on /ingreso: the login page already states it in its h1 (one label per screen). -->
+    <div class="public-container flex h-16 items-center justify-between gap-3">
+      <!-- The clinic of this host: its mark, its name and its own tagline. -->
+      <a
+        routerLink="/"
+        [attr.aria-label]="brandLabel()"
+        class="flex min-w-0 items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      >
+        <img
+          [src]="logo()"
+          alt=""
+          class="h-9 w-auto max-w-[9rem] shrink-0 object-contain"
+        />
+        <span class="hidden min-w-0 flex-col leading-tight sm:flex">
+          <span class="truncate text-base font-semibold tracking-tight text-foreground">{{
+            clinicName()
+          }}</span>
+          <span class="truncate text-xs text-muted-foreground">{{ tagline() }}</span>
+        </span>
+      </a>
+
+      <!-- The sections of the landing. On another route the plain href loads the landing at
+           the fragment; on the landing jump only scrolls. -->
+      <nav aria-label="Principal" class="hidden items-center gap-1 lg:flex">
+        @for (link of links; track link.id) {
+          <a
+            [href]="'/#' + link.id"
+            (click)="jump($event, link.id)"
+            class="rounded-full px-3 py-2 text-sm font-medium text-muted-foreground outline-none transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            {{ link.label }}
+          </a>
+        }
+      </nav>
+
+      <div class="flex shrink-0 items-center gap-2">
+        <!-- Hidden on /ingreso: the login page already states it in its h1. -->
+        <span class="hidden md:block">
+          <a
+            routerLink="/ingreso"
+            routerLinkActive
+            #staffLink="routerLinkActive"
+            [class.hidden]="staffLink.isActive"
+            class="flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-input bg-background px-3 text-sm font-medium text-foreground outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:px-4"
+          >
+            <svg lucideLockKeyhole class="size-4 shrink-0" aria-hidden="true"></svg>
+            <span>Personal</span>
+          </a>
+        </span>
+
         <a
-          routerLink="/ingreso"
-          routerLinkActive
-          #staffLink="routerLinkActive"
-          [class.hidden]="staffLink.isActive"
-          class="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-transparent bg-secondary px-3 text-sm font-medium text-secondary-foreground outline-none hover:bg-secondary/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:justify-start sm:bg-transparent sm:text-muted-foreground sm:hover:bg-secondary sm:hover:text-foreground"
+          routerLink="/agendar"
+          class="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-brand-deep focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
-          <!-- On a phone the link is the lock alone; from 640 up it adds the full label,
-               which keeps the client's copy and the room the three controls need. -->
-          <svg lucideLockKeyhole class="size-4 shrink-0" aria-hidden="true"></svg>
-          <span class="sr-only sm:not-sr-only">Ingreso del personal</span>
+          Agendar cita
         </a>
+
+        <button
+          #menuButton
+          type="button"
+          class="flex size-11 items-center justify-center rounded-full border border-input bg-background text-foreground outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background lg:hidden"
+          aria-controls="public-mobile-nav"
+          [attr.aria-expanded]="menuOpen()"
+          [attr.aria-label]="menuOpen() ? 'Cerrar menú' : 'Abrir menú'"
+          (click)="toggleMenu()"
+        >
+          @if (menuOpen()) {
+            <svg lucideX class="size-5" aria-hidden="true"></svg>
+          } @else {
+            <svg lucideMenu class="size-5" aria-hidden="true"></svg>
+          }
+        </button>
       </div>
     </div>
+
+    @if (menuOpen()) {
+      <nav
+        id="public-mobile-nav"
+        aria-label="Menú"
+        class="border-t border-border bg-background lg:hidden"
+      >
+        <ul class="public-container flex flex-col py-2 text-sm">
+          @for (link of links; track link.id) {
+            <li>
+              <a
+                #firstMenuLink
+                [href]="'/#' + link.id"
+                (click)="onMobileLink($event, link.id)"
+                class="block rounded-md px-2 py-3 font-medium text-foreground outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {{ link.label }}
+              </a>
+            </li>
+          }
+          <li>
+            <a
+              routerLink="/ingreso"
+              (click)="closeMenu()"
+              class="block rounded-md px-2 py-3 text-muted-foreground outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Ingreso del personal
+            </a>
+          </li>
+        </ul>
+      </nav>
+    }
   `,
 })
-export class PublicHeader {}
+export class PublicHeader {
+  private readonly clinicConfig = inject(ClinicConfigService);
+
+  protected readonly clinic = this.clinicConfig.clinic;
+  protected readonly clinicName = computed(
+    () => this.clinic()?.shortName || this.clinic()?.name || '',
+  );
+  protected readonly tagline = computed(() => this.clinic()?.branding.siteDescription ?? '');
+  protected readonly logo = computed(() => this.clinic()?.branding.logoUrl || NEUTRAL_LOGO.src);
+  protected readonly brandLabel = computed(() =>
+    this.clinicName() ? `${this.clinicName()}, ir al inicio` : 'Ir al inicio',
+  );
+
+  /** Sections of the landing, in the order the page presents them. */
+  protected readonly links = [
+    { id: 'servicios', label: 'Servicios' },
+    { id: 'equipo', label: 'Equipo' },
+    { id: 'horarios', label: 'Horarios' },
+    { id: 'ubicacion', label: 'Ubicación' },
+    { id: 'contacto', label: 'Contacto' },
+  ] as const;
+
+  protected readonly menuOpen = signal(false);
+  private readonly menuButton = viewChild<ElementRef<HTMLButtonElement>>('menuButton');
+  private readonly firstMenuLink = viewChild<ElementRef<HTMLAnchorElement>>('firstMenuLink');
+
+  protected toggleMenu(): void {
+    if (this.menuOpen()) {
+      this.closeMenu();
+      return;
+    }
+    this.menuOpen.set(true);
+    // The panel is in the DOM only after change detection, so focus lands on the next tick.
+    setTimeout(() => this.firstMenuLink()?.nativeElement.focus(), 0);
+  }
+
+  /** Closes the panel; `restoreFocus` returns the focus to the trigger (Escape). */
+  protected closeMenu(restoreFocus = false): void {
+    if (!this.menuOpen()) return;
+    this.menuOpen.set(false);
+    if (restoreFocus) setTimeout(() => this.menuButton()?.nativeElement.focus(), 0);
+  }
+
+  protected onEscape(): void {
+    this.closeMenu(true);
+  }
+
+  /** A section link closes the panel before the page scrolls to its target. */
+  protected onMobileLink(event: Event, id: string): void {
+    this.closeMenu();
+    this.jump(event, id);
+  }
+
+  /**
+   * Scrolls to a section of the landing when it is already on screen; on any other route
+   * the plain `/#id` href is left alone and the browser loads the landing at the anchor.
+   */
+  protected jump(event: Event, id: string): void {
+    const target = document.getElementById(id);
+    if (!target) return;
+    event.preventDefault();
+    if (typeof target.scrollIntoView === 'function') {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+}
 
 @Component({
   selector: 'footer[appPublicFooter]',
   imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // The same card band as the header, so canvas, content and footer read as one page.
-  host: { class: 'mt-auto border-t border-border bg-card' },
+  // The page closes in the clinic's deep tone, the only full field of colour on the page.
+  host: { class: 'mt-auto rounded-t-[var(--r-lg)] bg-brand-deep text-white/80' },
   template: `
     <div
-      class="public-container flex flex-col gap-8 py-8 text-sm text-muted-foreground md:flex-row md:items-start md:justify-between md:gap-12"
+      class="public-container flex flex-col gap-8 py-10 text-sm md:flex-row md:items-start md:justify-between md:gap-12"
     >
       <!-- Left: who the clinic is, then the invitation that closes the page. -->
       <div class="md:max-w-sm">
-        <!-- The same mark the header paints, so both ends of the page identify the clinic
-             the same way; the packaged one only fills the gap of a clinic without a logo.
-             Decorative: the clinic name is printed right below. -->
-        <img [src]="logoLight()" alt="" class="h-10 w-auto" />
-        <p class="mt-2 text-base font-semibold text-foreground">{{ clinic()?.name }}</p>
+        <!-- The mark sits on a white plate: the clinic uploads a dark wordmark that would
+             disappear on this field. Decorative: the clinic name is printed right below. -->
+        <span class="inline-flex rounded-lg bg-white px-2.5 py-2">
+          <img [src]="logoLight()" alt="" class="h-8 w-auto" />
+        </span>
+        <p class="mt-3 text-base font-semibold text-white">{{ clinic()?.name }}</p>
         <p class="mt-2 leading-relaxed text-pretty">
           ¡No dejes pasar la oportunidad de cuidar tu sonrisa!
         </p>
@@ -64,7 +227,7 @@ export class PublicHeader {}
       <!-- Right: the two groups a visitor needs to reach the clinic or know when it opens. -->
       <div class="flex flex-col gap-8 sm:flex-row md:justify-end md:gap-16">
         <div>
-          <p class="font-semibold text-foreground">Contacto</p>
+          <p class="font-semibold text-white">Contacto</p>
           <ul class="mt-3 flex flex-col gap-2">
             @if (whatsappUrl()) {
               <li>
@@ -72,7 +235,7 @@ export class PublicHeader {}
                   [href]="whatsappUrl()"
                   target="_blank"
                   rel="noopener"
-                  class="rounded-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                  class="rounded-sm underline underline-offset-4 hover:text-white focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-deep"
                 >
                   WhatsApp {{ whatsappNumber() }}
                 </a>
@@ -84,7 +247,7 @@ export class PublicHeader {}
               <li>
                 <a
                   [href]="telUrl()"
-                  class="rounded-sm underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                  class="rounded-sm underline underline-offset-4 hover:text-white focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand-deep"
                 >
                   Teléfono {{ published }}
                 </a>
@@ -94,7 +257,7 @@ export class PublicHeader {}
           </ul>
         </div>
         <div>
-          <p class="font-semibold text-foreground">Horarios de atención</p>
+          <p class="font-semibold text-white">Horarios de atención</p>
           <ul class="mt-3 flex flex-col gap-2">
             @for (line of openingHours(); track line) {
               <li>{{ line }}</li>
