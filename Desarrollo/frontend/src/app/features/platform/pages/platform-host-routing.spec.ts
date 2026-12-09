@@ -44,6 +44,7 @@ const VILLADENT_ROW: PlatformClinicDto = {
   active: true,
   customDomain: null,
   invitationDelivered: true,
+  deletedAt: null,
 };
 
 /** Only the list is reached here; the other platform endpoints have their own spec. */

@@ -27,6 +27,7 @@ const VILLADENT: PlatformClinicDto = {
   active: true,
   customDomain: null,
   invitationDelivered: true,
+  deletedAt: null,
 };
 
 const DEMO: PlatformClinicDto = {
@@ -39,6 +40,7 @@ const DEMO: PlatformClinicDto = {
   active: false,
   customDomain: 'clinica-demo.com',
   invitationDelivered: true,
+  deletedAt: null,
 };
 
 const DISCONNECTED_WHATSAPP: WhatsAppStatusDto = {
@@ -75,6 +77,7 @@ class FakeClinicApi {
         active: true,
         customDomain: null,
         invitationDelivered: true,
+        deletedAt: null,
       };
       this.clinics = [...this.clinics, created];
       return created;
@@ -122,6 +125,25 @@ class FakeClinicApi {
   readonly resendAssistantVerification = vi.fn(async (id: number): Promise<void> => {
     void id;
   });
+
+  /** S3: the export the platform keeps before deleting a clinic. */
+  readonly exportPlatformClinic = vi.fn(
+    async (id: number): Promise<{ blob: Blob; filename: string }> => ({
+      blob: new Blob(['{}'], { type: 'application/json' }),
+      filename: `clinica-${this.find(id).slug}.json`,
+    }),
+  );
+
+  /** S2/S4: deletes only when the typed slug matches the clinic. */
+  readonly deletePlatformClinic = vi.fn(
+    async (id: number, confirmSlug: string): Promise<void> => {
+      const clinic = this.find(id);
+      if (confirmSlug !== clinic.slug) {
+        throw new ApiError(400, 'CLINIC_SLUG_MISMATCH', 'El slug no coincide con la clínica.');
+      }
+      this.replace({ ...clinic, active: false, deletedAt: new Date(0).toISOString() });
+    },
+  );
 
   readonly platformWhatsAppStatus = vi.fn(async (id: number): Promise<WhatsAppStatusDto> => {
     void id;
@@ -365,6 +387,7 @@ describe('PlatformClinicsPage', () => {
       active: true,
       customDomain: null,
       invitationDelivered: false,
+      deletedAt: null,
     });
     await createClinic(fixture, 'sin-invitacion', 'Clínica Sin Invitación');
 
@@ -792,5 +815,128 @@ describe('PlatformClinicsPage', () => {
 
     expect(byId<HTMLInputElement>(fixture, 'nueva-slug').value).toBe('');
     expect(byId<HTMLInputElement>(fixture, 'nueva-nombre').value).toBe('');
+  });
+
+  // S2/S3/S4 — offboarding: export the copy, then delete a suspended clinic by typing its slug.
+  it('CP-RF16-08: hides the offboarding actions for an active clinic', async () => {
+    const fixture = await open();
+    openActions(fixture, VILLADENT.id);
+
+    expect(el(fixture).querySelector(`#exportar-${VILLADENT.id}`)).toBeNull();
+    expect(el(fixture).querySelector(`#eliminar-accion-${VILLADENT.id}`)).toBeNull();
+  });
+
+  it('CP-RF16-08: offers export and delete for a suspended clinic', async () => {
+    const fixture = await open();
+    openActions(fixture, DEMO.id);
+
+    expect(text(row(fixture, DEMO.slug))).toContain('Exportar datos');
+    expect(text(row(fixture, DEMO.slug))).toContain('Eliminar clínica');
+
+    byId<HTMLButtonElement>(fixture, `eliminar-accion-${DEMO.id}`).click();
+    fixture.detectChanges();
+
+    const dialog = el(fixture).querySelector('app-modal');
+    expect(dialog).not.toBeNull();
+    expect(text(dialog as HTMLElement)).toContain('Eliminar definitivamente');
+    expect(text(dialog as HTMLElement)).toContain(
+      'Escribe el slug de la clínica para confirmar',
+    );
+    expect(byId<HTMLButtonElement>(fixture, `eliminar-confirmar-${DEMO.id}`).disabled).toBe(true);
+  });
+
+  it('CP-RF16-08: keeps the confirmation disabled until the slug matches', async () => {
+    const fixture = await open();
+    openActions(fixture, DEMO.id);
+    byId<HTMLButtonElement>(fixture, `eliminar-accion-${DEMO.id}`).click();
+    fixture.detectChanges();
+
+    const confirm = byId<HTMLButtonElement>(fixture, `eliminar-confirmar-${DEMO.id}`);
+    typeInto(byId<HTMLInputElement>(fixture, `eliminar-slug-${DEMO.id}`), 'demo');
+    fixture.detectChanges();
+    expect(confirm.disabled).toBe(true);
+
+    typeInto(byId<HTMLInputElement>(fixture, `eliminar-slug-${DEMO.id}`), DEMO.slug);
+    fixture.detectChanges();
+    expect(confirm.disabled).toBe(false);
+  });
+
+  it('CP-RF16-08: deletes the clinic after the slug is typed', async () => {
+    const fixture = await open();
+    openActions(fixture, DEMO.id);
+    byId<HTMLButtonElement>(fixture, `eliminar-accion-${DEMO.id}`).click();
+    fixture.detectChanges();
+    typeInto(byId<HTMLInputElement>(fixture, `eliminar-slug-${DEMO.id}`), DEMO.slug);
+    fixture.detectChanges();
+    byId<HTMLButtonElement>(fixture, `eliminar-confirmar-${DEMO.id}`).click();
+    await settle();
+    fixture.detectChanges();
+
+    expect(api.deletePlatformClinic).toHaveBeenCalledWith(DEMO.id, DEMO.slug);
+    expect(text(row(fixture, DEMO.slug))).toContain('Eliminada');
+    expect(el(fixture).querySelector(`#gestionar-${DEMO.id}`)).toBeNull();
+    expect(text(el(fixture))).toContain('Clínica eliminada.');
+  });
+
+  it('CP-RF16-08: shows the backend message when the deletion is rejected', async () => {
+    const fixture = await open();
+    api.deletePlatformClinic.mockRejectedValueOnce(
+      new ApiError(409, 'CLINIC_ACTIVE', 'Suspende la clínica antes de eliminarla.'),
+    );
+    openActions(fixture, DEMO.id);
+    byId<HTMLButtonElement>(fixture, `eliminar-accion-${DEMO.id}`).click();
+    fixture.detectChanges();
+    typeInto(byId<HTMLInputElement>(fixture, `eliminar-slug-${DEMO.id}`), DEMO.slug);
+    fixture.detectChanges();
+    byId<HTMLButtonElement>(fixture, `eliminar-confirmar-${DEMO.id}`).click();
+    await settle();
+    fixture.detectChanges();
+
+    const dialog = el(fixture).querySelector('app-modal');
+    expect(text(dialog as HTMLElement)).toContain('Suspende la clínica antes de eliminarla.');
+    expect(text(row(fixture, DEMO.slug))).not.toContain('Eliminada');
+  });
+
+  it('CP-RF16-08: downloads the clinic export as clinica-{slug}.json', async () => {
+    const fixture = await open();
+    const createObjectUrl = vi.fn(() => 'blob:clinica');
+    const revokeObjectUrl = vi.fn();
+    const originalCreate = URL.createObjectURL;
+    const originalRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = createObjectUrl;
+    URL.revokeObjectURL = revokeObjectUrl;
+    let downloaded = '';
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        downloaded = this.download;
+      });
+
+    try {
+      openActions(fixture, DEMO.id);
+      byId<HTMLButtonElement>(fixture, `exportar-${DEMO.id}`).click();
+      await settle();
+      fixture.detectChanges();
+
+      expect(api.exportPlatformClinic).toHaveBeenCalledWith(DEMO.id);
+      expect(createObjectUrl).toHaveBeenCalled();
+      expect(click).toHaveBeenCalled();
+      expect(downloaded).toBe(`clinica-${DEMO.slug}.json`);
+      expect(revokeObjectUrl).toHaveBeenCalled();
+    } finally {
+      click.mockRestore();
+      URL.createObjectURL = originalCreate;
+      URL.revokeObjectURL = originalRevoke;
+    }
+  });
+
+  it('CP-RF16-08: renders a clinic already deleted by the backend without actions', async () => {
+    api.clinics = [{ ...DEMO, deletedAt: '2026-01-01T00:00:00Z' }];
+    const fixture = await open();
+
+    expect(text(row(fixture, DEMO.slug))).toContain('Eliminada');
+    expect(el(fixture).querySelector(`#gestionar-${DEMO.id}`)).toBeNull();
+    expect(el(fixture).querySelector(`#activacion-${DEMO.id}`)).toBeNull();
+    expect(el(fixture).querySelector(`#visitar-${DEMO.id}`)).toBeNull();
   });
 });

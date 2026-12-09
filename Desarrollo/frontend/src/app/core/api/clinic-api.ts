@@ -716,6 +716,37 @@ export class ClinicApi {
   }
 
   /**
+   * Complete JSON copy of a clinic, the backup the platform keeps before deleting it (S3).
+   * The answer names the file `clinica-{slug}.json` through `Content-Disposition`.
+   */
+  async exportPlatformClinic(id: number): Promise<{ blob: Blob; filename: string }> {
+    const response = await this.request(
+      this.http.get(`/api/v1/platform/clinics/${id}/export`, {
+        headers: this.auth(),
+        responseType: 'blob',
+        observe: 'response',
+      }),
+    );
+    return {
+      blob: response.body ?? new Blob(),
+      filename: this.filename(response) ?? `clinica-${id}.json`,
+    };
+  }
+
+  /**
+   * Deletes a suspended clinic and everything it owns (S2/S4). The typed slug confirms the
+   * intent, so a wrong value is rejected instead of deleting the wrong clinic.
+   */
+  async deletePlatformClinic(id: number, confirmSlug: string): Promise<void> {
+    return this.request(
+      this.http.delete<void>(`/api/v1/platform/clinics/${id}`, {
+        headers: this.auth(),
+        body: { confirmSlug },
+      }),
+    );
+  }
+
+  /**
    * Status of the clinic's own WhatsApp connection (B13). The clinic comes from the JWT;
    * the answer never includes the token or the PIN.
    */

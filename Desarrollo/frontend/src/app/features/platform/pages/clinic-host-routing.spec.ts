@@ -63,6 +63,7 @@ const VILLADENT_ROW: PlatformClinicDto = {
   active: true,
   customDomain: null,
   invitationDelivered: true,
+  deletedAt: null,
 };
 
 const CLINIC_API = { platformClinics: vi.fn(async () => [VILLADENT_ROW]) };

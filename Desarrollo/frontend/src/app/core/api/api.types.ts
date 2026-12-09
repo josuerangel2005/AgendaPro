@@ -326,6 +326,11 @@ export interface PlatformClinicDto {
    * so the panel must resend it. Always `true` on the list and every other route.
    */
   invitationDelivered: boolean;
+  /**
+   * Set once the clinic is deleted (S2/S4): the row is a tombstone, the slug stays reserved
+   * and the clinic never resolves again. Null while the clinic exists.
+   */
+  deletedAt: string | null;
 }
 
 /**

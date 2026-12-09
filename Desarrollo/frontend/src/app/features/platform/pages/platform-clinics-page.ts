@@ -21,6 +21,7 @@ import {
 import { AlertMessage } from '../../../shared/ui/alert-message';
 import { BigButton } from '../../../shared/ui/big-button';
 import { TextField } from '../../../shared/ui/field';
+import { Modal } from '../../../shared/ui/modal';
 import { ClinicCreateForm } from '../components/clinic-create-form';
 import { ClinicStaffSection } from '../components/clinic-staff-section';
 import { ClinicEmailForm } from '../components/clinic-email-form';
@@ -52,6 +53,7 @@ const DOMAIN_CLEARED = 'Quitamos el dominio propio de la clínica.';
     TextField,
     BigButton,
     AlertMessage,
+    Modal,
     LucideExternalLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -148,9 +150,9 @@ const DOMAIN_CLEARED = 'Quitamos el dominio propio de la clínica.';
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="flex min-w-0 flex-1 flex-col gap-2">
                   <div class="flex flex-wrap items-center gap-2">
-                    <h2 class="card-title min-w-0 break-words">{{ clinic.name }}</h2>
+                    <h2 class="card-title min-w-0 break-words">{{ clinic.name || clinic.slug }}</h2>
                     <span [class]="statusClass(clinic)">
-                      {{ clinic.active ? 'Activa' : 'Inactiva' }}
+                      {{ statusLabel(clinic) }}
                     </span>
                   </div>
                   <div
@@ -163,7 +165,8 @@ const DOMAIN_CLEARED = 'Quitamos el dominio propio de la clínica.';
                     }}</span>
                   </div>
                 </div>
-                <div class="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
+                @if (!clinic.deletedAt) {
+                  <div class="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
                   @if (siteUrl(clinic); as href) {
                     <a
                       [href]="href"
@@ -199,14 +202,15 @@ const DOMAIN_CLEARED = 'Quitamos el dominio propio de la clínica.';
                   >
                     Gestionar
                   </button>
-                </div>
+                  </div>
+                }
               </div>
 
               @if (actionErrorFor(clinic.id); as message) {
                 <p appAlertMessage>{{ message }}</p>
               }
 
-              @if (isManaging(clinic.id)) {
+              @if (!clinic.deletedAt && isManaging(clinic.id)) {
                 <div
                   [id]="'acciones-' + clinic.id"
                   class="flex flex-wrap gap-2 border-t border-border pt-4"
@@ -253,10 +257,30 @@ const DOMAIN_CLEARED = 'Quitamos el dominio propio de la clínica.';
                   >
                     Reenviar invitación
                   </button>
+                  @if (!clinic.active) {
+                    <button
+                      type="button"
+                      class="btn-quiet min-h-11 px-3"
+                      [id]="'exportar-' + clinic.id"
+                      [disabled]="busy()"
+                      (click)="exportClinic(clinic)"
+                    >
+                      Exportar datos
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-quiet min-h-11 px-3"
+                      [id]="'eliminar-accion-' + clinic.id"
+                      [disabled]="busy()"
+                      (click)="openDelete(clinic)"
+                    >
+                      Eliminar clínica
+                    </button>
+                  }
                 </div>
               }
 
-              @if (isManaging(clinic.id)) {
+              @if (!clinic.deletedAt && isManaging(clinic.id)) {
                 <app-clinic-staff-section [clinicId]="clinic.id" />
               }
 
@@ -329,6 +353,56 @@ const DOMAIN_CLEARED = 'Quitamos el dominio propio de la clínica.';
               } @else if (emailOf(clinic.id); as savedEmail) {
                 <p class="text-sm text-muted-foreground text-pretty">{{ emailLine(savedEmail) }}</p>
               }
+
+              @if (deletingFor() === clinic.id) {
+                <app-modal
+                  [open]="true"
+                  (closed)="cancelDelete(clinic)"
+                  title="Eliminar clínica"
+                  size="sm"
+                >
+                  <div class="flex flex-col gap-4">
+                    <p class="text-sm text-muted-foreground text-pretty">
+                      Esta acción es irreversible: se borra todo el contenido de la clínica y no se
+                      puede deshacer. Descarga el respaldo con «Exportar datos» antes de continuar.
+                    </p>
+                    @if (deleteError(); as message) {
+                      <p appAlertMessage>{{ message }}</p>
+                    }
+                    <app-text-field
+                      [fieldId]="'eliminar-slug-' + clinic.id"
+                      label="Escribe el slug de la clínica para confirmar"
+                      [placeholder]="clinic.slug"
+                      autocomplete="off"
+                      [value]="deleteDraft()"
+                      (valueChange)="deleteDraft.set($event)"
+                    />
+                    <div class="flex flex-wrap justify-end gap-2">
+                      <button
+                        type="button"
+                        appBigButton
+                        size="md"
+                        variant="ghost"
+                        [disabled]="busy()"
+                        (click)="cancelDelete(clinic)"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        appBigButton
+                        size="md"
+                        variant="danger"
+                        [id]="'eliminar-confirmar-' + clinic.id"
+                        [disabled]="busy() || !canDelete(clinic)"
+                        (click)="deleteClinic(clinic)"
+                      >
+                        Eliminar definitivamente
+                      </button>
+                    </div>
+                  </div>
+                </app-modal>
+              }
             </li>
           }
         </ul>
@@ -368,9 +442,13 @@ export class PlatformClinicsPage implements OnInit {
   protected readonly emailError = signal<string | null>(null);
   /** Mailbox as the backend answered it: the application password is not part of it. */
   private readonly mailboxes = signal<ReadonlyMap<number, ClinicEmailDto>>(new Map());
+  /** Clinic whose delete confirmation is open, what is typed in it and its last error. */
+  protected readonly deletingFor = signal<number | null>(null);
+  protected readonly deleteDraft = signal('');
+  protected readonly deleteError = signal<string | null>(null);
 
   protected readonly summary = computed(() => {
-    const clinics = this.clinics();
+    const clinics = this.clinics().filter((clinic) => !clinic.deletedAt);
     const active = clinics.filter((clinic) => clinic.active).length;
     return (
       `${clinics.length} ${clinics.length === 1 ? 'clínica' : 'clínicas'} · ` +
@@ -573,6 +651,74 @@ export class PlatformClinicsPage implements OnInit {
     return `Correo: ${sender} · ${saved.host}:${saved.port}. El secreto no se vuelve a mostrar.`;
   }
 
+  /** Opens the typed-slug confirmation of a suspended clinic (S2/S4). */
+  protected openDelete(clinic: PlatformClinicDto): void {
+    this.openManagement(clinic.id);
+    this.closeOtherForms(clinic.id);
+    this.notice.set(null);
+    this.deleteError.set(null);
+    this.deleteDraft.set('');
+    this.deletingFor.set(clinic.id);
+    this.focusLater(`#eliminar-slug-${clinic.id}`);
+  }
+
+  protected cancelDelete(clinic: PlatformClinicDto): void {
+    this.deletingFor.set(null);
+    this.deleteDraft.set('');
+    this.deleteError.set(null);
+    this.focusLater(`#eliminar-accion-${clinic.id}`);
+  }
+
+  /** The confirmation only unlocks when the typed slug is the one of this clinic. */
+  protected canDelete(clinic: PlatformClinicDto): boolean {
+    return this.deleteDraft().trim() === clinic.slug;
+  }
+
+  protected async deleteClinic(clinic: PlatformClinicDto): Promise<void> {
+    if (!this.canDelete(clinic)) return;
+    await this.runForClinic(
+      clinic,
+      () => this.api.deletePlatformClinic(clinic.id, this.deleteDraft().trim()),
+      () => {
+        this.markDeleted(clinic.id);
+        this.deletingFor.set(null);
+        this.deleteDraft.set('');
+        this.deleteError.set(null);
+        this.notice.set('Clínica eliminada.');
+      },
+      (message) => this.deleteError.set(message),
+    );
+  }
+
+  /** Downloads the copy the platform keeps before deleting the clinic (S3). */
+  protected async exportClinic(clinic: PlatformClinicDto): Promise<void> {
+    await this.runForClinic(
+      clinic,
+      () => this.api.exportPlatformClinic(clinic.id),
+      ({ blob, filename }) => this.saveBlob(blob, filename || `clinica-${clinic.slug}.json`),
+    );
+  }
+
+  /** A tombstone keeps its row, its slug address and the moment it was deleted. */
+  private markDeleted(id: number): void {
+    this.clinics.update((clinics) =>
+      clinics.map((entry) =>
+        entry.id === id
+          ? { ...entry, active: false, deletedAt: new Date().toISOString() }
+          : entry,
+      ),
+    );
+  }
+
+  private saveBlob(blob: Blob, filename: string): void {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   protected isManaging(id: number): boolean {
     return this.managing().has(id);
   }
@@ -585,7 +731,15 @@ export class PlatformClinicsPage implements OnInit {
     return clinicSiteUrl(this.host, clinic);
   }
 
+  protected statusLabel(clinic: PlatformClinicDto): string {
+    if (clinic.deletedAt) return 'Eliminada';
+    return clinic.active ? 'Activa' : 'Inactiva';
+  }
+
   protected statusClass(clinic: PlatformClinicDto): string {
+    if (clinic.deletedAt) {
+      return 'badge whitespace-nowrap border border-border bg-secondary normal-case tracking-normal text-muted-foreground';
+    }
     return clinic.active
       ? 'badge whitespace-nowrap border border-success/30 bg-success/15 normal-case tracking-normal text-success'
       : 'badge whitespace-nowrap border border-border bg-secondary normal-case tracking-normal text-muted-foreground';
