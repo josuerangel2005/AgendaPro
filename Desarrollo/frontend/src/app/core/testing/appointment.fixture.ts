@@ -4,6 +4,7 @@ import { Appointment } from '../models';
 export function makeAppointment(overrides: Partial<Appointment> = {}): Appointment {
   return {
     id: 'x1',
+    patientId: 1,
     code: 'VD-2000',
     dentistId: 'd1',
     procedureId: 'p1',

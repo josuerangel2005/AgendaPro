@@ -48,6 +48,13 @@ public class AppointmentPersistenceAdapter implements AppointmentRepository {
     }
 
     @Override
+    public List<Appointment> findByPatientId(Long patientId) {
+        return appointments.findByPatientId(patientId).stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
+
+    @Override
     public List<Appointment> findByDate(LocalDate date) {
         return appointments.findByDate(date).stream().map(mapper::toDomain).toList();
     }

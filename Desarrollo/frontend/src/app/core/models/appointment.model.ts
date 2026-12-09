@@ -9,6 +9,8 @@ export type AppointmentOrigin = 'Web' | 'Manual';
 
 export interface Appointment {
   id: string;
+  /** Patient id used by staff-only endpoints such as the data export. */
+  patientId?: number;
   /** Public code, e.g. `VD-1041`. */
   code: string;
   dentistId: string;

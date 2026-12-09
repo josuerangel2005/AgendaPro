@@ -27,6 +27,7 @@ public final class RolePermissions {
         EnumSet<Permission> admin = EnumSet.copyOf(AUXILIAR_PERMISSIONS);
         admin.add(Permission.PERSONAL_DESACTIVAR);
         admin.add(Permission.REPORTES_VER);
+        admin.add(Permission.PACIENTES_EXPORTAR);
         ADMIN_PERMISSIONS = Collections.unmodifiableSet(admin);
     }
 

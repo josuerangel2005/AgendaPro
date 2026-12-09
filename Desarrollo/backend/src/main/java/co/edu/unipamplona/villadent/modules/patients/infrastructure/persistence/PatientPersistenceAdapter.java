@@ -47,6 +47,11 @@ public class PatientPersistenceAdapter implements PatientRepository {
     }
 
     @Override
+    public void clearReminderDiagnostics(Long patientId) {
+        patients.clearReminderDiagnostics(TenantContext.requireClinicId(), patientId);
+    }
+
+    @Override
     public Patient save(Patient patient) {
         PatientJpaEntity entity = patient.id() == null
                 ? new PatientJpaEntity()

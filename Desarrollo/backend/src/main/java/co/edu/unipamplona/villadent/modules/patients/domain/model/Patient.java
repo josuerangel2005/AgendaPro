@@ -13,6 +13,8 @@ public final class Patient {
 
     /** The only country whose phone format is supported today (spec D4). */
     public static final String COUNTRY_CODE = "57";
+    /** The only single-word name the domain accepts: it replaces the real name on deletion. */
+    public static final String ANONYMIZED_NAME = "Paciente anonimizado";
 
     private final Long id;
     private final String fullName;
@@ -38,12 +40,20 @@ public final class Patient {
         return new Patient(id, newFullName, phone, true);
     }
 
+    /**
+     * The only supported way to produce the anonymized row: the real name and phone are
+     * replaced, the identifier survives so past appointments and reports stay intact.
+     */
+    public Patient anonymize(String placeholderPhone) {
+        return new Patient(id, ANONYMIZED_NAME, placeholderPhone, active);
+    }
+
     public static String normalizeFullName(String fullName) {
         if (fullName == null || fullName.isBlank()) {
             throw new InvalidPatientDataException(NAME_REQUIRED);
         }
         String normalized = fullName.trim().replaceAll("\\s+", " ");
-        if (normalized.split(" ").length < 2) {
+        if (!ANONYMIZED_NAME.equals(normalized) && normalized.split(" ").length < 2) {
             throw new InvalidPatientDataException(FULL_NAME_REQUIRED);
         }
         return normalized;

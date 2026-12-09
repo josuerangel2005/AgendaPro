@@ -15,6 +15,7 @@ public enum Permission {
     AGENDA_VER_TODAS("agenda:ver_todas"),
     CITAS_GESTIONAR("citas:gestionar"),
     PACIENTES_GESTIONAR("pacientes:gestionar"),
+    PACIENTES_EXPORTAR("pacientes:exportar"),
     SERVICIOS_GESTIONAR("servicios:gestionar"),
     CLINICA_CONFIGURAR("clinica:configurar"),
     PERSONAL_CREAR("personal:crear"),

@@ -22,6 +22,7 @@ public interface AppointmentWebMapper {
     @Mapping(target = "time", source = "request.time")
     @Mapping(target = "origin", source = "origin")
     @Mapping(target = "verificationToken", ignore = true)
+    @Mapping(target = "dataConsent", constant = "false")
     BookAppointmentCommand toCommand(BookAppointmentRequest request, AppointmentOrigin origin);
 
     @Mapping(target = "patientName", source = "request.patientName")
@@ -31,6 +32,7 @@ public interface AppointmentWebMapper {
     @Mapping(target = "date", source = "request.date")
     @Mapping(target = "time", source = "request.time")
     @Mapping(target = "verificationToken", source = "request.verificationToken")
+    @Mapping(target = "dataConsent", expression = "java(request.dataConsent() != null && request.dataConsent())")
     @Mapping(target = "origin", source = "origin")
     BookAppointmentCommand toPublicCommand(PublicBookAppointmentRequest request, AppointmentOrigin origin);
 }

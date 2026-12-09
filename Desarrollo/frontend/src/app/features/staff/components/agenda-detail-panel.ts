@@ -123,6 +123,16 @@ const STATUS_MESSAGE: Partial<Record<AppointmentStatus, string>> = {
           <p class="text-sm text-ink/60">Cita finalizada. No hay acciones pendientes.</p>
         }
 
+        @if (isAdmin() && cita.patientId != null) {
+          <button
+            type="button"
+            class="inline-flex items-center justify-center gap-2 rounded-full border border-ink/15 px-4 py-2 text-sm font-medium outline-none transition-colors hover:bg-mist focus-visible:ring-2 focus-visible:ring-brand"
+            (click)="exportPatient(cita)"
+          >
+            <app-icon name="download" class="size-4" />Exportar datos del paciente
+          </button>
+        }
+
         <a
           class="inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-brand hover:bg-mist"
           [href]="whatsappHref(cita.patientPhone)"
@@ -183,6 +193,10 @@ export class AgendaDetailPanel {
 
   protected readonly message = signal<string | null>(null);
 
+  protected readonly isAdmin = computed(
+    () => this.store.session()?.roles.includes('Administrador') ?? false,
+  );
+
   protected readonly actions = computed<PanelAction[]>(() => {
     const cita = this.selected();
     return cita ? ACTIONS[cita.status] : [];
@@ -240,6 +254,26 @@ export class AgendaDetailPanel {
     if (action.primary) return 'bg-brand text-white hover:bg-deep';
     if (action.danger) return 'text-agenda-cancelada-ink hover:bg-agenda-cancelada-bg';
     return 'border border-ink/15 hover:bg-mist';
+  }
+
+  protected async exportPatient(cita: Appointment): Promise<void> {
+    if (cita.patientId == null) return;
+    try {
+      const { blob, filename } = await this.store.exportPatient(cita.patientId);
+      this.saveBlob(blob, filename);
+      this.message.set('Datos del paciente exportados.');
+    } catch {
+      this.message.set('No pudimos exportar los datos del paciente. Intenta de nuevo.');
+    }
+  }
+
+  private saveBlob(blob: Blob, filename: string): void {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   protected async run(cita: Appointment, action: PanelAction): Promise<void> {

@@ -186,7 +186,8 @@ class StaffAgendaIntegrationTest {
                   "procedureId": %d,
                   "date": "%s",
                   "time": "%s",
-                  "verificationToken": "%s"
+                  "verificationToken": "%s",
+                  "dataConsent": true
                 }
                 """.formatted(patientName, phone, dentist.id(), procedure.id(), date, time, verificationToken);
     }

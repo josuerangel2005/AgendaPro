@@ -27,6 +27,12 @@ export const PUBLIC_ROUTES: Routes = [
     loadComponent: () => import('./pages/appointment-page').then((m) => m.AppointmentPage),
   },
   {
+    path: 'privacidad',
+    title: 'Política de privacidad · AgendaPro',
+    canMatch: [clinicSiteGuard],
+    loadComponent: () => import('./pages/privacy-page').then((m) => m.PrivacyPage),
+  },
+  {
     // Target of the confirmation link of the staff mail (S5): the token travels in the
     // query string, `?token=...`.
     path: 'verificar-correo',

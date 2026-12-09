@@ -1,5 +1,6 @@
 package co.edu.unipamplona.villadent.modules.patients.infrastructure.web;
 
+import co.edu.unipamplona.villadent.modules.patients.domain.ports.drivers.ExportPatientDataUseCase;
 import co.edu.unipamplona.villadent.modules.patients.domain.ports.drivers.ListPatientsUseCase;
 import co.edu.unipamplona.villadent.modules.patients.domain.ports.drivers.RegisterPatientUseCase;
 import co.edu.unipamplona.villadent.modules.patients.domain.ports.drivers.SetPatientActiveUseCase;
@@ -21,16 +22,19 @@ public class PatientController {
     private final RegisterPatientUseCase registerPatientUseCase;
     private final ListPatientsUseCase listPatientsUseCase;
     private final SetPatientActiveUseCase setPatientActiveUseCase;
+    private final ExportPatientDataUseCase exportPatientDataUseCase;
     private final PatientWebMapper mapper;
 
     public PatientController(
             RegisterPatientUseCase registerPatientUseCase,
             ListPatientsUseCase listPatientsUseCase,
             SetPatientActiveUseCase setPatientActiveUseCase,
+            ExportPatientDataUseCase exportPatientDataUseCase,
             PatientWebMapper mapper) {
         this.registerPatientUseCase = registerPatientUseCase;
         this.listPatientsUseCase = listPatientsUseCase;
         this.setPatientActiveUseCase = setPatientActiveUseCase;
+        this.exportPatientDataUseCase = exportPatientDataUseCase;
         this.mapper = mapper;
     }
 
@@ -53,5 +57,10 @@ public class PatientController {
     @PatchMapping("/{id}/desactivar")
     public PatientResponse deactivate(@PathVariable Long id) {
         return mapper.toResponse(setPatientActiveUseCase.setActive(id, false));
+    }
+
+    @GetMapping("/{id}/export")
+    public PatientExportResponse export(@PathVariable Long id) {
+        return mapper.toExportResponse(exportPatientDataUseCase.export(id));
     }
 }

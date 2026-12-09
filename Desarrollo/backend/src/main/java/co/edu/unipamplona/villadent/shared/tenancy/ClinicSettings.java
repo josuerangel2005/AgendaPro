@@ -24,7 +24,8 @@ public class ClinicSettings implements
         co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivens.ClinicZonePort,
         co.edu.unipamplona.villadent.modules.reports.domain.ports.drivens.ClinicZonePort,
         co.edu.unipamplona.villadent.modules.reminders.domain.ports.drivens.ClinicReminderPolicyPort,
-        co.edu.unipamplona.villadent.modules.patients.domain.ports.drivens.ClinicCountryPort {
+        co.edu.unipamplona.villadent.modules.patients.domain.ports.drivens.ClinicCountryPort,
+        co.edu.unipamplona.villadent.modules.patients.domain.ports.drivens.ClinicPrivacyPolicyPort {
 
     private static final String DEFAULT_COUNTRY_CODE = "57";
 
@@ -64,8 +65,14 @@ public class ClinicSettings implements
     }
 
     @Override
-    public boolean hasConfirmationTemplate() {
+    public String privacyPolicy() {
         return TenantContext.currentClinicId()
+                .map(clinics::findPrivacyPolicy)
+                .orElse(null);
+    }
+
+    @Override
+    public boolean hasConfirmationTemplate() {        return TenantContext.currentClinicId()
                 .flatMap(clinics::findWhatsAppCredentials)
                 .map(credentials -> credentials.confirmationTemplate() != null
                         && !credentials.confirmationTemplate().isBlank())

@@ -20,5 +20,8 @@ public record PublicBookAppointmentRequest(
         LocalTime time,
         // Not validated here on purpose: the service reports a missing, unknown,
         // expired or reused token as PHONE_NOT_VERIFIED.
-        String verificationToken) {
+        String verificationToken,
+        // Boxed on purpose: a missing field reaches Jackson as null, which a primitive
+        // cannot hold. The mapper turns null into false and the service rejects the booking.
+        Boolean dataConsent) {
 }

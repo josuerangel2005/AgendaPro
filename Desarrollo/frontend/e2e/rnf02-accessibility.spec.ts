@@ -302,6 +302,11 @@ test('CP-RNF02-02: una cita se agenda solo con el teclado y el foco es visible',
   await sendInboundMessage(api, patientPhone, `Mi código de verificación Villadent es ${code}`);
   await expect(page.getByText('Número verificado')).toBeVisible();
 
+  await tabUntil(page, (control) => control.id === 'booking-consent', 'casilla de autorización');
+  await expectFocusVisible(page, 'casilla de autorización');
+  await page.keyboard.press('Space');
+  await expect(page.locator('#booking-consent')).toBeChecked();
+
   // Confirmar cita.
   await tabUntil(
     page,

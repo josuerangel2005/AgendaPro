@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { makeAppointment } from '../../../core/testing/appointment.fixture';
 import { createFakeStore, provideFakeStore } from '../../../shared/testing/fake-store';
+import { ASSISTANT_SESSION, DENTIST_SESSION } from '../../../shared/testing/session';
 import { text } from '../../../shared/testing/dom';
 import { AgendaDetailPanel } from './agenda-detail-panel';
 
@@ -22,9 +24,10 @@ const BASE = makeAppointment({
 async function render(
   selected: typeof BASE | null,
   upcoming: (typeof BASE)[] = [],
-): Promise<{ fixture: ComponentFixture<AgendaDetailPanel>; el: HTMLElement }> {
+  session = ASSISTANT_SESSION,
+): Promise<{ fixture: ComponentFixture<AgendaDetailPanel>; el: HTMLElement; store: ReturnType<typeof createFakeStore> }> {
   TestBed.resetTestingModule();
-  const store = createFakeStore({ appointments: [{ ...BASE }] });
+  const store = createFakeStore({ appointments: [{ ...BASE }], session });
   await TestBed.configureTestingModule({
     imports: [AgendaDetailPanel],
     providers: [provideFakeStore(store)],
@@ -33,7 +36,7 @@ async function render(
   fixture.componentRef.setInput('selected', selected);
   fixture.componentRef.setInput('upcoming', upcoming);
   fixture.detectChanges();
-  return { fixture, el: fixture.nativeElement as HTMLElement };
+  return { fixture, el: fixture.nativeElement as HTMLElement, store };
 }
 
 function button(el: HTMLElement, label: string): HTMLButtonElement {
@@ -82,5 +85,31 @@ describe('AgendaDetailPanel', () => {
     const { el } = await render({ ...BASE });
     const link = el.querySelector('a') as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe('https://wa.me/573135556677');
+  });
+
+  it('exports the patient data for administrators', async () => {
+    const { fixture, el, store } = await render({ ...BASE });
+    expect(text(el)).toContain('Exportar datos del paciente');
+
+    const createObjectURL = vi.fn(() => 'blob:patient');
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal('URL', { ...URL, createObjectURL, revokeObjectURL });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    button(el, 'Exportar datos del paciente').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(store.exportPatient).toHaveBeenCalledWith(1);
+    expect(text(el)).toContain('Datos del paciente exportados.');
+
+    click.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it('hides the export action from non-admin staff', async () => {
+    const { el } = await render({ ...BASE }, [], DENTIST_SESSION);
+
+    expect(text(el)).not.toContain('Exportar datos del paciente');
   });
 });

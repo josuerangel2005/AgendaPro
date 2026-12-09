@@ -293,6 +293,7 @@ describe('AppStore', () => {
       procedureId: 1,
       date: THURSDAY,
       time: '10:00',
+      dataConsent: true,
     });
   });
 
@@ -313,6 +314,7 @@ describe('AppStore', () => {
       procedureId: 1,
       date: THURSDAY,
       time: '10:00',
+      dataConsent: true,
       verificationToken: 'vt-1',
     });
   });

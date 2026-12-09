@@ -283,6 +283,8 @@ public class SecurityConfig {
                     .requestMatchers("/api/v1/assistants/me/profile", "/api/v1/assistants/me/photo")
                         .hasAnyRole("AUXILIAR", "ADMIN")
                     .requestMatchers("/api/v1/dentists/me/profile", "/api/v1/dentists/me/photo").hasRole("ODONTOLOGO")
+                    .requestMatchers(HttpMethod.GET, "/api/v1/patients/*/export")
+                            .hasAuthority("pacientes:exportar")
                     .requestMatchers(HttpMethod.GET, CATALOGS, "/api/v1/dentists/**", "/api/v1/procedures/**",
                             "/api/v1/patients/**").hasAnyRole("AUXILIAR", "ODONTOLOGO", "ADMIN")
                     .requestMatchers(HttpMethod.PATCH, "/api/v1/users/*/desactivar")

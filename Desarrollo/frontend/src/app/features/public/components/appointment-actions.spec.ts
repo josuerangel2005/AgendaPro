@@ -103,6 +103,31 @@ describe('AppointmentActions', () => {
     expect(text(el)).toContain('El horario del 14/10/2026 a las 2:00 PM quedó liberado para otro paciente.');
   });
 
+  it('deletes the patient data only after confirming the dialog', async () => {
+    await render('token-1');
+    await press('Eliminar mis datos');
+    expect(text(el)).toContain('¿Seguro que deseas eliminar tus datos?');
+    expect(store.deleteManagedData).not.toHaveBeenCalled();
+
+    await press('No, conservar mis datos');
+    expect(store.deleteManagedData).not.toHaveBeenCalled();
+
+    await press('Eliminar mis datos');
+    await press('Sí, eliminar mis datos');
+    expect(store.deleteManagedData).toHaveBeenCalledWith('token-1');
+    expect(text(el)).toContain('Tus datos fueron eliminados.');
+    expect(text(el)).not.toContain('Confirmar asistencia');
+  });
+
+  it('reports a deletion failure without hiding the appointment', async () => {
+    store.deleteManagedData.mockRejectedValue(new Error('offline'));
+    await render('token-1');
+    await press('Eliminar mis datos');
+    await press('Sí, eliminar mis datos');
+    expect(text(el)).toContain('No pudimos eliminar tus datos. Intenta de nuevo.');
+    expect(text(el)).toContain('Confirmar asistencia');
+  });
+
   it('reschedules the appointment with the same dentist', async () => {
     store.rescheduleManaged.mockResolvedValue({
       ok: true,

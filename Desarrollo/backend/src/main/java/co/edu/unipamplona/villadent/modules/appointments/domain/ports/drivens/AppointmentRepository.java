@@ -13,6 +13,8 @@ public interface AppointmentRepository {
 
     List<Appointment> findByDentistIdAndDate(Long dentistId, LocalDate date);
 
+    List<Appointment> findByPatientId(Long patientId);
+
     List<Appointment> findByDate(LocalDate date);
 
     List<Appointment> findForReport(LocalDate from, LocalDate to, Long dentistId);
