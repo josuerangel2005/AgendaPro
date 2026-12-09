@@ -23,6 +23,12 @@ public interface ClinicRepository {
 
     Optional<Clinic> findById(Long id);
 
+    /**
+     * Locks the clinic row until the current transaction ends (RF19): concurrent plan
+     * limits read the same counter after this call, so only one of them can pass.
+     */
+    void lockForUpdate(Long clinicId);
+
     /** Every active clinic, for background work that must run per clinic. */
     List<Clinic> findAllActive();
 

@@ -386,6 +386,20 @@ describe('AppStore', () => {
     });
   });
 
+  // CP-RF19-02: a plan limit is another business rule with its own public sentence.
+  it('CP-RF19-02: carries the plan-limit rejection message as-is', async () => {
+    const { store, api } = setup();
+    await store.ensureCatalogs();
+    const detail = 'Esta clínica no puede recibir más citas este mes.';
+    api.bookStaff.mockRejectedValue(new ApiError(409, 'APPOINTMENT_LIMIT_REACHED', detail));
+
+    await expect(store.createAppointment({ ...booking, origin: 'Manual' })).resolves.toEqual({
+      ok: false,
+      reason: 'rechazada',
+      message: detail,
+    });
+  });
+
   it('loads availability slots from the API', async () => {
     const { store, api } = setup();
     await expect(store.availability('1', '1', THURSDAY)).resolves.toEqual(['10:00', '10:30']);

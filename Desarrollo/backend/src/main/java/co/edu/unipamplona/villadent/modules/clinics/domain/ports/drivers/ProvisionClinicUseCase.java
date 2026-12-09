@@ -1,5 +1,6 @@
 package co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers;
 
+import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicPlan;
 import co.edu.unipamplona.villadent.modules.users.domain.model.Role;
 import java.util.Set;
 
@@ -40,7 +41,29 @@ public interface ProvisionClinicUseCase {
             Long createdBy,
             Set<Role> firstRoles,
             boolean assistantInvitation,
-            boolean pending) {
+            boolean pending,
+            ClinicPlan plan) {
+
+        /**
+         * The historical eleven fields, with the platform default plan: a clinic created
+         * from the platform panel stays on Pro without expiry (RF19, S2).
+         */
+        public ProvisionClinicCommand(
+                String slug,
+                String name,
+                String shortName,
+                String appointmentPrefix,
+                String assistantName,
+                String assistantEmail,
+                String assistantPassword,
+                Long createdBy,
+                Set<Role> firstRoles,
+                boolean assistantInvitation,
+                boolean pending) {
+            this(slug, name, shortName, appointmentPrefix, assistantName, assistantEmail,
+                    assistantPassword, createdBy, firstRoles, assistantInvitation, pending,
+                    ClinicPlan.PRO);
+        }
 
         /** The platform panel form: reception plus administration, invitation always due. */
         public ProvisionClinicCommand(
@@ -53,7 +76,8 @@ public interface ProvisionClinicUseCase {
                 String assistantPassword,
                 Long createdBy) {
             this(slug, name, shortName, appointmentPrefix, assistantName, assistantEmail,
-                    assistantPassword, createdBy, Set.of(Role.AUXILIAR, Role.ADMIN), true, false);
+                    assistantPassword, createdBy, Set.of(Role.AUXILIAR, Role.ADMIN), true, false,
+                    ClinicPlan.PRO);
         }
     }
 }

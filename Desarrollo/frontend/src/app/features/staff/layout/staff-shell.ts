@@ -21,6 +21,7 @@ import { Logo } from '../../../shared/ui/logo';
 import { ToastHost } from '../../../shared/ui/toast';
 import { sectionsFor } from '../staff-sections';
 import { StaffUserMenu } from './staff-user-menu';
+import { ClinicPlanNotice } from '../components/clinic-plan-notice';
 
 const DESKTOP_LINK =
   'flex h-full min-h-11 items-center gap-2 border-b-2 px-3 text-sm font-medium outline-none transition-colors select-none active:translate-y-px focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card';
@@ -57,6 +58,7 @@ const TOP_OFFSET = 16;
     Logo,
     ToastHost,
     StaffUserMenu,
+    ClinicPlanNotice,
     LucideCalendarDays,
     LucideClipboardList,
     LucideChartColumn,
@@ -200,6 +202,7 @@ const TOP_OFFSET = 16;
         id="contenido"
         class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 [overflow-anchor:none] sm:px-6"
       >
+        <app-clinic-plan-notice />
         <router-outlet />
       </main>
       <footer class="border-t border-border bg-card">

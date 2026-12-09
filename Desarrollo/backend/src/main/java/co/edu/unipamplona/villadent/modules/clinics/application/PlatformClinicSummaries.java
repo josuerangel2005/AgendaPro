@@ -18,6 +18,8 @@ final class PlatformClinicSummaries {
                 clinic.countryCode(),
                 clinic.active(),
                 customDomain,
-                clinic.deletedAt() == null ? null : clinic.deletedAt().toString());
+                clinic.deletedAt() == null ? null : clinic.deletedAt().toString(),
+                clinic.plan().name(),
+                clinic.planExpiresOn() == null ? null : clinic.planExpiresOn().toString());
     }
 }

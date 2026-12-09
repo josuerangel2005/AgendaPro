@@ -66,7 +66,7 @@ class ProvisionClinicServiceTest {
             PlatformClinicRepository.NewClinic requested = invocation.getArgument(0);
             return new Clinic(NEW_CLINIC_ID, new ClinicSlug(requested.slug()), requested.name(),
                     requested.shortName(), null, null, null, requested.timeZone(),
-                    requested.countryCode(), true, null);
+                    requested.countryCode(), true, null, requested.plan(), null);
         });
     }
 

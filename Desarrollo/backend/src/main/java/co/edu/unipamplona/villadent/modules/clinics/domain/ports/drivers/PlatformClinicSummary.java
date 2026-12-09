@@ -9,5 +9,7 @@ public record PlatformClinicSummary(
         String countryCode,
         boolean active,
         String customDomain,
-        String deletedAt) {
+        String deletedAt,
+        String plan,
+        String planExpiresOn) {
 }

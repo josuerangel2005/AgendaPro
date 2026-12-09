@@ -383,6 +383,11 @@ export class AppStore {
       if (error.code === 'CLINIC_CLOSED') {
         return { ok: false, reason: 'cerrado', message: error.message };
       }
+      // RF19: plan limits arrive as a business-rule rejection carrying the public
+      // sentence in `detail`, so the caller repeats it instead of guessing.
+      if (error.status === 409) {
+        return { ok: false, reason: 'rechazada', message: error.message };
+      }
       throw error;
     }
   }

@@ -4,6 +4,7 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.error.SignupEmailInva
 import co.edu.unipamplona.villadent.modules.clinics.domain.error.SignupEmailTakenException;
 import co.edu.unipamplona.villadent.modules.clinics.domain.error.SignupSlugInvalidException;
 import co.edu.unipamplona.villadent.modules.clinics.domain.error.SignupSlugTakenException;
+import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicPlan;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.SignupRules;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ProvisionClinicUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ProvisionClinicUseCase.ProvisionClinicCommand;
@@ -101,7 +102,8 @@ public class SignupClinicService implements SignupClinicUseCase {
                     null,
                     Set.of(Role.ADMIN),
                     false,
-                    true));
+                    true,
+                    ClinicPlan.GRATIS));
             Long clinicId = created.clinic().id();
             Long userId = signups.adminUserId(clinicId, email)
                     .orElseThrow(() -> new IllegalStateException(

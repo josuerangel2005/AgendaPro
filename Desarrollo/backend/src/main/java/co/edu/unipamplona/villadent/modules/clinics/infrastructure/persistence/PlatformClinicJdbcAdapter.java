@@ -49,7 +49,8 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
 
     private static final String SELECT_CLINIC = """
             select id_clinica, slug, nombre, nombre_corto, direccion, telefono,
-                   whatsapp, zona_horaria, codigo_pais, activa, eliminada_en
+                   whatsapp, zona_horaria, codigo_pais, activa, eliminada_en,
+                   plan, plan_vence_en
               from clinicas
             """;
 
@@ -64,7 +65,10 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
             row.getString(8),
             row.getString(9),
             row.getBoolean(10),
-            row.getTimestamp(11) == null ? null : row.getTimestamp(11).toInstant());
+            row.getTimestamp(11) == null ? null : row.getTimestamp(11).toInstant(),
+            co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicPlan.valueOf(
+                    row.getString(12)),
+            row.getObject(13, java.time.LocalDate.class));
 
     /**
      * One transaction-scoped platform lock per normalized domain. Both paths that read
@@ -176,14 +180,15 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
         Long clinicId = jdbc.queryForObject("""
                 insert into clinicas
                     (slug, nombre, nombre_corto, zona_horaria, codigo_pais, prefijo_cita,
-                     creado_por, whatsapp, activa, confirmada_en)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                     creado_por, whatsapp, activa, confirmada_en, plan, plan_vence_en)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 returning id_clinica
                 """, Long.class,
                 clinic.slug(), clinic.name(), clinic.shortName(), clinic.timeZone(),
                 clinic.countryCode(), clinic.appointmentPrefix(), clinic.createdBy(), null,
                 active,
-                active ? java.sql.Timestamp.from(clinic.confirmedAt()) : null);
+                active ? java.sql.Timestamp.from(clinic.confirmedAt()) : null,
+                clinic.plan().name(), null);
 
         jdbc.update("""
                 insert into configuracion_clinica
@@ -229,13 +234,27 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
         return new Clinic(clinicId,
                 new co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicSlug(clinic.slug()),
                 clinic.name(), clinic.shortName(), null, null, null,
-                clinic.timeZone(), clinic.countryCode(), active, null);
+                clinic.timeZone(), clinic.countryCode(), active, null,
+                clinic.plan(), null);
     }
 
     @Override
     public void setActive(long clinicId, boolean active) {
         jdbc.update("update clinicas set activa = ? where id_clinica = ? and eliminada_en is null",
                 active, clinicId);
+    }
+
+    @Override
+    public void setPlan(long clinicId,
+                        co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicPlan plan,
+                        java.time.LocalDate expiresOn) {
+        jdbc.update("""
+                update clinicas
+                   set plan = ?, plan_vence_en = ?
+                 where id_clinica = ? and eliminada_en is null
+                """, plan.name(),
+                expiresOn == null ? null : java.sql.Date.valueOf(expiresOn),
+                clinicId);
     }
 
     @Override

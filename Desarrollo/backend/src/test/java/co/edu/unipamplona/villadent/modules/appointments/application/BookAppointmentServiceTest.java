@@ -96,6 +96,10 @@ class BookAppointmentServiceTest {
 
     private final ClinicZonePort zones = () -> ZoneId.of("America/Bogota");
 
+    /** No plan limit in this unit test; the limit has its own integration case. */
+    private final co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivens.ClinicPlanPort
+            plans = () -> null;
+
     private BookAppointmentService service;
 
     @BeforeEach
@@ -104,7 +108,7 @@ class BookAppointmentServiceTest {
                 dentists, procedures, patients, appointments, scheduleReminder, verificationTokens,
                 consentRecorder, CLOCK, zones,
                 new EffectiveAvailability(schedules, clinicSchedules, () -> CLINIC_ID),
-                audit);
+                audit, plans);
     }
 
     private void activeDentistAndProcedure(int durationMinutes) {

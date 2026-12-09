@@ -12,6 +12,7 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.Provisi
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.SaveClinicEmailCredentialsUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.SaveClinicWhatsAppCredentialsUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.UpdateClinicSettingsUseCase;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ChangeClinicPlanUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.UpdatePlatformClinicUseCase;
 import java.util.List;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetPublicClinicProfileUseCase.PublicClinicProfile;
@@ -159,7 +160,7 @@ public interface ClinicWebMapper {
         return new PlatformClinicResponse(
                 summary.id(), summary.slug(), summary.name(), summary.shortName(),
                 summary.timeZone(), summary.countryCode(), summary.active(), summary.customDomain(),
-                true, summary.deletedAt());
+                true, summary.deletedAt(), summary.plan(), summary.planExpiresOn());
     }
 
     /**
@@ -172,7 +173,14 @@ public interface ClinicWebMapper {
         return new PlatformClinicResponse(
                 created.id(), created.slug(), created.name(), created.shortName(),
                 created.timeZone(), created.countryCode(), created.active(), created.customDomain(),
-                result.invitationDelivered(), created.deletedAt());
+                result.invitationDelivered(), created.deletedAt(),
+                created.plan(), created.planExpiresOn());
+    }
+
+    default ChangeClinicPlanUseCase.ChangeClinicPlanCommand toChangePlanCommand(
+            UpdateClinicPlanRequest request) {
+        return new ChangeClinicPlanUseCase.ChangeClinicPlanCommand(
+                request.plan(), request.expiresOn());
     }
 
     default ClinicWhatsAppResponse toWhatsAppResponse(

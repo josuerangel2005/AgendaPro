@@ -17,7 +17,8 @@ public enum AuditAction {
     SUSPENDER_CLINICA("suspender_clinica", "Suspender clínica", AuditScope.PLATAFORMA),
     REACTIVAR_CLINICA("reactivar_clinica", "Reactivar clínica", AuditScope.PLATAFORMA),
     EXPORTAR_CLINICA("exportar_clinica", "Exportar clínica", AuditScope.PLATAFORMA),
-    ELIMINAR_CLINICA("eliminar_clinica", "Eliminar clínica", AuditScope.PLATAFORMA);
+    ELIMINAR_CLINICA("eliminar_clinica", "Eliminar clínica", AuditScope.PLATAFORMA),
+    CAMBIAR_PLAN("cambiar_plan", "Cambiar plan", AuditScope.PLATAFORMA);
 
     private final String code;
     private final String label;

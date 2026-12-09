@@ -42,6 +42,8 @@ export type CreateAppointmentResult =
   | { ok: false; reason: 'fuera-de-horario'; message: string }
   /** Weekday the clinic never opens: `message` names that weekday. */
   | { ok: false; reason: 'cerrado'; message: string }
+  /** Any other business rule (RF19 plan limits): `message` is the server's own sentence. */
+  | { ok: false; reason: 'rechazada'; message: string }
   | { ok: false; reason: 'cita-activa'; activeAppointment?: Appointment };
 
 export type RescheduleAppointmentResult =

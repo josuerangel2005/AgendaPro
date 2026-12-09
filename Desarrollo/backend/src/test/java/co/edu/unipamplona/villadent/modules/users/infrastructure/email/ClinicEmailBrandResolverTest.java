@@ -38,7 +38,7 @@ class ClinicEmailBrandResolverTest {
     private static Clinic clinic() {
         return new Clinic(
                 7L, new ClinicSlug("villadent"), "Centro Odontológico Villadent", "Villadent",
-                "Cra. 10", "+57 300", "+57 300", "America/Bogota", "CO", true, null);
+                "Cra. 10", "+57 300", "+57 300", "America/Bogota", "CO", true, null, co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicPlan.PRO, null);
     }
 
     private ClinicEmailBrandResolver resolver(

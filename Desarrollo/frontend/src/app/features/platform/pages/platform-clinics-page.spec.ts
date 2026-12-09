@@ -28,6 +28,8 @@ const VILLADENT: PlatformClinicDto = {
   customDomain: null,
   invitationDelivered: true,
   deletedAt: null,
+  plan: 'PRO',
+  planExpiresOn: '2027-01-31',
 };
 
 const DEMO: PlatformClinicDto = {
@@ -41,6 +43,8 @@ const DEMO: PlatformClinicDto = {
   customDomain: 'clinica-demo.com',
   invitationDelivered: true,
   deletedAt: null,
+  plan: 'GRATIS',
+  planExpiresOn: null,
 };
 
 const DISCONNECTED_WHATSAPP: WhatsAppStatusDto = {
@@ -78,6 +82,8 @@ class FakeClinicApi {
         customDomain: null,
         invitationDelivered: true,
         deletedAt: null,
+        plan: 'PRO',
+        planExpiresOn: null,
       };
       this.clinics = [...this.clinics, created];
       return created;
@@ -93,6 +99,16 @@ class FakeClinicApi {
   readonly setClinicDomain = vi.fn(
     async (id: number, customDomain: string): Promise<PlatformClinicDto> => {
       const updated = { ...this.find(id), customDomain };
+      this.replace(updated);
+      return updated;
+    },
+  );
+  readonly setClinicPlan = vi.fn(
+    async (
+      id: number,
+      payload: { plan: PlatformClinicDto['plan']; expiresOn: string | null },
+    ): Promise<PlatformClinicDto> => {
+      const updated = { ...this.find(id), plan: payload.plan, planExpiresOn: payload.expiresOn };
       this.replace(updated);
       return updated;
     },
@@ -388,6 +404,8 @@ describe('PlatformClinicsPage', () => {
       customDomain: null,
       invitationDelivered: false,
       deletedAt: null,
+      plan: 'PRO',
+      planExpiresOn: null,
     });
     await createClinic(fixture, 'sin-invitacion', 'Clínica Sin Invitación');
 
@@ -938,5 +956,76 @@ describe('PlatformClinicsPage', () => {
     expect(el(fixture).querySelector(`#gestionar-${DEMO.id}`)).toBeNull();
     expect(el(fixture).querySelector(`#activacion-${DEMO.id}`)).toBeNull();
     expect(el(fixture).querySelector(`#visitar-${DEMO.id}`)).toBeNull();
+  });
+
+  it('CP-RF19-03: shows the plan and its expiry in the clinics list', async () => {
+    const fixture = await open();
+
+    const pro = text(row(fixture, 'villadent'));
+    expect(pro).toContain('Pro');
+    expect(pro).toContain('31/01/2027');
+    const gratis = text(row(fixture, 'demo-dos'));
+    expect(gratis).toContain('Gratis');
+    expect(gratis).not.toContain('Vence');
+  });
+
+  it('CP-RF19-03: changes a clinic to Pro with an expiry date', async () => {
+    const fixture = await open();
+    openActions(fixture, DEMO.id);
+    byId<HTMLButtonElement>(fixture, `plan-accion-${DEMO.id}`).click();
+    fixture.detectChanges();
+    byId<HTMLInputElement>(fixture, `plan-pro-${DEMO.id}`).click();
+    fixture.detectChanges();
+    typeInto(byId<HTMLInputElement>(fixture, `plan-vencimiento-${DEMO.id}`), '2027-06-30');
+    fixture.detectChanges();
+    clickButton(row(fixture, DEMO.slug), 'Guardar plan');
+    await settle();
+    fixture.detectChanges();
+
+    expect(api.setClinicPlan).toHaveBeenCalledWith(DEMO.id, {
+      plan: 'PRO',
+      expiresOn: '2027-06-30',
+    });
+    const rowText = text(row(fixture, DEMO.slug));
+    expect(rowText).toContain('Pro');
+    expect(rowText).toContain('30/06/2027');
+    expect(text(el(fixture))).toContain('Actualizamos el plan de la clínica.');
+  });
+
+  it('CP-RF19-03: downgrades a clinic to Gratis and clears the expiry', async () => {
+    const fixture = await open();
+    openActions(fixture, VILLADENT.id);
+    byId<HTMLButtonElement>(fixture, `plan-accion-${VILLADENT.id}`).click();
+    fixture.detectChanges();
+    byId<HTMLInputElement>(fixture, `plan-gratis-${VILLADENT.id}`).click();
+    fixture.detectChanges();
+    clickButton(row(fixture, VILLADENT.slug), 'Guardar plan');
+    await settle();
+    fixture.detectChanges();
+
+    expect(api.setClinicPlan).toHaveBeenCalledWith(VILLADENT.id, {
+      plan: 'GRATIS',
+      expiresOn: null,
+    });
+    const rowText = text(row(fixture, VILLADENT.slug));
+    expect(rowText).toContain('Gratis');
+    expect(rowText).not.toContain('Vence');
+  });
+
+  it('CP-RF19-03: shows the backend message when the plan change is rejected', async () => {
+    const fixture = await open();
+    api.setClinicPlan.mockRejectedValueOnce(
+      new ApiError(400, 'PLAN_EXPIRY_REQUIRED', 'Indica la fecha de vencimiento del plan Pro.'),
+    );
+    openActions(fixture, DEMO.id);
+    byId<HTMLButtonElement>(fixture, `plan-accion-${DEMO.id}`).click();
+    fixture.detectChanges();
+    clickButton(row(fixture, DEMO.slug), 'Guardar plan');
+    await settle();
+    fixture.detectChanges();
+
+    expect(text(row(fixture, DEMO.slug))).toContain(
+      'Indica la fecha de vencimiento del plan Pro.',
+    );
   });
 });

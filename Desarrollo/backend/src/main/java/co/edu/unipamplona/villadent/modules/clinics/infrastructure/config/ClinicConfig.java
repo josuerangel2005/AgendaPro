@@ -1,6 +1,9 @@
 package co.edu.unipamplona.villadent.modules.clinics.infrastructure.config;
 
+import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.ClinicAppointmentUsageUseCase;
 import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryUseCase;
+import co.edu.unipamplona.villadent.modules.clinics.application.ChangeClinicPlanService;
+import co.edu.unipamplona.villadent.modules.clinics.application.GetClinicPlanService;
 import co.edu.unipamplona.villadent.modules.clinics.application.FindClinicBySlugService;
 import co.edu.unipamplona.villadent.modules.clinics.application.ConfirmClinicSignupService;
 import co.edu.unipamplona.villadent.modules.clinics.application.GetOnboardingChecklistService;
@@ -26,6 +29,8 @@ import co.edu.unipamplona.villadent.modules.clinics.application.SaveClinicWhatsA
 import co.edu.unipamplona.villadent.modules.clinics.application.UpdateClinicSettingsService;
 import co.edu.unipamplona.villadent.modules.clinics.application.UpdatePlatformClinicService;
 import co.edu.unipamplona.villadent.modules.clinics.application.GetPublicClinicProfileService;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ChangeClinicPlanUseCase;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetClinicPlanUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.FindClinicBySlugUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.CheckSlugAvailabilityUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ConfirmClinicSignupUseCase;
@@ -66,6 +71,7 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.Platfor
 import co.edu.unipamplona.villadent.modules.users.domain.model.EmailVerificationPolicy;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivers.SendFirstAssistantVerificationUseCase;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivens.PasswordHasher;
+import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivers.ClinicDentistUsageUseCase;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivens.EmailVerificationSecrets;
 import co.edu.unipamplona.villadent.modules.users.infrastructure.clinics.EffectiveMailbox;
 import co.edu.unipamplona.villadent.modules.users.infrastructure.email.SmtpClinicSignupSender;
@@ -78,6 +84,7 @@ import co.edu.unipamplona.villadent.modules.clinics.infrastructure.security.Unco
 import co.edu.unipamplona.villadent.modules.clinics.infrastructure.transaction.PlatformTransactionAdapter;
 import co.edu.unipamplona.villadent.shared.cloudinary.CloudinaryClient;
 import co.edu.unipamplona.villadent.shared.tenancy.ReservedHosts;
+import co.edu.unipamplona.villadent.shared.tenancy.TenantContext;
 import java.time.Clock;
 import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -212,6 +219,24 @@ public class ClinicConfig {
         return new UpdatePlatformClinicService(
                 clinics, platformDomain, platformAdminDomain,
                 ReservedHosts.resolve(reservedHosts), audit);
+    }
+
+    @Bean
+    public ChangeClinicPlanUseCase changeClinicPlanUseCase(
+            PlatformClinicRepository clinics, RecordAuditEntryUseCase audit) {
+        return new ChangeClinicPlanService(clinics, audit);
+    }
+
+    @Bean
+    public GetClinicPlanUseCase getClinicPlanUseCase(
+            ClinicRepository clinics,
+            ClinicAppointmentUsageUseCase appointmentUsage,
+            ClinicDentistUsageUseCase dentistUsage,
+            Clock clock,
+            @Value("${app.platform.contact-email:}") String contactEmail) {
+        return new GetClinicPlanService(
+                clinics, appointmentUsage, dentistUsage, clock,
+                TenantContext::requireClinicId, contactEmail);
     }
 
     @Bean
