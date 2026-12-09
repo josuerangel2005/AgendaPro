@@ -50,13 +50,19 @@ const MENU_ITEM_DANGER = `${MENU_ITEM_BASE} text-destructive hover:bg-destructiv
         [attr.aria-label]="triggerLabel()"
         (click)="toggle()"
         (keydown.arrowdown)="openWithFocus($event)"
-        class="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-secondary text-sm font-semibold text-secondary-foreground outline-none transition-colors hover:bg-secondary/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+        class="flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-ink/10 p-1 lg:pr-3 text-sm outline-none transition-colors hover:bg-mist focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
       >
+        <span data-avatar class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-deep font-semibold text-white">
         @if (photo(); as photoUrl) {
           <img [src]="photoUrl" alt="" class="size-full object-cover" />
         } @else {
           <span aria-hidden="true">{{ initials() }}</span>
         }
+        </span>
+        <span class="hidden min-w-0 text-left leading-tight lg:block">
+          <span class="block max-w-40 truncate font-medium">{{ user.name }}</span>
+          <span class="block text-xs text-ink/70">{{ user.role }}</span>
+        </span>
       </button>
 
       <!-- The tooltip repeats what the button already names, so it is a visual hint only. -->

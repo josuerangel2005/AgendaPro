@@ -1,14 +1,4 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import {
-  LucideChevronDown,
-  LucideClock,
-  LucideListFilter,
-  LucideLock,
-  LucideLockOpen,
-  LucidePencil,
-  LucidePlus,
-  LucideSearch,
-} from '@lucide/angular';
 import { AdminProcedureDto } from '../../../core/api/clinic-api';
 import { Dentist } from '../../../core/models';
 import {
@@ -19,8 +9,11 @@ import {
 import { AppStore } from '../../../core/services/app-store.service';
 import { AlertMessage } from '../../../shared/ui/alert-message';
 import { BigButton } from '../../../shared/ui/big-button';
+import { Breadcrumb } from '../../../shared/ui/breadcrumb';
 import { TextField } from '../../../shared/ui/field';
+import { Icon } from '../../../shared/ui/icon';
 import { Modal } from '../../../shared/ui/modal';
+import { ToastService } from '../../../shared/ui/toast';
 import { DentistMultiSelect } from '../components/dentist-multi-select';
 import { ProceduresAdminApi } from '../data/procedures-admin-api';
 
@@ -59,45 +52,53 @@ export function sanitizePriceInput(value: string): string {
   imports: [
     AlertMessage,
     BigButton,
+    Breadcrumb,
     DentistMultiSelect,
     TextField,
+    Icon,
     Modal,
-    LucideChevronDown,
-    LucideClock,
-    LucideListFilter,
-    LucideLock,
-    LucideLockOpen,
-    LucidePencil,
-    LucidePlus,
-    LucideSearch,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-6' },
   template: `
     <div class="page-header grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-2">
-      <h1 class="page-title">Procedimientos</h1>
+      <div class="min-w-0">
+        <app-breadcrumb area="Configuración" />
+        <h1 class="page-title">Procedimientos</h1>
+      </div>
       <div class="flex items-center gap-2 justify-self-end lg:row-span-2 lg:self-center">
-        <span class="hidden lg:inline-flex">
-          <button
-            type="button"
-            appBigButton
-            variant="ghost"
-            size="md"
-            [disabled]="loading()"
-            (click)="reload()"
-          >
-            Actualizar
-          </button>
-        </span>
+        <button
+          type="button"
+          appBigButton
+          variant="ghost"
+          size="md"
+          class="!px-2"
+          [disabled]="loading()"
+          aria-label="Actualizar"
+          (click)="reload()"
+        >
+          <app-icon name="rotate-ccw" class="size-4" />
+        </button>
         <button type="button" appBigButton size="md" (click)="openCreate()">
-          <svg lucidePlus aria-hidden="true"></svg>
+          <app-icon name="plus" class="size-4" />
           Agregar<span class="hidden sm:inline">procedimiento</span>
         </button>
       </div>
-      <p class="page-subtitle col-span-2 text-pretty lg:col-span-1">
-        Crea los procedimientos de la clínica y define qué odontólogos los realizan.
-      </p>
+      <p class="page-subtitle col-span-2 text-pretty lg:col-span-1">{{ subheading() }}</p>
     </div>
+
+    <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Resumen de procedimientos">
+      @for (stat of stats(); track stat.label) {
+        <div class="card flex flex-col gap-1">
+          <span class="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            <app-icon [name]="stat.icon" class="size-4 text-brand" />
+            {{ stat.label }}
+          </span>
+          <span class="text-2xl font-semibold tnum">{{ stat.value }}</span>
+          <span class="text-xs text-muted-foreground">{{ stat.sub }}</span>
+        </div>
+      }
+    </section>
 
     @if (error()) {
       <p appAlertMessage>{{ error() }}</p>
@@ -109,233 +110,187 @@ export function sanitizePriceInput(value: string): string {
       </p>
     }
 
-    <section class="card flex flex-col gap-5" aria-labelledby="procedimientos-lista">
+    <section class="card flex flex-col gap-4" aria-labelledby="procedimientos-lista">
       <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h2 id="procedimientos-lista" class="card-title">Procedimientos registrados</h2>
-          <p class="card-subtitle hidden lg:block">
-            Ajusta los odontólogos de cada procedimiento y actívalo o desactívalo.
-          </p>
-        </div>
+        <h2 id="procedimientos-lista" class="card-title">Procedimientos registrados</h2>
 
         <!-- Search and filter are client-side: the panel already holds every procedure. -->
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div class="relative w-full sm:w-64">
-            <svg
-              lucideSearch
+            <app-icon
+              name="search"
               class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            ></svg>
+            />
             <input
               type="search"
               data-testid="procedure-search"
               class="field pr-3 pl-9"
-              placeholder="Buscar procedimiento…"
+              placeholder="Buscar procedimiento"
               aria-label="Buscar procedimiento por nombre"
               [value]="query()"
               (input)="setQuery($event)"
             />
           </div>
 
-          <div class="relative w-full sm:w-52">
-            <svg
-              lucideListFilter
-              class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground lg:hidden"
-              aria-hidden="true"
-            ></svg>
-            <select
-              id="procedure-dentist-filter"
-              data-testid="procedure-dentist-filter"
-              class="field appearance-none pl-9 lg:pl-3"
-              aria-label="Filtrar por odontólogo"
-              [value]="dentistFilter()"
-              (change)="setDentistFilter($event)"
-            >
-              <option value="">Odontólogos</option>
-              @for (dentist of dentists(); track dentist.id) {
-                <option [value]="dentist.id">{{ dentist.name }}</option>
-              }
-            </select>
-            <svg
-              lucideChevronDown
-              class="pointer-events-none absolute top-1/2 right-3 hidden size-4 -translate-y-1/2 text-muted-foreground lg:block"
-              aria-hidden="true"
-            ></svg>
-          </div>
+          <select
+            id="procedure-dentist-filter"
+            data-testid="procedure-dentist-filter"
+            class="field w-full sm:w-52"
+            aria-label="Filtrar por odontólogo"
+            [value]="dentistFilter()"
+            (change)="setDentistFilter($event)"
+          >
+            <option value="">Odontólogos</option>
+            @for (dentist of dentists(); track dentist.id) {
+              <option [value]="dentist.id">{{ dentist.name }}</option>
+            }
+          </select>
         </div>
       </div>
 
       @if (loading()) {
         <p role="status" class="text-sm text-muted-foreground">Cargando procedimientos…</p>
       } @else if (procedures().length === 0) {
-        <p
-          role="status"
-          class="rounded-md border border-border bg-background px-4 py-5 text-center text-sm text-muted-foreground"
-        >
+        <p role="status" class="rounded-md border border-border bg-background px-4 py-5 text-center text-sm text-muted-foreground">
           Aún no hay procedimientos registrados.
         </p>
       } @else if (filteredProcedures().length === 0) {
-        <p
-          role="status"
-          class="rounded-md border border-border bg-background px-4 py-5 text-center text-sm text-muted-foreground"
-        >
+        <p role="status" class="px-5 py-16 text-center text-sm text-muted-foreground">
           No hay procedimientos que coincidan con la búsqueda.
         </p>
       } @else {
-        <ul class="flex flex-col gap-3">
-          @for (procedure of filteredProcedures(); track procedure.id) {
-            <li
-              class="flex flex-col gap-3 rounded-xl border border-border bg-background p-4"
-            >
-              <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                <div class="flex min-w-0 flex-col gap-2">
-                  <!-- Phones keep the duration and the state beside the name; from lg they
-                       drop under it, as the desktop mockup lays the row out. -->
-                  <div
-                    class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 lg:flex-col lg:items-start lg:gap-1"
+        <div data-testid="procedure-list" class="flex flex-col">
+          <div
+            class="hidden items-center gap-3 border-b px-4 pb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase md:grid md:grid-cols-[minmax(0,2.2fr)_90px_130px_minmax(0,1.4fr)_90px_96px]"
+          >
+            <span>Procedimiento</span>
+            <span>Duración</span>
+            <span>Precio</span>
+            <span>Odontólogos</span>
+            <span>Visible</span>
+            <span class="sr-only">Acciones</span>
+          </div>
+
+          <ul class="flex flex-col">
+            @for (procedure of filteredProcedures(); track procedure.id) {
+              <li
+                data-testid="procedure-row"
+                class="grid gap-3 border-b px-4 py-3 last:border-0 md:grid-cols-[minmax(0,2.2fr)_90px_130px_minmax(0,1.4fr)_90px_96px] md:items-center"
+                [class]="procedure.active ? '' : 'bg-mist/40'"
+              >
+                <!-- Identity: generic procedure tile, name and hidden badge. -->
+                <div class="flex min-w-0 items-center gap-3">
+                  <span
+                    class="inline-flex size-10 shrink-0 items-center justify-center rounded-xl"
+                    [class]="procedure.active ? 'bg-mist text-brand' : 'bg-ink/5 text-ink/40'"
+                    aria-hidden="true"
                   >
-                    <h3 class="text-base font-semibold text-foreground">{{ procedure.name }}</h3>
-                    <p class="flex items-center gap-2 text-sm text-muted-foreground">
-                      <svg lucideClock class="size-4 shrink-0" aria-hidden="true"></svg>
-                      <span>{{ procedure.durationMinutes }} min</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{{ formatCop(procedure.priceCop) }}</span>
-                      <span
-                        class="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold"
-                        [class]="
-                          procedure.active
-                            ? 'bg-success/15 text-success'
-                            : 'bg-muted-foreground/15 text-muted-foreground'
-                        "
-                      >
-                        {{ procedure.active ? 'Activo' : 'Inactivo' }}
-                      </span>
+                    <app-icon name="stethoscope" class="size-[18px]" />
+                  </span>
+                  <div class="min-w-0">
+                    <p class="flex items-center gap-2 font-semibold text-foreground">
+                      <span class="truncate">{{ procedure.name }}</span>
+                      @if (!procedure.active) {
+                        <span class="inline-flex shrink-0 rounded-full bg-ink/5 px-1.5 py-0.5 text-[10px] font-medium text-ink/50">
+                          Oculto
+                        </span>
+                      }
+                    </p>
+                    <p class="text-xs text-muted-foreground tnum md:hidden">
+                      {{ procedure.durationMinutes }} min · {{ formatCop(procedure.priceCop) }}
                     </p>
                   </div>
+                </div>
 
+                <div class="hidden items-center gap-1 whitespace-nowrap text-sm text-muted-foreground md:inline-flex">
+                  <app-icon name="clock" class="size-4 shrink-0" />
+                  {{ procedure.durationMinutes }} min
+                </div>
+
+                <div class="hidden whitespace-nowrap text-sm md:block">
+                  {{ formatCop(procedure.priceCop) }}
+                </div>
+
+                <div class="flex min-w-0 items-center gap-2">
                   @let assigned = procedureDentists(procedure);
                   @if (assigned.length === 0) {
-                    <p class="text-sm text-muted-foreground">Todos los odontólogos activos</p>
+                    <span class="truncate text-sm text-muted-foreground">Todos los odontólogos activos</span>
                   } @else {
-                    <ul class="flex flex-wrap items-center gap-1.5">
-                      @for (dentist of assigned; track dentist.id) {
-                        <li
-                          class="inline-flex items-center gap-1.5 rounded-full bg-muted-foreground/10 py-0.5 pr-3 pl-0.5 text-xs font-medium text-foreground"
+                    <div class="flex -space-x-2" aria-hidden="true">
+                      @for (dentist of assigned.slice(0, 3); track dentist.id) {
+                        <span
+                          data-testid="dentist-avatar"
+                          class="inline-flex size-7 items-center justify-center rounded-full bg-mist text-[10px] font-semibold text-brand ring-2 ring-white"
+                          [title]="dentist.name"
                         >
-                          <span
-                            class="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-muted-foreground/20 text-[0.65rem] font-semibold"
-                            aria-hidden="true"
-                          >
-                            {{ dentist.initials }}
-                          </span>
-                          {{ dentist.name }}
-                        </li>
+                          {{ dentist.initials }}
+                        </span>
                       }
-                    </ul>
+                      @if (assigned.length > 3) {
+                        <span class="inline-flex size-7 items-center justify-center rounded-full bg-ink/10 text-[10px] font-semibold text-ink/60 ring-2 ring-white">
+                          +{{ assigned.length - 3 }}
+                        </span>
+                      }
+                    </div>
+                    <span class="truncate text-sm text-muted-foreground">
+                      {{ assigned.length === 1 ? assigned[0].name : assigned.length + ' odontólogos' }}
+                    </span>
                   }
                 </div>
 
-                <div
-                  class="flex flex-wrap gap-2 border-t border-border pt-2 lg:shrink-0 lg:border-0 lg:pt-0"
-                >
+                <div class="flex items-center gap-2 md:justify-start">
                   <button
                     type="button"
-                    appBigButton
-                    variant="link"
-                    size="md"
-                    class="flex-1 px-3 text-sm whitespace-nowrap sm:text-base lg:flex-none"
-                    (click)="openDetails(procedure)"
+                    role="switch"
+                    class="switch shrink-0"
+                    [attr.aria-checked]="procedure.active"
+                    [attr.aria-label]="
+                      (procedure.active ? 'Ocultar ' : 'Mostrar ') + procedure.name + ' a pacientes'
+                    "
+                    [disabled]="saving()"
+                    (click)="toggleVisible(procedure)"
+                  ></button>
+                  <span class="hidden text-xs text-muted-foreground lg:inline">
+                    {{ procedure.active ? 'Sí' : 'No' }}
+                  </span>
+                </div>
+
+                <div class="flex items-center justify-end gap-1">
+                  <button
+                    type="button"
+                    class="inline-flex size-9 items-center justify-center rounded-full text-ink/70 transition-colors hover:bg-mist hover:text-brand focus-visible:ring-2 focus-visible:ring-ring"
                     [attr.aria-label]="'Editar ' + procedure.name"
+                    (click)="openDetails(procedure)"
                   >
-                    <svg lucidePencil aria-hidden="true"></svg>
-                    Editar
+                    <app-icon name="pencil" class="size-4" />
                   </button>
                   <button
                     type="button"
-                    appBigButton
-                    variant="link"
-                    size="md"
-                    class="flex-1 px-3 text-sm whitespace-nowrap sm:text-base lg:flex-none"
-                    (click)="startEditing(procedure)"
-                    [attr.aria-label]="'Editar odontólogos de ' + procedure.name"
+                    class="inline-flex size-9 items-center justify-center rounded-full text-ink/70 transition-colors hover:bg-agenda-cancelada-bg hover:text-agenda-cancelada-ink focus-visible:ring-2 focus-visible:ring-ring"
+                    [attr.aria-label]="'Eliminar ' + procedure.name"
+                    [disabled]="saving()"
+                    (click)="askSetActive(procedure, false)"
                   >
-                    Odontólogos
+                    <app-icon name="trash-2" class="size-4" />
                   </button>
-                  @if (procedure.active) {
-                    <button
-                      type="button"
-                      appBigButton
-                      variant="dangerLink"
-                      size="md"
-                      class="shrink-0 px-3 text-sm whitespace-nowrap sm:text-base"
-                      [disabled]="saving()"
-                      (click)="askSetActive(procedure, false)"
-                    >
-                      <svg lucideLock aria-hidden="true"></svg>
-                      Eliminar
-                    </button>
-                  } @else {
-                    <button
-                      type="button"
-                      appBigButton
-                      variant="successLink"
-                      size="md"
-                      class="shrink-0 px-3 text-sm whitespace-nowrap sm:text-base"
-                      [disabled]="saving()"
-                      (click)="askSetActive(procedure, true)"
-                    >
-                      <svg lucideLockOpen aria-hidden="true"></svg>
-                      Activar
-                    </button>
-                  }
                 </div>
-              </div>
-
-              @if (editingId() === procedure.id) {
-                <div class="flex flex-col gap-3 border-t border-border pt-3">
-                  <app-dentist-multi-select
-                    fieldId="procedimiento-odontologos-edicion"
-                    [dentists]="dentists()"
-                    [selectedIds]="editingDentistIds()"
-                    (selectionChange)="setEditingDentists($event)"
-                  />
-                  @if (editError()) {
-                    <p appAlertMessage>{{ editError() }}</p>
-                  }
-                  <div class="flex justify-end gap-2">
-                    <button
-                      type="button"
-                      appBigButton
-                      variant="ghost"
-                      size="md"
-                      (click)="cancelEditing()"
-                    >
-                      Cancelar
-                    </button>
-                    <button
-                      type="button"
-                      appBigButton
-                      size="md"
-                      [disabled]="saving()"
-                      (click)="saveDentists(procedure)"
-                    >
-                      Guardar
-                    </button>
-                  </div>
-                </div>
-              }
-            </li>
-          }
-        </ul>
+              </li>
+            }
+          </ul>
+        </div>
       }
 
+      <p class="flex items-start gap-2 rounded-md bg-mist px-4 py-3 text-xs text-muted-foreground">
+        <app-icon name="info" class="mt-0.5 size-4 shrink-0 text-brand" />
+        Los precios son de referencia. El valor final del tratamiento se confirma con el paciente en la valoración.
+      </p>
     </section>
 
     <app-modal
       [open]="formOpen()"
       (closed)="closeForm()"
       title="Nuevo procedimiento"
-      description="Todo procedimiento debe tener al menos un odontólogo activo."
+      description="Duración y precio se muestran al paciente al agendar."
       layout="side"
       widthClass="max-w-[29.16rem]"
     >
@@ -408,7 +363,7 @@ export function sanitizePriceInput(value: string): string {
       [open]="detailsOpen()"
       (closed)="closeDetails()"
       title="Editar procedimiento"
-      description="Actualiza el nombre, la duración y el precio del procedimiento."
+      description="Duración y precio se muestran al paciente al agendar."
       layout="side"
       widthClass="max-w-[29.16rem]"
     >
@@ -446,6 +401,17 @@ export function sanitizePriceInput(value: string): string {
           [error]="editPriceError() ?? undefined"
           (valueChange)="setEditPrice($event)"
         />
+        <div class="flex flex-col gap-2">
+          <app-dentist-multi-select
+            fieldId="procedimiento-editar-odontologos"
+            [dentists]="dentists()"
+            [selectedIds]="editDentistIds()"
+            (selectionChange)="setEditDentists($event)"
+          />
+          @if (editDentistError()) {
+            <p appAlertMessage>{{ editDentistError() }}</p>
+          }
+        </div>
         @if (detailsError()) {
           <p appAlertMessage>{{ detailsError() }}</p>
         }
@@ -468,7 +434,9 @@ export function sanitizePriceInput(value: string): string {
       @if (pendingToggle()) {
         <div class="flex flex-col gap-4">
           <p class="text-sm leading-relaxed text-muted-foreground text-pretty">
-            Se desactivará y dejará de aparecer en el catálogo público. Conservarás su historial.
+            Las citas ya agendadas se conservan. Este procedimiento dejará de aparecer en la
+            agenda y en el sitio público. Si solo quieres ocultarlo temporalmente, usa el
+            interruptor Visible.
           </p>
           <div class="flex flex-wrap gap-2">
             <button
@@ -493,6 +461,7 @@ export function sanitizePriceInput(value: string): string {
 export class AdminProceduresPage implements OnInit {
   private readonly api = inject(ProceduresAdminApi);
   private readonly store = inject(AppStore);
+  private readonly toast = inject(ToastService);
 
   protected readonly procedures = this.api.procedures;
   protected readonly dentists = this.store.dentists;
@@ -506,6 +475,48 @@ export class AdminProceduresPage implements OnInit {
   protected readonly sanitizePrice = sanitizePriceInput;
   protected readonly formatCop = formatCop;
 
+  /** Subtitle with the count of procedures patients can currently see. */
+  protected readonly subheading = computed(() => {
+    const procedures = this.procedures();
+    const active = procedures.filter((procedure) => procedure.active).length;
+    return `${active} de ${procedures.length} activos · Lo que actives aquí es lo que los pacientes ven al agendar.`;
+  });
+
+  protected readonly stats = computed(() => {
+    const procedures = this.procedures();
+    const active = procedures.filter((procedure) => procedure.active);
+    const average = (values: number[]) =>
+      values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : 0;
+    const averageDuration = average(active.map((procedure) => procedure.durationMinutes));
+    const averagePrice = average(active.map((procedure) => procedure.priceCop));
+    return [
+      {
+        icon: 'list-checks',
+        label: 'Visibles al público',
+        value: `${active.length} de ${procedures.length}`,
+        sub: 'En el sitio de agendamiento',
+      },
+      {
+        icon: 'timer',
+        label: 'Duración promedio',
+        value: `${averageDuration} min`,
+        sub: 'Procedimientos activos',
+      },
+      {
+        icon: 'receipt',
+        label: 'Tarifa promedio',
+        value: formatCop(averagePrice),
+        sub: 'Sin incluir descuentos',
+      },
+      {
+        icon: 'eye',
+        label: 'Ocultos',
+        value: String(procedures.length - active.length),
+        sub: 'No visibles al público',
+      },
+    ];
+  });
+
   protected readonly name = signal('');
   protected readonly duration = signal('');
   protected readonly price = signal('');
@@ -517,18 +528,16 @@ export class AdminProceduresPage implements OnInit {
   protected readonly formError = signal<string | null>(null);
   readonly formOpen = signal(false);
 
-  protected readonly editingId = signal<number | null>(null);
-  protected readonly editingDentistIds = signal<readonly string[]>([]);
-  protected readonly editError = signal<string | null>(null);
-
   protected readonly detailsOpen = signal(false);
   protected readonly detailsId = signal<number | null>(null);
   protected readonly editName = signal('');
   protected readonly editDuration = signal('');
   protected readonly editPrice = signal('');
+  protected readonly editDentistIds = signal<readonly string[]>([]);
   protected readonly editNameError = signal<string | null>(null);
   protected readonly editDurationError = signal<string | null>(null);
   protected readonly editPriceError = signal<string | null>(null);
+  protected readonly editDentistError = signal<string | null>(null);
   protected readonly detailsError = signal<string | null>(null);
 
   protected readonly notice = signal<string | null>(null);
@@ -647,6 +656,7 @@ export class AdminProceduresPage implements OnInit {
           return;
         }
         this.notice.set('Procedimiento guardado.');
+        this.toast.show('Procedimiento agregado');
         this.closeForm();
       });
   }
@@ -682,9 +692,11 @@ export class AdminProceduresPage implements OnInit {
     this.editName.set(procedure.name);
     this.editDuration.set(String(procedure.durationMinutes));
     this.editPrice.set(String(procedure.priceCop));
+    this.editDentistIds.set(procedure.dentistIds.map(String));
     this.editNameError.set(null);
     this.editDurationError.set(null);
     this.editPriceError.set(null);
+    this.editDentistError.set(null);
     this.detailsError.set(null);
     this.notice.set(null);
     this.detailsOpen.set(true);
@@ -714,6 +726,12 @@ export class AdminProceduresPage implements OnInit {
     this.detailsError.set(null);
   }
 
+  protected setEditDentists(ids: readonly string[]): void {
+    this.editDentistIds.set(ids);
+    this.editDentistError.set(null);
+    this.detailsError.set(null);
+  }
+
   protected saveDetails(event: Event): void {
     event.preventDefault();
     const id = this.detailsId();
@@ -725,55 +743,31 @@ export class AdminProceduresPage implements OnInit {
     const priceText = this.editPrice().trim();
     const priceCop = Number(priceText);
     const priceError = this.priceErrorMessage(priceText, priceCop);
+    const dentistIds = this.editDentistIds();
 
     this.editNameError.set(name.length === 0 ? NAME_REQUIRED : null);
     this.editDurationError.set(durationError);
     this.editPriceError.set(priceError);
-    if (!name || durationError || priceError) return;
+    this.editDentistError.set(dentistIds.length === 0 ? DENTIST_REQUIRED : null);
+    if (!name || durationError || priceError || dentistIds.length === 0) return;
 
-    void this.api.update(id, { name, durationMinutes, priceCop }).then((saved) => {
-      if (!saved) {
-        this.detailsError.set(this.api.error());
-        return;
-      }
-      this.closeDetails();
-      this.notice.set('Procedimiento actualizado.');
-    });
+    void this.api
+      .update(id, { name, durationMinutes, priceCop })
+      .then((saved) => {
+        if (!saved) {
+          this.detailsError.set(this.api.error());
+          return;
+        }
+        void this.api.updateDentists(id, dentistIds.map(Number));
+        this.closeDetails();
+        this.notice.set('Procedimiento actualizado.');
+        this.toast.show('Cambios guardados');
+      });
   }
 
-  protected startEditing(procedure: AdminProcedureDto): void {
-    this.editingId.set(procedure.id);
-    this.editingDentistIds.set(procedure.dentistIds.map(String));
-    this.editError.set(null);
-    this.notice.set(null);
-  }
-
-  protected cancelEditing(): void {
-    this.editingId.set(null);
-    this.editingDentistIds.set([]);
-    this.editError.set(null);
-  }
-
-  protected setEditingDentists(ids: readonly string[]): void {
-    this.editingDentistIds.set(ids);
-    this.editError.set(null);
-  }
-
-  protected saveDentists(procedure: AdminProcedureDto): void {
-    const dentistIds = this.editingDentistIds();
-    if (dentistIds.length === 0) {
-      this.editError.set(DENTIST_REQUIRED);
-      return;
-    }
-
-    void this.api.updateDentists(procedure.id, dentistIds.map(Number)).then((saved) => {
-      if (!saved) {
-        this.editError.set(this.api.error());
-        return;
-      }
-      this.cancelEditing();
-      this.notice.set('Odontólogos actualizados.');
-    });
+  /** The visible switch: hiding asks for confirmation, showing happens at once. */
+  protected toggleVisible(procedure: AdminProcedureDto): void {
+    this.askSetActive(procedure, !procedure.active);
   }
 
   protected askSetActive(procedure: AdminProcedureDto, active: boolean): void {
@@ -800,7 +794,12 @@ export class AdminProceduresPage implements OnInit {
     this.notice.set(null);
     void this.api.setActive(procedure.id, active).then((saved) => {
       if (saved) {
-        this.notice.set(active ? 'Procedimiento activado.' : 'Procedimiento eliminado (desactivado).');
+        this.notice.set(
+          active ? 'Procedimiento activado.' : 'Procedimiento eliminado (desactivado).',
+        );
+        this.toast.show(
+          active ? `${procedure.name} visible para pacientes` : `${procedure.name} oculto para pacientes`,
+        );
       }
     });
   }

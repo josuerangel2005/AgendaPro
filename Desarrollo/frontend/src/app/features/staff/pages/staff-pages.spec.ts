@@ -129,7 +129,7 @@ describe('staff pages', () => {
 
   /** Opens the manual panel, picks a free slot and its patient, and presses «Guardar cita». */
   async function saveManualPanel(el: HTMLElement): Promise<HTMLElement> {
-    clickButton(el, 'Nueva cita manual');
+    clickButton(el, 'Nueva cita');
     harness.detectChanges();
     await settle();
     harness.detectChanges();
@@ -310,17 +310,13 @@ describe('staff pages', () => {
 
   it('shows the full agenda with every dentist and the day count', async () => {
     const el = await open('/panel/agenda', ASSISTANT_SESSION);
-    expect(text(el)).toContain('Agenda del día');
-    expect(text(el)).toContain('4 citas registradas.');
+    expect(text(el)).toContain('Agenda');
+    expect(text(el)).toContain('4 citas activas');
     expect((el.querySelector('app-agenda-page') as HTMLElement).classList).toContain('gap-6');
     expect(el.querySelectorAll('[data-testid="odontologo"]')).toHaveLength(3);
-    expect(text(el.querySelector('[aria-label="Leyenda de estados"]') as HTMLElement)).toBe(
-      'Pendiente Confirmada Reprogramada Atendida No asistió Cancelada',
-    );
 
-    const filter = el.querySelector('#filtro-dentista') as HTMLSelectElement;
-    filter.value = 'd2';
-    filter.dispatchEvent(new Event('change'));
+    const filter = el.querySelector('[aria-label="Filtrar por odontólogo"]') as HTMLElement;
+    clickButton(filter, 'Dr. Andrés Peña');
     harness.detectChanges();
     await settle();
     harness.detectChanges();
@@ -330,42 +326,31 @@ describe('staff pages', () => {
     );
   });
 
-  it('switches the agenda between the compact and the full day view', async () => {
+  it('renders the day appointments on the board', async () => {
     const el = await open('/panel/agenda', ASSISTANT_SESSION);
-    const toggle = el.querySelector('[data-testid="alternar-vista"]') as HTMLButtonElement;
-    expect(toggle.getAttribute('aria-pressed')).toBe('true');
-    expect(text(toggle)).toBe('Ver día completo');
-    expect(el.querySelector('[data-testid="agenda-compacta"]')).not.toBeNull();
-
-    toggle.click();
-    harness.detectChanges();
-    await settle();
-    harness.detectChanges();
-    expect(text(toggle)).toBe('Ocultar horas vacías');
-    expect(el.querySelector('[data-testid="agenda-compacta"]')).toBeNull();
-    // The traditional timeline is back, with one group per dentist.
-    expect(el.querySelectorAll('[aria-label^="Agenda de "]')).toHaveLength(3);
+    expect(el.querySelector('button[aria-label^="Rosa Elvira Jaimes,"]')).not.toBeNull();
+    expect(el.querySelector('button[aria-label^="Sebastián Gómez,"]')).not.toBeNull();
+    // The prototype board replaces the compact/full-day toggle.
+    expect(el.querySelector('[data-testid="alternar-vista"]')).toBeNull();
   });
 
   it('filters the day appointments by dentist', async () => {
     const el = await open('/panel/agenda', ASSISTANT_SESSION);
-    expect(text(el)).toContain('4 citas registradas.');
-    const filter = el.querySelector('#filtro-dentista') as HTMLSelectElement;
-    filter.value = 'd2';
-    filter.dispatchEvent(new Event('change'));
+    expect(text(el)).toContain('4 citas activas');
+    const filter = el.querySelector('[aria-label="Filtrar por odontólogo"]') as HTMLElement;
+    clickButton(filter, 'Dr. Andrés Peña');
     harness.detectChanges();
     await settle();
     harness.detectChanges();
-    expect(text(el)).toContain('1 cita registrada.');
+    expect(text(el)).toContain('1 cita activa');
     expect(text(el)).toContain('Sebastián Gómez');
     expect(text(el)).not.toContain('Rosa Elvira Jaimes');
     expect(text(el)).not.toContain('Gloria Inés Mantilla');
-    filter.value = '';
-    filter.dispatchEvent(new Event('change'));
+    clickButton(filter, 'Todos');
     harness.detectChanges();
     await settle();
     harness.detectChanges();
-    expect(text(el)).toContain('4 citas registradas.');
+    expect(text(el)).toContain('4 citas activas');
     expect(text(el)).toContain('Rosa Elvira Jaimes');
   });
 
@@ -380,7 +365,7 @@ describe('staff pages', () => {
     harness.detectChanges();
     expect(text(el)).not.toContain('Cita VD-1049');
 
-    clickButton(el, 'Nueva cita manual');
+    clickButton(el, 'Nueva cita');
     harness.detectChanges();
     await settle();
     harness.detectChanges();
@@ -493,7 +478,7 @@ describe('staff pages', () => {
     harness.detectChanges();
     await settle();
     harness.detectChanges();
-    expect(text(el)).toContain('jueves 15 de octubre de 2026');
-    expect(text(el)).toContain('3 citas registradas.');
+    expect(text(el)).toContain('Jueves 15 de octubre de 2026');
+    expect(text(el)).toContain('3 citas activas');
   });
 });

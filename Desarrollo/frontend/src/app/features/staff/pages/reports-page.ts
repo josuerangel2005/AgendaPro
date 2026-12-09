@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
-import { LucideDownload, LucideFileChartColumn } from '@lucide/angular';
-import { formatDate, formatDateTime, reportRange, ReportShortcut } from '../../../core/domain';
+import { Icon } from '../../../shared/ui/icon';
+import { ToastService } from '../../../shared/ui/toast';
+import { addDays, fromDateKey, toDateKey, formatDate, formatDateTime, reportRange, ReportShortcut } from '../../../core/domain';
 import { AppointmentStatus } from '../../../core/models';
 import { DailyReportDto, ReportDto, ReportHistoryDto } from '../../../core/api/api.types';
 import { AppStore } from '../../../core/services/app-store.service';
 import { BigButton } from '../../../shared/ui/big-button';
+import { Breadcrumb } from '../../../shared/ui/breadcrumb';
 import { cn } from '../../../shared/ui/class-names';
 import { SelectField, SelectOption, TextField } from '../../../shared/ui/field';
 import { Pagination } from '../../../shared/ui/pagination';
@@ -25,9 +27,9 @@ const HISTORY_PAGE_SIZE = 10;
 /** Attendance reports for the administrative assistant (prototype `ReportesView`, container). */
 @Component({
   selector: 'app-reports-page',
-  imports: [BigButton, TextField, SelectField, ReportCard, ReportChart, Pagination, LucideDownload, LucideFileChartColumn],
+  imports: [BigButton, Breadcrumb, TextField, SelectField, ReportCard, ReportChart, Pagination, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-6' },
+  host: { class: 'view flex flex-col gap-6' },
   styles: `
     @media (width < 40rem) {
       .report-metrics {
@@ -44,6 +46,7 @@ const HISTORY_PAGE_SIZE = 10;
   template: `
     <div class="page-header flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div>
+        <app-breadcrumb area="Análisis" />
         <h1 class="page-title">Reportes</h1>
         <p class="page-subtitle tabular-nums">
           Periodo del {{ formatDate(from()) }} al {{ formatDate(to()) }}{{ dentistSuffix() }}
@@ -54,22 +57,22 @@ const HISTORY_PAGE_SIZE = 10;
           <button
             type="button"
             appBigButton
-            variant="secondary"
+            variant="ghost"
             size="md"
             (click)="exportReport()"
             [disabled]="empty() || invalidRange() || exporting() !== null"
           >
-            <svg lucideDownload></svg> {{ exporting() === 'csv' ? 'Exportando…' : 'Exportar' }}
+            <app-icon name="file-spreadsheet" class="size-4" /> {{ exporting() === 'csv' ? 'Exportando…' : 'Exportar CSV' }}
           </button>
           <button
             type="button"
             appBigButton
-            variant="secondary"
+            variant="primary"
             size="md"
             (click)="exportReportPdf()"
             [disabled]="empty() || invalidRange() || exporting() !== null"
           >
-            <svg lucideDownload></svg> {{ exporting() === 'pdf' ? 'Generando…' : 'Descargar PDF' }}
+            <app-icon name="download" class="size-4" /> {{ exporting() === 'pdf' ? 'Generando…' : 'Descargar PDF' }}
           </button>
         </div>
         @if (exported()) {
@@ -80,9 +83,9 @@ const HISTORY_PAGE_SIZE = 10;
       </div>
     </div>
 
-    <section class="card flex flex-col gap-4" aria-labelledby="filtros">
+    <section class="card elev flex flex-col gap-4 lg:flex-row lg:items-end" aria-labelledby="filtros">
       <h2 id="filtros" class="sr-only">Filtros</h2>
-      <div class="flex flex-wrap gap-2" role="group" aria-label="Periodos rápidos">
+      <div class="no-scrollbar flex max-w-full shrink-0 gap-1 overflow-x-auto rounded-full bg-mist p-1" role="group" aria-label="Periodos rápidos">
         @for (s of shortcuts; track s.value) {
           <button
             type="button"
@@ -90,8 +93,8 @@ const HISTORY_PAGE_SIZE = 10;
             (click)="applyShortcut(s.value)"
             [class]="
               cn(
-                'btn-quiet px-3',
-                shortcut() === s.value && 'border-primary bg-accent text-accent-foreground hover:bg-accent'
+                'shrink-0 rounded-full px-3 py-1.5 text-sm text-muted-foreground',
+                shortcut() === s.value && 'bg-card font-medium text-foreground elev'
               )
             "
           >
@@ -99,7 +102,7 @@ const HISTORY_PAGE_SIZE = 10;
           </button>
         }
       </div>
-      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="grid min-w-0 flex-1 gap-3 sm:grid-cols-3">
         <app-text-field
           fieldId="desde"
           label="Desde"
@@ -117,7 +120,7 @@ const HISTORY_PAGE_SIZE = 10;
         />
         <app-select-field
           fieldId="rep-dentista"
-          label="Odontólogo (opcional)"
+          label="Odontólogo"
           placeholder="Todos"
           [options]="dentistOptions()"
           [value]="dentistId()"
@@ -138,7 +141,7 @@ const HISTORY_PAGE_SIZE = 10;
     } @else if (empty()) {
       <div class="card flex flex-col items-center gap-3 text-center">
         <span class="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground" aria-hidden="true">
-          <svg lucideFileChartColumn class="size-5"></svg>
+          <app-icon name="chart-column" class="size-5" />
         </span>
         <p class="text-sm font-semibold">No hay datos para el periodo seleccionado</p>
         <p class="max-w-md text-xs text-muted-foreground text-pretty">
@@ -148,23 +151,52 @@ const HISTORY_PAGE_SIZE = 10;
     } @else {
       @let m = metrics();
       <section class="report-metrics grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Resumen">
-        <div appReportCard heading="Pacientes atendidos" [value]="m.attended" tone="text-success"></div>
-        <div appReportCard heading="Citas canceladas" [value]="m.cancelled" tone="text-destructive"></div>
-        <div appReportCard heading="Inasistencias" [value]="m.noShow" tone="text-muted-foreground"></div>
+        <div appReportCard heading="Citas en el periodo" [value]="m.total" tone="text-foreground"
+          [secondary]="{ label: 'Inasistencias', value: m.noShow }"
+          [delta]="deltas().total" [sparkline]="sparklines().total" [note]="(m.total - m.cancelled) + ' activas'"></div>
+        <div
+          appReportCard
+          heading="Pacientes atendidos"
+          [value]="m.attended"
+          tone="text-primary"
+          [note]="m.attendedShare + '% del total'"
+          [delta]="deltas().attended"
+          [sparkline]="sparklines().attended"
+        ></div>
+        <div
+          appReportCard
+          heading="Citas canceladas"
+          [value]="m.cancelled"
+          tone="text-destructive"
+          [note]="m.cancelledShare + '% del total'"
+          [delta]="deltas().cancelled"
+          [deltaPositiveIsGood]="false"
+          [sparkline]="sparklines().cancelled"
+        ></div>
         <div
           appReportCard
           heading="Índice de inasistencia"
           [value]="m.noShowRate + '%'"
           [tone]="m.noShowRate >= 20 ? 'text-destructive' : 'text-foreground'"
           [note]="m.noShow + ' de ' + (m.attended + m.noShow) + ' citas finalizadas'"
+          deltaUnit="pts"
+          [delta]="deltas().noShowRate"
+          [deltaPositiveIsGood]="false"
+          [sparkline]="sparklines().noShowRate"
         ></div>
       </section>
 
-      <section appReportChart [days]="breakdown()"></section>
+      <section appReportChart [days]="breakdown()" [previousDays]="previousDays()"></section>
     }
 
-    <section class="flex flex-col gap-3 rounded-xl border bg-card p-4" aria-labelledby="reportes-generados">
-      <h2 id="reportes-generados" class="text-xl font-bold">Reportes generados</h2>
+    <section class="card elev flex flex-col gap-3 overflow-hidden" aria-labelledby="reportes-generados">
+      <header class="flex items-center justify-between gap-3 border-b pb-4">
+        <div><h2 id="reportes-generados" class="font-semibold">Reportes generados</h2>
+          <p class="text-xs text-muted-foreground">Historial de descargas del equipo</p></div>
+        @if (!historyLoading() && !historyError()) {
+          <span class="tnum rounded-full bg-mist px-2.5 py-1 text-xs">{{ history().length }} {{ history().length === 1 ? 'archivo' : 'archivos' }}</span>
+        }
+      </header>
 
       @if (historyLoading()) {
         <p role="status" class="text-base text-muted-foreground">Cargando los reportes generados…</p>
@@ -179,43 +211,22 @@ const HISTORY_PAGE_SIZE = 10;
         @if (downloadError()) {
           <p role="alert" class="text-sm text-destructive">No pudimos descargar el reporte. Inténtalo de nuevo.</p>
         }
-        <div class="overflow-x-auto">
-          <table class="w-full border-collapse text-left text-sm">
-            <caption class="sr-only">Reportes generados</caption>
-            <thead>
-              <tr class="border-b text-muted-foreground">
-                <th scope="col" class="px-2 py-2 font-semibold">Periodo</th>
-                <th scope="col" class="px-2 py-2 font-semibold">Odontólogo</th>
-                <th scope="col" class="px-2 py-2 font-semibold">Generado</th>
-                <th scope="col" class="px-2 py-2 font-semibold">Autor</th>
-                <th scope="col" class="px-2 py-2"><span class="sr-only">Acciones</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (entry of pagedHistory(); track entry.id) {
-                <tr class="border-b last:border-0">
-                  <td class="px-2 py-3">{{ period(entry) }}</td>
-                  <td class="px-2 py-3">{{ entry.dentistName ?? 'Todos' }}</td>
-                  <td class="px-2 py-3">{{ formatDateTime(entry.generatedAt) }}</td>
-                  <td class="px-2 py-3">{{ entry.generatedBy }}</td>
-                  <td class="px-2 py-3 text-right">
-                    <button
-                      type="button"
-                      appBigButton
-                      variant="outline"
-                      size="md"
-                      [attr.aria-label]="'Descargar reporte del ' + period(entry)"
-                      [disabled]="downloadingId() === entry.id"
-                      (click)="downloadHistory(entry)"
-                    >
-                      <svg lucideDownload></svg> Descargar
-                    </button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+        <ul class="divide-y divide-border">
+          @for (entry of pagedHistory(); track entry.id) {
+            <li class="flex items-center gap-3 py-3">
+              <app-icon name="clipboard-list" class="size-9 rounded-md bg-mist p-2 text-brand" />
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-medium">Periodo {{ period(entry) }} · {{ entry.dentistName ?? 'Todos' }}</p>
+                <p class="tnum text-xs text-muted-foreground">{{ formatDateTime(entry.generatedAt) }} · {{ entry.generatedBy }}</p>
+              </div>
+              <button type="button" appBigButton variant="ghost" class="size-10 min-h-10 rounded-full p-2"
+                [attr.aria-label]="'Descargar reporte del ' + period(entry)" title="Descargar de nuevo"
+                [disabled]="downloadingId() !== null" (click)="downloadHistory(entry)">
+                <app-icon name="download" class="size-4" />
+              </button>
+            </li>
+          }
+        </ul>
         @if (historyPageCount() > 1) {
           <app-pagination
             [page]="historyPage()"
@@ -232,6 +243,7 @@ const HISTORY_PAGE_SIZE = 10;
 export class ReportsPage {
   private readonly store = inject(AppStore);
 
+  private readonly toast = inject(ToastService);
   protected readonly cn = cn;
   protected readonly formatDate = formatDate;
   protected readonly formatDateTime = formatDateTime;
@@ -240,6 +252,7 @@ export class ReportsPage {
     this.store.dentists().map((d) => ({ value: d.id, label: d.name })),
   );
   protected readonly report = signal<ReportDto | null>(null);
+  protected readonly previous = signal<ReportDto | null>(null);
   protected readonly loading = signal(false);
   protected readonly error = signal(false);
   protected readonly exporting = signal<'csv' | 'pdf' | null>(null);
@@ -269,6 +282,9 @@ export class ReportsPage {
   protected readonly metrics = computed(() => {
     const report = this.report();
     return {
+      total: report?.total ?? 0,
+      attendedShare: report?.total ? Math.round(100 * report.attended / report.total) : 0,
+      cancelledShare: report?.total ? Math.round(100 * report.cancelled / report.total) : 0,
       attended: report?.attended ?? 0,
       cancelled: report?.cancelled ?? 0,
       noShow: report?.noShow ?? 0,
@@ -282,6 +298,40 @@ export class ReportsPage {
       counts: mapCounts(day),
     })),
   );
+  // Pair days by calendar offset, not array index: either response can omit a day.
+  protected readonly previousDays = computed(() => {
+    const previous = this.previous();
+    if (!previous) return null;
+    const byDate = new Map(previous.daily.map(day => [day.date, day]));
+    const length = rangeLength(this.from(), this.to());
+    return this.breakdown().map(day => {
+      const prior = byDate.get(toDateKey(addDays(fromDateKey(day.date), -length)));
+      return prior ? { ...prior, counts: mapCounts(prior) } : null;
+    });
+  });
+  protected readonly deltas = computed(() => {
+    const current = this.report();
+    const previous = this.previous();
+    const pct = (value: number, base: number) => (base === 0 ? null : Math.round(((value - base) / base) * 100));
+    return {
+      attended: current && previous ? pct(current.attended, previous.attended) : null,
+      cancelled: current && previous ? pct(current.cancelled, previous.cancelled) : null,
+      total: current && previous ? pct(current.total, previous.total) : null,
+      noShowRate: current && previous && previous.attended + previous.noShow > 0 ? current.noShowRate - previous.noShowRate : null,
+    };
+  });
+  protected readonly sparklines = computed(() => {
+    const daily = this.report()?.daily ?? [];
+    return {
+      attended: daily.map((day) => day.counts.attended),
+      cancelled: daily.map((day) => day.counts.cancelled),
+      total: daily.map((day) => day.total),
+      noShowRate: daily.map((day) => {
+        const finished = day.counts.attended + day.counts.noShow;
+        return finished ? Math.round((day.counts.noShow / finished) * 100) : 0;
+      }),
+    };
+  });
   protected readonly empty = computed(() => (this.report()?.total ?? 0) === 0);
   protected readonly invalidRange = computed(() => this.from() > this.to());
   protected readonly dentistSuffix = computed(() => {
@@ -301,17 +351,28 @@ export class ReportsPage {
       const from = this.from();
       const to = this.to();
       const dentistId = this.dentistId();
-      if (from > to) {
+      const seq = ++this.requestSeq;
+      if (!from || !to || from > to) {
         // The date field already shows the error; the empty state follows, without a request.
         this.report.set(null);
         this.loading.set(false);
         this.error.set(false);
         return;
       }
-      const seq = ++this.requestSeq;
       this.loading.set(true);
       this.error.set(false);
       this.exported.set(null);
+      this.previous.set(null);
+      const [prevFrom, prevTo] = previousRange(from, to);
+      void this.store
+        .report(prevFrom, prevTo, dentistId || undefined)
+        .then((previous) => {
+          if (seq !== this.requestSeq) return;
+          this.previous.set(previous);
+        })
+        .catch(() => {
+          if (seq === this.requestSeq) this.previous.set(null);
+        });
       this.store
         .report(from, to, dentistId || undefined)
         .then((report) => {
@@ -347,6 +408,7 @@ export class ReportsPage {
       const { blob, filename } = await this.store.exportReport(this.from(), this.to(), this.dentistId() || undefined);
       this.saveBlob(blob, filename);
       this.exported.set('csv');
+      this.toast.show('Reporte CSV generado');
     } catch {
       this.error.set(true);
     } finally {
@@ -361,6 +423,7 @@ export class ReportsPage {
       const { blob, filename } = await this.store.exportReportPdf(this.from(), this.to(), this.dentistId() || undefined);
       this.saveBlob(blob, filename);
       this.exported.set('pdf');
+      this.toast.show('Reporte PDF generado');
       // The backend stores every generated PDF, so the list changes after a successful export.
       this.loadHistory();
     } catch {
@@ -444,4 +507,13 @@ function mapCounts(day: DailyReportDto): Record<AppointmentStatus, number> {
     Atendida: day.counts.attended,
     'No asistió': day.counts.noShow,
   };
+}
+
+function previousRange(from: string, to: string): [string, string] {
+  const start = fromDateKey(from);
+  return [toDateKey(addDays(start, -rangeLength(from, to))), toDateKey(addDays(start, -1))];
+}
+
+function rangeLength(from: string, to: string): number {
+  return (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
 }

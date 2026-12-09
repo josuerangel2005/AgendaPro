@@ -69,6 +69,20 @@ class FakeStaffAdminApi {
   }
 }
 
+/** Finds one of the role pill segments by the start of its text (label + count). */
+function segment(root: HTMLElement, label: string): HTMLButtonElement {
+  const group = root.querySelector('[role="group"][aria-label="Filtrar por rol"]') as HTMLElement;
+  const button = Array.from(group.querySelectorAll('button')).find(
+    (candidate) => text(candidate).startsWith(label),
+  );
+  if (!button) throw new Error(`Segment ${label} not found`);
+  return button as HTMLButtonElement;
+}
+
+function rows(root: HTMLElement): HTMLElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>('li[data-testid="staff-row"]'));
+}
+
 describe('AdminStaffPage', () => {
   let api: FakeStaffAdminApi;
 
@@ -134,37 +148,33 @@ describe('AdminStaffPage', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
 
-    const email = Array.from(el.querySelectorAll<HTMLElement>('article p')).find(
-      (paragraph) => paragraph.textContent?.trim() === VERIFIED.email,
-    ) as HTMLElement;
+    const email = Array.from(
+      el.querySelectorAll<HTMLElement>('li[data-testid="staff-row"] p'),
+    ).find((paragraph) => paragraph.textContent?.trim() === VERIFIED.email) as HTMLElement;
     expect(email.className).toContain('truncate');
     // The whole address stays reachable in the tooltip.
     expect(email.getAttribute('title')).toBe(VERIFIED.email);
   });
 
-  it('S23: puts Editar and Eliminar side by side and the resend below them', async () => {
-    api.members = [PENDING];
+  it('S23: keeps the row actions in the actions cell', async () => {
+    api.members = [VERIFIED];
     const fixture = TestBed.createComponent(AdminStaffPage);
     await fixture.componentInstance.load();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
 
-    const actions = el.querySelector('article > div:last-child') as HTMLElement;
-    expect(Array.from(actions.querySelectorAll('button')).map((button) => text(button))).toEqual([
-      'Editar',
-      'Eliminar',
-      'Reenviar verificación',
-    ]);
-
-    // The pending plate stays on one line and hugs its text.
-    const pending = Array.from(el.querySelectorAll('span')).find(
-      (span) => text(span) === 'Pendiente de verificación' && span.className.includes('rounded-full'),
+    const actions = el.querySelector(
+      'li[data-testid="staff-row"] > div:last-child',
     ) as HTMLElement;
-    expect(pending.className).toContain('whitespace-nowrap');
+    expect(
+      Array.from(actions.querySelectorAll('button')).map((button) =>
+        button.getAttribute('aria-label'),
+      ),
+    ).toEqual(['Editar a Andrés Peña', 'Desactivar a Andrés Peña']);
   });
 
   // S3: the panel has to say which accounts cannot sign in yet.
-  it('stacks each account as a card on a phone, with its actions inside the card', async () => {
+  it('lists each account as a list row, with its actions inside the row', async () => {
     api.members = [VERIFIED];
     const fixture = TestBed.createComponent(AdminStaffPage);
     await fixture.componentInstance.load();
@@ -172,14 +182,19 @@ describe('AdminStaffPage', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     const cards = element.querySelector('[data-testid="staff-cards"]') as HTMLElement;
-    expect(cards.querySelectorAll('article')).toHaveLength(1);
+    expect(cards.querySelectorAll('li[data-testid="staff-row"]')).toHaveLength(1);
     expect(text(cards)).toContain('Andrés Peña');
     expect(text(cards)).toContain('andres.pena@villadent.test');
     expect(text(cards)).toContain('Odontólogo');
-    expect(Array.from(cards.querySelectorAll('button')).map((button) => text(button))).toEqual([
-      'Editar',
-      'Eliminar',
-    ]);
+
+    const actions = cards.querySelector(
+      'li[data-testid="staff-row"] > div:last-child',
+    ) as HTMLElement;
+    expect(
+      Array.from(actions.querySelectorAll('button')).map((button) =>
+        button.getAttribute('aria-label'),
+      ),
+    ).toEqual(['Editar a Andrés Peña', 'Desactivar a Andrés Peña']);
   });
 
   it('marks the pending account and offers the resend only for it', async () => {
@@ -190,8 +205,15 @@ describe('AdminStaffPage', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     expect(text(element)).toContain('Pendiente de verificación');
-    const resend = Array.from(element.querySelectorAll('article button')).filter(button =>
-      text(button).includes('Reenviar verificación'),
+
+    // The pending plate stays on one line and hugs its text.
+    const pending = Array.from(element.querySelectorAll('span')).find(
+      (span) => text(span) === 'Pendiente de verificación' && span.className.includes('rounded-full'),
+    ) as HTMLElement;
+    expect(pending.className).toContain('whitespace-nowrap');
+
+    const resend = Array.from(element.querySelectorAll('li[data-testid="staff-row"] button')).filter(
+      (button) => text(button).includes('Reenviar verificación'),
     );
     expect(resend).toHaveLength(1);
     expect(resend[0].getAttribute('aria-label')).toBe('Reenviar verificación a Marta Gómez');
@@ -204,7 +226,7 @@ describe('AdminStaffPage', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
 
-    const resend = Array.from(element.querySelectorAll('button')).find(button =>
+    const resend = Array.from(element.querySelectorAll('button')).find((button) =>
       text(button).includes('Reenviar verificación'),
     ) as HTMLButtonElement;
     resend.click();
@@ -295,7 +317,7 @@ describe('AdminStaffPage', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
 
-    const resend = Array.from(element.querySelectorAll('button')).find(button =>
+    const resend = Array.from(element.querySelectorAll('button')).find((button) =>
       text(button).includes('Reenviar verificación'),
     ) as HTMLButtonElement;
     resend.click();
@@ -376,11 +398,9 @@ describe('AdminStaffPage', () => {
     await settle();
     fixture.detectChanges();
 
-    const rows = Array.from(
-      element.querySelectorAll<HTMLElement>('[data-testid="staff-cards"] article'),
-    );
-    expect(rows).toHaveLength(1);
-    expect(text(rows[0])).toContain('Persona 12');
+    const list = rows(element);
+    expect(list).toHaveLength(1);
+    expect(text(list[0])).toContain('Persona 12');
   });
 
   it('filters by role and explains when nobody matches', async () => {
@@ -390,47 +410,37 @@ describe('AdminStaffPage', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
 
-    const filter = element.querySelector('[data-testid="staff-role-filter"]') as HTMLSelectElement;
-    filter.value = 'ODONTOLOGO';
-    filter.dispatchEvent(new Event('change'));
+    segment(element, 'Odontólogos').click();
     await settle();
     fixture.detectChanges();
 
-    const rows = () =>
-      Array.from(element.querySelectorAll<HTMLElement>('[data-testid="staff-cards"] article'));
-    expect(rows()).toHaveLength(1);
-    expect(text(rows()[0])).toContain('Andrés Peña');
-    expect(text(rows()[0])).not.toContain('Marta Gómez');
+    expect(rows(element)).toHaveLength(1);
+    expect(text(rows(element)[0])).toContain('Andrés Peña');
+    expect(text(rows(element)[0])).not.toContain('Marta Gómez');
 
-    filter.value = 'ADMIN';
-    filter.dispatchEvent(new Event('change'));
+    segment(element, 'Administradores').click();
     await settle();
     fixture.detectChanges();
 
-    expect(rows()).toHaveLength(0);
+    expect(rows(element)).toHaveLength(0);
     expect(text(element)).toContain('No hay cuentas que coincidan con la búsqueda.');
   });
 
-  it('shows the initials plate and one pill per role in the card', async () => {
+  it('shows the initials plate and every role in the row', async () => {
     api.members = [{ ...VERIFIED, roles: ['ADMIN', 'ODONTOLOGO'] }];
     const fixture = TestBed.createComponent(AdminStaffPage);
     await fixture.componentInstance.load();
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
 
-    const plate = Array.from(element.querySelectorAll<HTMLElement>('article span')).find(
-      (span) => text(span) === 'AP',
-    ) as HTMLElement;
+    const plate = Array.from(
+      element.querySelectorAll<HTMLElement>('li[data-testid="staff-row"] span'),
+    ).find((span) => text(span) === 'AP') as HTMLElement;
     expect(plate.className).toContain('rounded-full');
     expect(plate.getAttribute('aria-hidden')).toBe('true');
 
-    const pills = Array.from(
-      element.querySelectorAll<HTMLElement>('article > div:nth-child(3) span'),
-    ).filter(
-      (span) => ['Administrador', 'Odontólogo'].includes(text(span)),
-    );
-    expect(pills.map((pill) => text(pill))).toEqual(['Administrador', 'Odontólogo']);
-    for (const pill of pills) expect(pill.className).toContain('rounded-full');
+    const roles = element.querySelector('[data-testid="staff-roles"]') as HTMLElement;
+    expect(text(roles)).toContain('Administrador · Odontólogo');
   });
 
   it('folds the role filter behind the filter button on a phone', async () => {
@@ -450,9 +460,7 @@ describe('AdminStaffPage', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(panel.className).not.toContain('hidden');
 
-    const filter = element.querySelector('[data-testid="staff-role-filter"]') as HTMLSelectElement;
-    filter.value = 'ODONTOLOGO';
-    filter.dispatchEvent(new Event('change'));
+    segment(element, 'Odontólogos').click();
     await settle();
     fixture.detectChanges();
 
@@ -460,7 +468,7 @@ describe('AdminStaffPage', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('shows the search and the role filter in one row from lg, the label inside the field', async () => {
+  it('shows the search and the role segments in one row from lg', async () => {
     api.members = [VERIFIED];
     const fixture = TestBed.createComponent(AdminStaffPage);
     await fixture.componentInstance.load();
@@ -473,34 +481,29 @@ describe('AdminStaffPage', () => {
     const panel = element.querySelector('#staff-filters') as HTMLElement;
     expect(panel.className).toContain('lg:flex');
 
-    const select = element.querySelector('[data-testid="staff-role-filter"]') as HTMLSelectElement;
-    const field = select.parentElement as HTMLElement;
-    expect(field.className).toContain('lg:w-72');
-    // The label rides inside the control, as in the reference, not beside it.
-    expect(text(field.querySelector('span') as HTMLElement)).toBe('Filtrar por rol:');
-    expect(select.className).toContain('pl-[7.5rem]');
-    // The chosen role is what the field shows.
-    expect(select.value).toBe('');
-    expect(text(select.selectedOptions[0])).toBe('Todos');
+    const group = element.querySelector('[role="group"][aria-label="Filtrar por rol"]') as HTMLElement;
+    expect(Array.from(group.querySelectorAll('button')).map((button) => text(button))).toEqual([
+      'Todos 1',
+      'Odontólogos 1',
+      'Auxiliares 0',
+      'Administradores 0',
+    ]);
   });
 
-  it('shows the role, the specialty and the state as pills on the card', async () => {
+  it('shows the role, the specialty and the state in the row', async () => {
     api.members = [VERIFIED];
     const fixture = TestBed.createComponent(AdminStaffPage);
     await fixture.componentInstance.load();
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
 
-    const cards = element.querySelector('[data-testid="staff-cards"]') as HTMLElement;
-    const labels = Array.from(cards.querySelectorAll('span')).map((span) => text(span));
-    expect(labels).toContain('Odontólogo');
-    expect(labels).toContain('Ortodoncia');
-    expect(labels).toContain('Activo');
-    // The footer carries the two actions, as text buttons.
-    expect(Array.from(cards.querySelectorAll('button')).map((button) => text(button))).toEqual([
-      'Editar',
-      'Eliminar',
-    ]);
+    const row = element.querySelector('li[data-testid="staff-row"]') as HTMLElement;
+    expect(text(row)).toContain('Odontólogo');
+    expect(text(row)).toContain('Ortodoncia');
+    expect(text(row)).toContain('Activo');
+    expect(
+      Array.from(row.querySelectorAll('button')).map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['Editar a Andrés Peña', 'Desactivar a Andrés Peña']);
   });
 
   it('paginates the team in pages of ten', async () => {
@@ -510,32 +513,30 @@ describe('AdminStaffPage', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
 
-    const rows = () =>
-      Array.from(element.querySelectorAll<HTMLElement>('[data-testid="staff-cards"] article'));
-    expect(rows()).toHaveLength(10);
+    expect(rows(element)).toHaveLength(10);
     expect(text(element)).toContain('Mostrando 1 a 10 de 12');
     expect(text(element)).toContain('Página 1 de 2');
 
-    const next = Array.from(element.querySelectorAll('button')).find(button =>
+    const next = Array.from(element.querySelectorAll('button')).find((button) =>
       text(button).includes('Siguiente'),
     ) as HTMLButtonElement;
     next.click();
     await settle();
     fixture.detectChanges();
 
-    expect(rows()).toHaveLength(2);
+    expect(rows(element)).toHaveLength(2);
     expect(text(element)).toContain('Mostrando 11 a 12 de 12');
     expect(text(element)).toContain('Página 2 de 2');
     expect(next.disabled).toBe(true);
 
-    const previous = Array.from(element.querySelectorAll('button')).find(button =>
+    const previous = Array.from(element.querySelectorAll('button')).find((button) =>
       text(button).includes('Anterior'),
     ) as HTMLButtonElement;
     previous.click();
     await settle();
     fixture.detectChanges();
 
-    expect(rows()).toHaveLength(10);
+    expect(rows(element)).toHaveLength(10);
     expect(text(element)).toContain('Mostrando 1 a 10 de 12');
   });
 
@@ -546,8 +547,8 @@ describe('AdminStaffPage', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
 
-    const deactivate = Array.from(element.querySelectorAll('button')).find(
-      button => text(button) === 'Eliminar',
+    const deactivate = Array.from(element.querySelectorAll('button')).find((button) =>
+      (button.getAttribute('aria-label') ?? '').startsWith('Desactivar a'),
     ) as HTMLButtonElement;
     deactivate.click();
     await settle();
@@ -555,7 +556,7 @@ describe('AdminStaffPage', () => {
 
     expect(element.querySelector('dialog[open]')).not.toBeNull();
 
-    const next = Array.from(element.querySelectorAll('button')).find(button =>
+    const next = Array.from(element.querySelectorAll('button')).find((button) =>
       text(button).includes('Siguiente'),
     ) as HTMLButtonElement;
     next.click();
@@ -577,9 +578,12 @@ describe('AdminStaffPage', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
 
-    const buttons = Array.from(element.querySelectorAll('button')).map((button) => text(button));
-    expect(buttons).toContain('Editar');
-    expect(buttons).not.toContain('Eliminar');
+    const labels = Array.from(element.querySelectorAll('button')).map(
+      (button) => button.getAttribute('aria-label') ?? '',
+    );
+    expect(labels).toContain('Editar a Andrés Peña');
+    expect(labels.some((label) => label.startsWith('Desactivar a'))).toBe(false);
+    expect(labels.some((label) => label.startsWith('Reactivar a'))).toBe(false);
   });
 
   it('grays the deactivate action for the signed-in account', async () => {
@@ -590,8 +594,8 @@ describe('AdminStaffPage', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
 
-    const buttons = Array.from(element.querySelectorAll('button')).filter(
-      (button) => text(button) === 'Eliminar',
+    const buttons = Array.from(element.querySelectorAll('button')).filter((button) =>
+      (button.getAttribute('aria-label') ?? '').startsWith('Desactivar a'),
     );
     expect(buttons.length).toBeGreaterThan(0);
     for (const button of buttons) {
@@ -608,8 +612,8 @@ describe('AdminStaffPage', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
 
-    const buttons = Array.from(element.querySelectorAll('button')).filter(
-      (button) => text(button) === 'Eliminar',
+    const buttons = Array.from(element.querySelectorAll('button')).filter((button) =>
+      (button.getAttribute('aria-label') ?? '').startsWith('Desactivar a'),
     );
     expect(buttons.length).toBeGreaterThan(0);
     for (const button of buttons) {
@@ -628,22 +632,22 @@ describe('AdminStaffPage', () => {
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
 
-    const buttons = Array.from(element.querySelectorAll('button')).filter(
-      (button) => text(button) === 'Eliminar',
+    const buttons = Array.from(element.querySelectorAll('button')).filter((button) =>
+      (button.getAttribute('aria-label') ?? '').startsWith('Desactivar a'),
     );
     expect(buttons.length).toBeGreaterThan(0);
     for (const button of buttons) expect(button.disabled).toBe(false);
   });
 
-  it('asks before eliminating and lets the admin cancel', async () => {
+  it('asks before deactivating and lets the admin cancel', async () => {
     api.members = [VERIFIED];
     const fixture = TestBed.createComponent(AdminStaffPage);
     await fixture.componentInstance.load();
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
 
-    const deactivate = Array.from(element.querySelectorAll('button')).find(
-      button => text(button) === 'Eliminar',
+    const deactivate = Array.from(element.querySelectorAll('button')).find((button) =>
+      (button.getAttribute('aria-label') ?? '').startsWith('Desactivar a'),
     ) as HTMLButtonElement;
     deactivate.click();
     await settle();
@@ -651,10 +655,11 @@ describe('AdminStaffPage', () => {
 
     const dialog = element.querySelector('dialog[open]') as HTMLDialogElement;
     expect(dialog).not.toBeNull();
-    expect(text(dialog)).toContain('¿Eliminar a Andrés Peña?');
+    expect(text(dialog)).toContain('Desactivar a Andrés Peña');
+    expect(text(dialog)).toContain('Perderá acceso al panel de inmediato.');
 
     const cancel = Array.from(dialog.querySelectorAll('button')).find(
-      button => text(button) === 'Cancelar',
+      (button) => text(button) === 'Cancelar',
     ) as HTMLButtonElement;
     cancel.click();
     await settle();
@@ -666,7 +671,7 @@ describe('AdminStaffPage', () => {
     await settle();
     fixture.detectChanges();
     const confirm = Array.from(element.querySelectorAll('dialog[open] button')).find(
-      button => text(button) === 'Sí, eliminar',
+      (button) => text(button) === 'Sí, desactivar',
     ) as HTMLButtonElement;
     confirm.click();
     await settle();
@@ -674,5 +679,113 @@ describe('AdminStaffPage', () => {
 
     expect(api.setActive).toHaveBeenCalledWith(VERIFIED.id, false);
     expect(text(element)).toContain('Se eliminó la cuenta (desactivada) sin borrar su historial.');
+  });
+
+  // New prototype behavior: the role segments carry the count per role over the whole team.
+  it('shows the count of accounts next to each role segment', async () => {
+    api.members = [
+      VERIFIED,
+      PENDING,
+      { ...VERIFIED, id: 4, name: 'Dueña', email: 'duena@villadent.test', role: 'ADMIN', roles: ['ADMIN'] },
+    ];
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    const group = element.querySelector('[role="group"][aria-label="Filtrar por rol"]') as HTMLElement;
+    expect(Array.from(group.querySelectorAll('button')).map((button) => text(button))).toEqual([
+      'Todos 3',
+      'Odontólogos 1',
+      'Auxiliares 1',
+      'Administradores 1',
+    ]);
+  });
+
+  // New prototype behavior: the signed-in account is marked with a "Tú" badge.
+  it('marks the signed-in account with the "Tú" badge', async () => {
+    api.members = [PENDING];
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    const row = element.querySelector('li[data-testid="staff-row"]') as HTMLElement;
+    expect(text(row)).toContain('Tú');
+  });
+
+  // New prototype behavior: the access level is derived from the real roles.
+  it('shows the Admin badge for an administrator and Estándar for the rest', async () => {
+    api.members = [
+      VERIFIED,
+      { ...VERIFIED, id: 4, name: 'Dueña', email: 'duena@villadent.test', role: 'ADMIN', roles: ['ADMIN'] },
+    ];
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    const rowFor = (name: string) =>
+      rows(element).find((row) => text(row).includes(name)) as HTMLElement;
+    expect(text(rowFor('Dueña'))).toContain('Admin');
+    expect(text(rowFor('Andrés Peña'))).toContain('Estándar');
+  });
+
+  // New prototype behavior: a deactivated account reads "Desactivado".
+  it('shows a deactivated account as Desactivado', async () => {
+    api.members = [{ ...VERIFIED, active: false }];
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    const row = element.querySelector('li[data-testid="staff-row"]') as HTMLElement;
+    expect(text(row)).toContain('Desactivado');
+    expect(text(row)).not.toContain('Activo');
+    expect(
+      Array.from(row.querySelectorAll('button')).map((button) => button.getAttribute('aria-label')),
+    ).toEqual(['Editar a Andrés Peña', 'Reactivar a Andrés Peña']);
+  });
+
+  // New prototype behavior: the side panel mirrors the real role permissions.
+  it('renders the roles-and-permissions matrix from the real grants', async () => {
+    api.members = [VERIFIED];
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    const aside = element.querySelector('aside') as HTMLElement;
+    expect(text(aside)).toContain('Roles y permisos');
+    expect(text(aside)).toContain('Agenda');
+    expect(text(aside)).toContain('Reportes');
+    expect(text(aside)).toContain('Procedimientos');
+    expect(text(aside)).toContain('Personal');
+
+    expect(aside.querySelectorAll('[title="Acceso completo"]')).toHaveLength(7);
+    expect(aside.querySelectorAll('[title="Solo propias"]')).toHaveLength(1);
+    expect(aside.querySelectorAll('[title="Sin acceso"]')).toHaveLength(4);
+
+    expect(text(aside)).toContain('Solo un administrador puede desactivar cuentas.');
+    // No inactivity timeout exists in the app, so the prototype session note is omitted.
+    expect(text(aside)).not.toContain('30 minutos');
+  });
+
+  // New prototype behavior: the four KPI cards each carry an icon.
+  it('shows the four summary cards with their icons', async () => {
+    api.members = [VERIFIED];
+    const fixture = TestBed.createComponent(AdminStaffPage);
+    await fixture.componentInstance.load();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    const summary = element.querySelector('[aria-label="Resumen del personal"]') as HTMLElement;
+    expect(summary).not.toBeNull();
+    expect(summary.querySelectorAll('app-icon')).toHaveLength(4);
+    const label = text(summary);
+    expect(label).toContain('Miembros activos');
+    expect(label).toContain('Odontólogos');
+    expect(label).toContain('Auxiliares');
+    expect(label).toContain('Administradores');
   });
 });

@@ -42,17 +42,18 @@ function sourceFiles(dir: string, found: string[] = []): string[] {
 }
 
 describe('card-on-canvas surface contract', () => {
-  it('paints the page canvas from the muted/background pair', () => {
+  it('paints the page canvas from the mist token', () => {
     const canvas = squash(utility('canvas'));
-    expect(canvas).toContain('bg-muted');
+    expect(canvas).toContain('bg-mist');
   });
 
   it('gives every content group a card that declares its elevation once', () => {
     const card = squash(utility('card'));
-    for (const required of ['rounded-xl', 'border', 'border-border', 'bg-card', 'p-5', 'sm:p-6']) {
+    for (const required of ['rounded-2xl', 'border', 'border-ink/10', 'bg-card', 'p-5', 'sm:p-6']) {
       expect(card).toContain(required);
     }
-    // Border, never border plus shadow (elevation is declared once).
+    // Cards opt into the same low elevation without inventing shadows.
+    expect(STYLES).toMatch(/\.elev\s*\{[^}]*box-shadow:/);
     expect(card).not.toMatch(/shadow/);
   });
 

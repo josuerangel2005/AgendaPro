@@ -49,12 +49,12 @@ describe('staff surface contract', () => {
     expect(offenders(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\boklch\(|\bhsla?\(/)).toEqual([]);
   });
 
-  it('declares elevation once, with the card border and never a shadow', () => {
+  it('declares elevation once, through the shared elev recipe rather than ad hoc shadows', () => {
     expect(offenders(/\bshadow-(?:2xs|xs|sm|md|lg|xl|2xl)\b|transition-shadow/)).toEqual([]);
   });
 
-  it('uses only the three radii of the contract: sm, md and xl (circles aside)', () => {
-    expect(offenders(/\brounded-(?:lg|2xl|3xl|4xl)\b/)).toEqual([]);
+  it('uses the shared radii, including the v5 card radius (circles aside)', () => {
+    expect(offenders(/\brounded-(?:lg|3xl|4xl)\b/)).toEqual([]);
   });
 
   it('renders every staff page title from the shared page-title recipe', () => {
@@ -75,9 +75,9 @@ describe('staff surface contract', () => {
    * ink. These are class assertions only; the behaviour is covered elsewhere.
    */
 
-  it('draws the current section as the ink pill on the header bar', () => {
+  it('draws the current section with the brand underline on the header bar', () => {
     const shell = file('layout/staff-shell.ts');
-    const active = /const DESKTOP_ACTIVE = '[^']*\bbg-primary\b[^']*\btext-primary-foreground\b[^']*'/g;
+    const active = /const DESKTOP_ACTIVE = '[^']*\bborder-primary\b[^']*\btext-primary\b[^']*'/g;
     expect(shell.match(active)).toHaveLength(1);
     // The phone bar spends no width on a fill: the current section is the brand ink
     // plus its underline, which is what keeps four labels inside 360 px.

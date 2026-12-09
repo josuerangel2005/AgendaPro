@@ -85,7 +85,7 @@ describe('StaffUserMenu', () => {
     await settle();
     fixture.detectChanges();
     expect((el.querySelector('img') as HTMLImageElement).src).toBe('https://cdn.test/ana.jpg');
-    expect(text(trigger(el))).toBe('');
+    expect(text(trigger(el).querySelector('[data-avatar]') as HTMLElement)).toBe('');
   });
 
   it('falls back to the initials when the profile has no photo', async () => {
@@ -95,7 +95,7 @@ describe('StaffUserMenu', () => {
     fixture.detectChanges();
 
     expect(el.querySelector('img')).toBeNull();
-    expect(text(trigger(el))).toBe('AM');
+    expect(text(trigger(el).querySelector('[data-avatar]') as HTMLElement)).toBe('AM');
   });
 
   it('reads the dentist photo from her own profile', async () => {

@@ -41,7 +41,7 @@ class TwoModals {}
 @Component({
   imports: [Modal],
   template: `
-    <app-modal [open]="true" title="Confirmar" mobilePlacement="center">
+    <app-modal [open]="true" title="Confirmar" mobilePlacement="center" saveForm="edit-form">
       <p>Contenido</p>
     </app-modal>
   `,
@@ -138,7 +138,8 @@ describe('Modal', () => {
     expect(wrapper.className).toContain('items-center');
     expect(wrapper.className).not.toContain('items-end');
     const panel = dialog.querySelector('[role="document"]') as HTMLElement;
-    expect(panel.className).toContain('rounded-xl');
+    expect(panel.className).toContain('rounded-2xl');
+    expect(panel.querySelector('button[form="edit-form"]')?.textContent?.trim()).toBe('Guardar');
     expect(panel.className).not.toContain('rounded-t-xl');
   });
 });
