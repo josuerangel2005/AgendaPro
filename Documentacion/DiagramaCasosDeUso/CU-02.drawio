@@ -1,53 +1,68 @@
 <mxfile host="Electron">
-  <diagram name="Página-1" id="Ru9FJBnKnbS2pbx8oWIS">
-    <mxGraphModel dx="1013" dy="586" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+  <diagram name="Página-1" id="cu-02-diagram">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="990" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="42S-9cdtMjvBYVv3p4ut-4" edge="1" parent="1" source="42S-9cdtMjvBYVv3p4ut-1" style="shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0;entryDx=0;entryDy=0;strokeColor=default;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=none;resizable=0;endArrow=none;endFill=0;" target="42S-9cdtMjvBYVv3p4ut-3">
+        <mxCell id="bnd" parent="1" style="swimlane;whiteSpace=wrap;html=1;" value="CU-02: Registrar la información del paciente" vertex="1">
+          <mxGeometry x="260" y="60" width="660" height="850" as="geometry" />
+        </mxCell>
+        <mxCell id="m" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="CU-02: Registrar la información del paciente" vertex="1">
+          <mxGeometry x="300" y="120" width="260" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s0" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Ingresar el nombre completo" vertex="1">
+          <mxGeometry x="700" y="120" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s1" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Ingresar el celular del paciente" vertex="1">
+          <mxGeometry x="700" y="250" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s2" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Validar el formato y los datos obligatorios" vertex="1">
+          <mxGeometry x="700" y="380" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Verificar el celular del paciente (CU-14)" vertex="1">
+          <mxGeometry x="700" y="510" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s4" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Aceptar la autorización de tratamiento de datos (CU-18)" vertex="1">
+          <mxGeometry x="700" y="640" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="t0" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Gestionar pacientes" vertex="1">
+          <mxGeometry x="300" y="780" width="260" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-paciente-no-autenticado" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Paciente (no autenticado)" vertex="1">
+          <mxGeometry x="140" y="150" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="a-auxiliar" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Auxiliar" vertex="1">
+          <mxGeometry x="140" y="485" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="a-administrador-de-la-clínica-admin" parent="1" style="shape=umlActor;html=1;outlineConnect=0;verticalAlign=middle;labelPosition=left;align=right;spacing=6;" value="Administrador de la clínica (ADMIN)" vertex="1">
+          <mxGeometry x="140" y="820" width="30" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="a-paciente-no-autenticado" style="endArrow=none;html=1;" target="m">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="42S-9cdtMjvBYVv3p4ut-1" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Paciente" vertex="1">
-          <mxGeometry height="60" width="30" x="70" y="260" as="geometry" />
-        </mxCell>
-        <mxCell id="42S-9cdtMjvBYVv3p4ut-6" edge="1" parent="1" source="42S-9cdtMjvBYVv3p4ut-2" style="shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=1;entryDx=0;entryDy=0;strokeColor=default;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=none;resizable=0;endArrow=none;endFill=0;" target="42S-9cdtMjvBYVv3p4ut-3">
+        <mxCell id="e2" edge="1" parent="1" source="a-auxiliar" style="endArrow=none;html=1;" target="m">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="42S-9cdtMjvBYVv3p4ut-2" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;" value="Auxiliar" vertex="1">
-          <mxGeometry height="60" width="30" x="70" y="370" as="geometry" />
-        </mxCell>
-        <mxCell id="42S-9cdtMjvBYVv3p4ut-10" edge="1" parent="1" source="42S-9cdtMjvBYVv3p4ut-3" style="shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=1;entryDx=0;entryDy=0;strokeColor=default;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=none;resizable=0;endArrow=blockThin;endFill=1;dashed=1;" target="42S-9cdtMjvBYVv3p4ut-7">
+        <mxCell id="e3" edge="1" parent="1" source="a-auxiliar" style="endArrow=none;html=1;" target="t0">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="42S-9cdtMjvBYVv3p4ut-11" edge="1" parent="1" source="42S-9cdtMjvBYVv3p4ut-3" style="edgeStyle=none;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;dashed=1;strokeColor=default;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=none;resizable=0;endArrow=blockThin;endFill=1;" target="42S-9cdtMjvBYVv3p4ut-8">
+        <mxCell id="e5" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s0" value="«include»">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="42S-9cdtMjvBYVv3p4ut-12" edge="1" parent="1" source="42S-9cdtMjvBYVv3p4ut-3" style="edgeStyle=none;shape=connector;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0;entryDx=0;entryDy=0;dashed=1;strokeColor=default;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=none;resizable=0;endArrow=blockThin;endFill=1;" target="42S-9cdtMjvBYVv3p4ut-9">
+        <mxCell id="e6" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s1" value="«include»">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="42S-9cdtMjvBYVv3p4ut-3" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Registrar informacion del paciente" vertex="1">
-          <mxGeometry height="80" width="120" x="190" y="320" as="geometry" />
+        <mxCell id="e7" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s2" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="42S-9cdtMjvBYVv3p4ut-7" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Ingresar nombre completo" vertex="1">
-          <mxGeometry height="80" width="120" x="380" y="220" as="geometry" />
+        <mxCell id="e8" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s3" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="42S-9cdtMjvBYVv3p4ut-8" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Ingresar numero del paciente" vertex="1">
-          <mxGeometry height="80" width="120" x="380" y="320" as="geometry" />
+        <mxCell id="e9" edge="1" parent="1" source="m" style="endArrow=blockThin;dashed=1;html=1;endFill=1;fontSize=10;labelBackgroundColor=#ffffff;" target="s4" value="«include»">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="42S-9cdtMjvBYVv3p4ut-9" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;" value="Validar formato y datos obligatorios" vertex="1">
-          <mxGeometry height="80" width="120" x="380" y="440" as="geometry" />
-        </mxCell>
-        <mxCell id="42S-9cdtMjvBYVv3p4ut-13" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=none;resizable=0;" value="Include" vertex="1">
-          <mxGeometry height="30" width="60" x="300" y="290" as="geometry" />
-        </mxCell>
-        <mxCell id="42S-9cdtMjvBYVv3p4ut-14" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=none;resizable=0;" value="Include" vertex="1">
-          <mxGeometry height="30" width="60" x="310" y="340" as="geometry" />
-        </mxCell>
-        <mxCell id="42S-9cdtMjvBYVv3p4ut-15" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontFamily=Helvetica;fontSize=11;fontColor=default;labelBackgroundColor=none;resizable=0;" value="Include" vertex="1">
-          <mxGeometry height="30" width="60" x="300" y="410" as="geometry" />
-        </mxCell>
-        <mxCell id="42S-9cdtMjvBYVv3p4ut-21" parent="1" style="swimlane;whiteSpace=wrap;html=1;" value="CU-02: Registrar informacion del paciente" vertex="1">
-          <mxGeometry height="360" width="370" x="170" y="170" as="geometry" />
+        <mxCell id="e10" edge="1" parent="1" source="a-administrador-de-la-clínica-admin" style="endArrow=block;endFill=0;html=1;" target="a-auxiliar">
+          <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>

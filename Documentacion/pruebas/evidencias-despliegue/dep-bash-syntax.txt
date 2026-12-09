@@ -1,0 +1,16 @@
+# Validación de sintaxis de scripts de despliegue (bash -n)
+# Fecha (UTC): 2026-12-09T02:50:30Z
+# Comando: bash -n <script> para cada script
+
+OK   Desarrollo/deploy/auto-deploy.sh
+OK   Desarrollo/deploy/backup-db.sh
+OK   Desarrollo/deploy/bootstrap-vm.sh
+OK   Desarrollo/deploy/deploy.sh
+OK   Desarrollo/deploy/init-db.sh
+OK   Desarrollo/deploy/smoke-test.sh
+OK   Desarrollo/deploy/sync-secrets.sh
+OK   Desarrollo/deploy/tests/auto-deploy-test.sh
+OK   Desarrollo/deploy/tests/deploy-test.sh
+OK   Desarrollo/deploy/tests/sync-secrets-test.sh
+
+# Resultado: todos los scripts pasan la verificación de sintaxis (exit 0).

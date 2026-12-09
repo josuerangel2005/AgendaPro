@@ -83,3 +83,35 @@ Nota: CU-16 y CU-17 también cubren parte de lo que CU-09 y CU-04 insinuaban; se
 - El plan de pruebas es la fuente de requisitos; los nombres y la numeración de RF se citan de su sección 12. Los casos `CP-*` citados son los que cubren cada flujo.
 - No se verificó el comportamiento en ejecución (no se levantó la aplicación); la coincidencia se estableció por lectura de controladores, configuración de seguridad, rutas del frontend y migraciones.
 - La regeneración de PNG se hizo en este entorno con draw.io 32.7.4. Si el equipo usa otra versión, puede repetir la exportación; los `.drawio` son la fuente de verdad.
+
+## 7. Cambios aplicados el 2026-12-08
+
+Se aplicaron los hallazgos de `odd/briefs/D4-review.md` (verificados contra `RolePermissions.java`, `SecurityConfig.java`, `V34__multi_role_and_admin.sql` y `MfaPolicy.java`). Todos los diagramas se reescribieron como XML sin comprimir con el estilo nativo de `CU-01`/`CU-14`/`CU-17`: frontera `swimlane`, casos de uso en elipse gris `#F1F1F1`, actores `umlActor`, asociaciones sin flecha, `«include»`/`«extend»` discontinuos y generalización con triángulo hueco. Los `CU-03` a `CU-10` eran importaciones de PlantUML: se eliminó el atributo `plantUmlData` y las envolturas `UserObject` para que el XML sea editable directamente, porque mantener el texto PlantUML sincronizado con el dibujo no era viable; el contenido y el estilo visual se conservaron.
+
+Reglas de actores aplicadas: ADMIN hereda todo lo de Auxiliar y añade reportes y desactivar/reactivar personal y restablecer MFA; Auxiliar gestiona agenda, citas, pacientes, procedimientos, configuración de la clínica y alta de personal; Odontólogo solo consulta su agenda y su perfil; el Administrador de plataforma no tiene permisos de clínica; el MFA es obligatorio para Auxiliar, ADMIN y Administrador de plataforma.
+
+- **CU-01**: los «include» ahora nombran odontólogo, procedimiento y día y hora; la relación mal dibujada «Seleccionar tipo de consulta → CU-01» se sustituyó por flechas correctas desde el caso base; actor «Paciente (no autenticado)».
+- **CU-02**: «Ingresar número del paciente» pasó a «Ingresar el celular del paciente»; se agregaron «Verificar el celular del paciente (CU-14)» y «Aceptar la autorización de tratamiento de datos (CU-18)»; se añadió el caso «Gestionar pacientes» (Auxiliar/ADMIN) y el actor ADMIN por generalización.
+- **CU-03**: actor «Paciente (no autenticado)»; incluye CU-14 y la autorización de datos (CU-18).
+- **CU-04**: incluye CU-02 como «paciente existente o nuevo»; actor ADMIN por generalización.
+- **CU-05**: se eliminó la extensión errónea CU-06 → CU-05; se agregó «Generar el enlace de gestión de la cita»; actor secundario Meta/WhatsApp; se agregó «Registrar el estado de entrega (CU-13)».
+- **CU-06**: actor «Paciente (no autenticado)» con acceso por enlace/token; se eliminó la extensión a CU-05; se agregó «Eliminar mis datos (CU-18)» como extensión.
+- **CU-07**: actores «Odontólogo», «Auxiliar», ADMIN y Administrador de plataforma; la plataforma participa en el inicio de sesión y en «Gestionar el MFA propio». El inicio de sesión incluye «Verificar el segundo factor (MFA)»; ADMIN hereda las asociaciones de Auxiliar.
+- **CU-08**: «Odontólogo/Especialista» pasó a «Odontólogo»; el Odontólogo solo se asocia a «Consultar su agenda»; «Actualizar la agenda» queda para Auxiliar (y ADMIN por herencia).
+- **CU-09**: se eliminó «Validar tiempo y cruces de horario» (pertenece al agendamiento); la duración se muestra como 5–480 min, igual que CU-16.
+- **CU-10**: actor único ADMIN; se agregaron «Consultar el historial» y «Exportar el reporte (PDF/CSV)» como extensiones.
+- **CU-11**: se eliminó la auto-inclusión; «Configurar la marca» salió a CU-19 y la conexión de WhatsApp a CU-20; se agregó «Gestionar el personal de plataforma».
+- **CU-12**: actores Auxiliar, Odontólogo, ADMIN y Administrador de plataforma; actor externo Correo electrónico.
+- **CU-13**: el Sistema registra por webhook (Meta/WhatsApp) y el personal consulta el estado de entrega.
+- **CU-14**: sin cambios de contenido; PNG regenerado.
+- **CU-15**: asociaciones simétricas de Auxiliar, Odontólogo y ADMIN con el perfil; «Consultar la ficha pública del odontólogo» asociada al Paciente.
+- **CU-16**: actor ADMIN por generalización; incluye «Definir la duración (5–480 min)».
+- **CU-17**: «Desactivar o reactivar la cuenta» y «Restablecer el MFA» solo ADMIN; «Agregar odontólogo/auxiliar» Auxiliar (y ADMIN por herencia).
+- **CU-18** (nuevo): «Proteger los datos personales (RF16)» — el caso del paciente incluye la autorización de tratamiento de datos y WhatsApp y la consulta de la política de privacidad. Exportar datos de un paciente es un caso independiente y exclusivo de ADMIN; «Eliminar mis datos» extiende CU-06.
+- **CU-19** (nuevo): «Configurar la clínica» — marca (logo, favicon, colores), galería, texto de política de privacidad y horarios.
+- **CU-20** (nuevo): «Conectar el WhatsApp de la clínica» — registro integrado (embedded signup), autorización con Meta y registro del número.
+- **CU_General**: actor ADMIN con generalización hacia Auxiliar; actores corregidos en CU-10, CU-12 y CU-17; el personal consulta CU-13; se agregaron CU-18, CU-19 y CU-20 y el sistema externo Correo electrónico. Los casos se agrupan en cuatro vistas del mismo sistema. Los actores con el mismo nombre representan el mismo rol; cada asociación es una línea recta independiente.
+
+Nota de trazabilidad: las asociaciones de los actores se dibujan contra el caso de uso base, no contra los casos incluidos (por ejemplo, «Solicitar el enlace de recuperación» se alcanza desde CU-12). Es la práctica UML habitual y evita líneas que cruzan el diagrama.
+
+Todos los PNG se regeneraron con draw.io 32.8.0 (`drawio -x -f png -b 10 --no-sandbox`).

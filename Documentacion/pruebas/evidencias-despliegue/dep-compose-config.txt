@@ -1,0 +1,6 @@
+time="2026-12-08T21:46:04-05:00" level=warning msg="The \"API_TAG\" variable is not set. Defaulting to a blank string."
+error while interpolating services.api.environment.DB_OWNER_PASSWORD: required variable POSTGRES_PASSWORD is missing a value: set POSTGRES_PASSWORD in /opt/agendapro/db.env
+error while interpolating services.api.environment.DB_PASSWORD: required variable APP_DB_PASSWORD is missing a value: set APP_DB_PASSWORD in /opt/agendapro/db.env
+error while interpolating services.api.environment.PLATFORM_DB_PASSWORD: required variable PLATFORM_DB_PASSWORD is missing a value: set PLATFORM_DB_PASSWORD in /opt/agendapro/db.env
+error while interpolating services.api.image: required variable API_TAG is missing a value: set API_TAG in /opt/agendapro/.env
+error while interpolating services.caddy.environment.API_DOMAIN: required variable API_DOMAIN is missing a value: set API_DOMAIN in /opt/agendapro/.env
