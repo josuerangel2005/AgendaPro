@@ -10,6 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import co.edu.unipamplona.villadent.modules.clinics.domain.error.ClinicNotFoundException;
 import co.edu.unipamplona.villadent.modules.clinics.domain.error.InvalidClinicSettingsException;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.Clinic;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicSlug;
@@ -19,7 +20,6 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.SaveCli
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.SaveClinicEmailCredentialsUseCase.SaveClinicEmailCredentialsCommand;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.CredentialCipher;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.PlatformClinicRepository;
-import co.edu.unipamplona.villadent.shared.error.NotFoundException;
 import java.lang.reflect.RecordComponent;
 import java.util.Arrays;
 import java.util.Optional;
@@ -91,8 +91,8 @@ class SaveClinicEmailCredentialsServiceTest {
     void unknownClinicIsNotFound() {
         when(clinics.findById(CLINIC_ID)).thenReturn(Optional.empty());
 
-        NotFoundException error = catchThrowableOfType(
-                NotFoundException.class, () -> service.save(CLINIC_ID, command()));
+        ClinicNotFoundException error = catchThrowableOfType(
+                ClinicNotFoundException.class, () -> service.save(CLINIC_ID, command()));
 
         assertThat(error).hasMessage("No se encontró la clínica.");
         verify(clinics, never()).saveEmailCredentials(anyLong(), any(), any());
@@ -165,6 +165,6 @@ class SaveClinicEmailCredentialsServiceTest {
 
     private static Clinic clinic() {
         return new Clinic(CLINIC_ID, new ClinicSlug("villadent"), "Centro Odontológico Villadent",
-                "Villadent", null, null, null, "America/Bogota", "57", true);
+                "Villadent", null, null, null, "America/Bogota", "57", true, null);
     }
 }

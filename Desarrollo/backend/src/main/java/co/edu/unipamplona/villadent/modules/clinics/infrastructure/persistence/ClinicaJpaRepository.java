@@ -8,7 +8,9 @@ import org.springframework.data.repository.query.Param;
 
 public interface ClinicaJpaRepository extends JpaRepository<ClinicaJpaEntity, Long> {
 
-    Optional<ClinicaJpaEntity> findBySlug(String slug);
+    Optional<ClinicaJpaEntity> findBySlugAndDeletedAtIsNull(String slug);
+
+    Optional<ClinicaJpaEntity> findByIdAndDeletedAtIsNull(Long id);
 
     @Query(value = """
             SELECT c.*
@@ -18,6 +20,7 @@ public interface ClinicaJpaRepository extends JpaRepository<ClinicaJpaEntity, Lo
                AND d.verificado = TRUE
                AND d.liberado_en IS NULL
                AND c.activa = TRUE
+               AND c.eliminada_en IS NULL
             """, nativeQuery = true)
     Optional<ClinicaJpaEntity> findByVerifiedDomain(@Param("domain") String domain);
 
@@ -28,6 +31,7 @@ public interface ClinicaJpaRepository extends JpaRepository<ClinicaJpaEntity, Lo
              WHERE d.verificado = TRUE
                AND d.liberado_en IS NULL
                AND c.activa = TRUE
+               AND c.eliminada_en IS NULL
             """, nativeQuery = true)
     List<String> findVerifiedDomains();
 
@@ -47,6 +51,7 @@ public interface ClinicaJpaRepository extends JpaRepository<ClinicaJpaEntity, Lo
                AND d.verificado = TRUE
                AND d.liberado_en IS NULL
                AND c.activa = TRUE
+               AND c.eliminada_en IS NULL
              ORDER BY d.dominio
              LIMIT 1
             """, nativeQuery = true)

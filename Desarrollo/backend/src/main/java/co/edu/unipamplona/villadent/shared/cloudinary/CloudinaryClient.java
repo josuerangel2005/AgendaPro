@@ -100,6 +100,24 @@ public class CloudinaryClient {
                 });
     }
 
+    public boolean destroy(String resourceType, String publicId) {
+        if (publicId == null || publicId.isBlank()) {
+            return false;
+        }
+        requireCredentials();
+        var params = new TreeMap<String, String>();
+        params.put("public_id", publicId);
+        params.put("timestamp", timestamp());
+        var form = new LinkedMultiValueMap<String, Object>();
+        params.forEach(form::add);
+        form.add("api_key", apiKey);
+        form.add("signature", sign(params));
+        client.post().uri("/v1_1/{cloud}/{resource}/destroy", cloudName, resourceType)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED).body(form)
+                .retrieve().toBodilessEntity();
+        return true;
+    }
+
     private void requireCredentials() {
         if (cloudName.isBlank() || apiKey.isBlank() || apiSecret.isBlank()) {
             throw new IllegalStateException("Cloudinary credentials are not configured");

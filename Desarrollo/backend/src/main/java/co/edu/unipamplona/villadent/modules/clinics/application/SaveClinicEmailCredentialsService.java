@@ -1,12 +1,12 @@
 package co.edu.unipamplona.villadent.modules.clinics.application;
 
+import co.edu.unipamplona.villadent.modules.clinics.domain.error.ClinicNotFoundException;
 import co.edu.unipamplona.villadent.modules.clinics.domain.error.InvalidClinicSettingsException;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.EmailCredentials;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetClinicEmailCredentialsUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.SaveClinicEmailCredentialsUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.CredentialCipher;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.PlatformClinicRepository;
-import co.edu.unipamplona.villadent.shared.error.NotFoundException;
 
 /**
  * Stores the SMTP mailbox of a clinic from the platform screen. What is stored is an
@@ -35,7 +35,7 @@ public class SaveClinicEmailCredentialsService implements SaveClinicEmailCredent
     @Override
     public ClinicEmailCredentialsResult save(long clinicId, SaveClinicEmailCredentialsCommand command) {
         clinics.findById(clinicId)
-                .orElseThrow(() -> new NotFoundException("No se encontró la clínica."));
+                .orElseThrow(ClinicNotFoundException::new);
         String host = requireText(command.host(), "El servidor SMTP es obligatorio.", 255);
         int port = requirePort(command.port());
         String user = requireText(command.user(), "El usuario SMTP es obligatorio.", 255);

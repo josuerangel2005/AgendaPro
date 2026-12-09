@@ -21,4 +21,9 @@ public class CloudinaryAssistantPhotoStorage implements AssistantPhotoStorage {
         }
         return new StoredImage(asset.secureUrl(), asset.publicId());
     }
+
+    @Override
+    public void purge(String publicId) {
+        client.destroy("image", publicId);
+    }
 }

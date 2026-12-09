@@ -20,4 +20,9 @@ public class CloudinaryImageStorage implements ImageStorage {
         }
         return new StoredImage(asset.secureUrl(), asset.publicId());
     }
+
+    @Override
+    public void purge(String publicId) {
+        client.destroy("image", publicId);
+    }
 }

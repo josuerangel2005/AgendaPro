@@ -59,7 +59,17 @@ class ClinicGalleryIntegrationTest {
         @Bean
         @Primary
         ClinicGalleryStorage fakeClinicGalleryStorage() {
-            return FakeGalleryStorage::next;
+            return new ClinicGalleryStorage() {
+                @Override
+                public StoredImage store(byte[] bytes, String contentType) {
+                    return next(bytes, contentType);
+                }
+
+                @Override
+                public void purge(String publicId) {
+                    // The fake keeps no remote asset to remove.
+                }
+            };
         }
 
         static ClinicGalleryStorage.StoredImage next(byte[] bytes, String contentType) {

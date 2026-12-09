@@ -32,4 +32,9 @@ public class ClinicGalleryCloudinaryStorage implements ClinicGalleryStorage {
         }
         return new StoredImage(asset.publicId(), asset.secureUrl());
     }
+
+    @Override
+    public void purge(String publicId) {
+        client.destroy("image", publicId);
+    }
 }

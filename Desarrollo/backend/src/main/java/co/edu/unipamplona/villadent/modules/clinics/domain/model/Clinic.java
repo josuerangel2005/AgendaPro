@@ -1,5 +1,7 @@
 package co.edu.unipamplona.villadent.modules.clinics.domain.model;
 
+import java.time.Instant;
+
 public record Clinic(
         Long id,
         ClinicSlug slug,
@@ -10,7 +12,8 @@ public record Clinic(
         String whatsapp,
         String timeZone,
         String countryCode,
-        boolean active) {
+        boolean active,
+        Instant deletedAt) {
 
     public Clinic {
         if (slug == null) {

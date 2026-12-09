@@ -5,9 +5,12 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicSchedule;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.EmailCredentials;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ReminderTimes;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.WhatsAppCredentials;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ClinicDataExport;
 import co.edu.unipamplona.villadent.modules.users.domain.model.User;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Platform administration. Every method runs outside row level security, through
@@ -62,6 +65,56 @@ public interface PlatformClinicRepository {
      */
     void saveEmailCredentials(long clinicId, EmailCredentials credentials, Long createdBy);
 
+
+    /** The 25 tables that hold clinic-scoped rows, including the {@code clinicas} tombstone. */
+    Set<String> CLINIC_SCOPED_TABLES = Set.of(
+            "clinicas",
+            "dominios_clinica",
+            "horarios_clinica",
+            "configuracion_clinica",
+            "credenciales_whatsapp",
+            "credenciales_correo",
+            "usuarios",
+            "odontologos",
+            "horarios_odontologo",
+            "procedimientos",
+            "procedimiento_odontologos",
+            "pacientes",
+            "citas",
+            "recordatorios",
+            "reportes_generados",
+            "codigos_verificacion",
+            "tokens_verificacion",
+            "tokens_verificacion_correo",
+            "codigos_recuperacion_mfa",
+            "auxiliares",
+            "tokens_restablecimiento_password",
+            "intenciones_embedded_signup",
+            "imagenes_clinica",
+            "codigos_cambio_password",
+            "autorizaciones_datos_personales");
+
+    /** Complete export of one clinic; never includes password hashes, MFA secrets or tokens. */
+    ClinicDataExport exportClinicData(long clinicId);
+
+    /**
+     * Public ids of the Cloudinary assets that belong to one clinic, read before
+     * {@link #purgeClinic(long, Instant)} removes their rows.
+     */
+    ClinicImageAssets findImageAssets(long clinicId);
+
+    /**
+     * Deletes every clinic-scoped row of a suspended clinic and leaves a tombstone,
+     * inside one transaction of the platform pool. External image removal happens
+     * after the commit, so a Cloudinary failure never rolls these rows back.
+     */
+    void purgeClinic(long clinicId, Instant deletedAt);
+
+    record ClinicImageAssets(
+            List<String> galleryPublicIds,
+            List<String> assistantPublicIds,
+            List<String> dentistPublicIds) {
+    }
 
     record NewClinic(
             String slug,

@@ -8,5 +8,6 @@ public record PlatformClinicSummary(
         String timeZone,
         String countryCode,
         boolean active,
-        String customDomain) {
+        String customDomain,
+        String deletedAt) {
 }

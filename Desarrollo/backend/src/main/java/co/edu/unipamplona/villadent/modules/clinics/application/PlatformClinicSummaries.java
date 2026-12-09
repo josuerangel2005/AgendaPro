@@ -17,6 +17,7 @@ final class PlatformClinicSummaries {
                 clinic.timeZone(),
                 clinic.countryCode(),
                 clinic.active(),
-                customDomain);
+                customDomain,
+                clinic.deletedAt() == null ? null : clinic.deletedAt().toString());
     }
 }

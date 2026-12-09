@@ -19,5 +19,6 @@ public record PlatformClinicResponse(
         String countryCode,
         boolean active,
         String customDomain,
-        boolean invitationDelivered) {
+        boolean invitationDelivered,
+        String deletedAt) {
 }
