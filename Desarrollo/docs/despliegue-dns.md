@@ -185,6 +185,7 @@ clínica por defecto de desarrollo.
 - `APP_MANAGE_LINK_BASE` vacío en producción, para que el enlace de gestión use el dominio
   de la clínica; solo se fija en desarrollo y e2e.
 - **Meta:** una sola app de Meta de la plataforma; cada clínica con su propia WABA y su
-  número. El botón de la plantilla de recordatorio lleva una URL fija, así que al cambiar el
-  dominio de una clínica hay que revisar en la consola de Meta que el prefijo sea el host
-  público correcto `<dominio de la clínica>/cita/` y que la plantilla siga aprobada.
+  número. Los botones de las plantillas de recordatorio y confirmación llevan una URL fija,
+  así que al cambiar el dominio de una clínica hay que revisar en la consola de Meta que el
+  prefijo de ambas sea el host público correcto `<dominio de la clínica>/cita/` y que las
+  plantillas sigan aprobadas.
