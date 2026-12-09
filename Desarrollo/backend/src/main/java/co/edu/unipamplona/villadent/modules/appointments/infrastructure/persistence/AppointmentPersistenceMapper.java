@@ -20,6 +20,7 @@ public interface AppointmentPersistenceMapper {
     @Mapping(target = "status", expression = "java(appointment.status())")
     @Mapping(target = "origin", expression = "java(appointment.origin())")
     @Mapping(target = "tokenHash", expression = "java(appointment.tokenHash())")
+    @Mapping(target = "confirmationTokenHash", expression = "java(appointment.confirmationTokenHash())")
     @Mapping(target = "version", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
@@ -36,7 +37,9 @@ public interface AppointmentPersistenceMapper {
     @Mapping(target = "status", source = "entity.status")
     @Mapping(target = "origin", source = "entity.origin")
     @Mapping(target = "tokenHash", source = "entity.tokenHash")
+    @Mapping(target = "confirmationTokenHash", source = "entity.confirmationTokenHash")
     @Mapping(target = "withTokenHash", ignore = true)
+    @Mapping(target = "withConfirmationTokenHash", ignore = true)
     @Mapping(target = "withStatus", ignore = true)
     Appointment toDomain(AppointmentJpaEntity entity);
 }

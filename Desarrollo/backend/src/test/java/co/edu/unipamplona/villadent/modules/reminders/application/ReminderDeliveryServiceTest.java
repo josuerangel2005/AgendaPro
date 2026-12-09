@@ -25,6 +25,7 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -128,21 +129,26 @@ class ReminderDeliveryServiceTest {
     }
 
     @Test
-    void aConfirmationDoesNotIssueAManageLink() {
+    @DisplayName("CP-RF06-08: the confirmation also carries a working manage link")
+    void aConfirmationIssuesItsOwnManageLink() {
         Reminder confirmation = new Reminder(
                 9L, 7L, ReminderKind.CONFIRMACION, LocalDateTime.of(2026, 10, 26, 8, 0),
                 null, ReminderStatus.PROGRAMADO, 0, null);
         when(reminders.findById(9L)).thenReturn(Optional.of(confirmation));
         when(appointments.find(7L)).thenReturn(Optional.of(view(true, true)));
+        when(tokenGenerator.generate()).thenReturn("raw-confirmation-token");
+        when(tokenGenerator.hash("raw-confirmation-token")).thenReturn("hashed-confirmation-token");
         when(reminders.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
         service.deliver(9L);
 
+        verify(attachManageToken).attachConfirmation(7L, "hashed-confirmation-token");
         verify(attachManageToken, never()).attach(any(), any());
         verify(sender).send(org.mockito.ArgumentMatchers.argThat(
                 message -> message.kind() == ReminderKind.CONFIRMACION
-                        && message.manageUrl() == null
-                        && message.manageToken() == null));
+                        && message.manageUrl().equals(
+                                "http://localhost:4200/cita/raw-confirmation-token")
+                        && message.manageToken().equals("raw-confirmation-token")));
     }
 
     @Test

@@ -74,10 +74,10 @@ public class WhatsAppReminderSender implements ReminderSender {
                 text(message.time().format(TIME)),
                 text(message.dentistName()),
                 text(message.procedureName()))));
-        if (message.kind() == ReminderKind.RECORDATORIO) {
-            // The approved template holds the fixed URL prefix (the host of the
-            // clinic); WhatsApp appends this parameter to it, so only the token
-            // goes here. The confirmation has no manage link.
+        if (message.manageToken() != null) {
+            // Each approved template holds its own fixed URL prefix (the host of
+            // the clinic); WhatsApp appends this parameter to it, so only the
+            // token goes here.
             components.add(Map.of("type", "button", "sub_type", "url", "index", "0",
                     "parameters", List.of(text(message.manageToken()))));
         }

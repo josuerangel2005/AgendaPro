@@ -14,13 +14,18 @@ import co.edu.unipamplona.villadent.modules.appointments.domain.model.Appointmen
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.BookAppointmentUseCase;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.BookAppointmentUseCase.BookAppointmentCommand;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivens.AppointmentRepository;
+import co.edu.unipamplona.villadent.modules.clinics.domain.model.WhatsAppCredentials;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.ClinicRepository;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.CredentialCipher;
 import co.edu.unipamplona.villadent.modules.dentists.domain.model.Dentist;
 import co.edu.unipamplona.villadent.modules.dentists.domain.model.Schedule;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivens.DentistRepository;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivens.ScheduleRepository;
 import co.edu.unipamplona.villadent.modules.procedures.domain.model.Procedure;
 import co.edu.unipamplona.villadent.modules.procedures.domain.ports.drivens.ProcedureRepository;
+import co.edu.unipamplona.villadent.modules.reminders.domain.model.ReminderKind;
 import co.edu.unipamplona.villadent.modules.reminders.domain.ports.drivers.SendDueRemindersUseCase;
+import co.edu.unipamplona.villadent.shared.tenancy.TenantContext;
 import co.edu.unipamplona.villadent.support.CapturingReminderSender;
 import co.edu.unipamplona.villadent.support.MutableClock;
 import co.edu.unipamplona.villadent.support.ReminderTestConfiguration;
@@ -84,6 +89,12 @@ class ManagedAppointmentIntegrationTest {
     @Autowired
     private ProcedureRepository procedures;
 
+    @Autowired
+    private ClinicRepository clinics;
+
+    @Autowired
+    private CredentialCipher cipher;
+
     private Dentist dentist;
 
     private Procedure procedure;
@@ -92,6 +103,9 @@ class ManagedAppointmentIntegrationTest {
     void setUp() {
         clock.set(LocalDateTime.of(2026, 10, 25, 9, 0));
         sender.clear();
+        clinics.saveWhatsAppCredentials(TenantContext.DEFAULT_CLINIC_ID, new WhatsAppCredentials(
+                "demo-phone-number-id", "573000000000", cipher.encrypt("token"),
+                "recordatorio_cita", "verificacion_demo", "confirmacion_cita", "es", true));
         dentist = dentists.save(Dentist.create(
                 "Dra. Camila Ortiz " + UUID.randomUUID(), "Ortodoncia", null));
         int day = MONDAY.getDayOfWeek().getValue();
@@ -125,13 +139,22 @@ class ManagedAppointmentIntegrationTest {
     }
 
     private String tokenFor(LocalTime time) {
+        return tokenFor(ReminderKind.RECORDATORIO, time, "No reminder sent for " + time);
+    }
+
+    private String confirmationTokenFor(LocalTime time) {
+        return tokenFor(ReminderKind.CONFIRMACION, time, "No confirmation sent for " + time);
+    }
+
+    private String tokenFor(ReminderKind kind, LocalTime time, String missingMessage) {
         return sender.messages().stream()
+                .filter(message -> message.kind() == kind)
                 .filter(message -> message.dentistName().equals(dentist.name()))
                 .filter(message -> message.time().equals(time))
                 .filter(message -> message.manageUrl() != null)
                 .findFirst()
                 .map(message -> message.manageUrl().substring(MANAGE_BASE.length()))
-                .orElseThrow(() -> new AssertionError("No reminder sent for " + time));
+                .orElseThrow(() -> new AssertionError(missingMessage));
     }
 
     private String manageUrl(String token) {
@@ -149,6 +172,22 @@ class ManagedAppointmentIntegrationTest {
                 .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.date").value("2026-10-26"))
                 .andExpect(jsonPath("$.time").value("10:00"))
+                .andExpect(jsonPath("$.status").value("PENDIENTE"));
+
+        mockMvc.perform(post(manageUrl(token) + "/confirm"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CONFIRMADA"));
+    }
+
+    @Test
+    @DisplayName("CP-RF06-08: the confirmation link manages the appointment")
+    void confirmationLinkManagesTheAppointment() throws Exception {
+        Long id = book(LocalTime.of(10, 0));
+        String token = confirmationTokenFor(LocalTime.of(10, 0));
+
+        mockMvc.perform(get(manageUrl(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.status").value("PENDIENTE"));
 
         mockMvc.perform(post(manageUrl(token) + "/confirm"))

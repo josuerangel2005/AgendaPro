@@ -20,4 +20,12 @@ public class AttachManageTokenService implements AttachManageTokenUseCase {
                 .orElseThrow(() -> new NotFoundException("No se encontró la cita."));
         appointments.save(appointment.withTokenHash(tokenHash));
     }
+
+    @Override
+    @Transactional
+    public void attachConfirmation(Long appointmentId, String tokenHash) {
+        var appointment = appointments.findById(appointmentId)
+                .orElseThrow(() -> new NotFoundException("No se encontró la cita."));
+        appointments.save(appointment.withConfirmationTokenHash(tokenHash));
+    }
 }

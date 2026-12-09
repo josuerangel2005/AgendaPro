@@ -32,5 +32,11 @@ public class ManageLinkIssuer {
         return new ManageLink(token, manageLinkBase.base() + token);
     }
 
+    public ManageLink issueConfirmation(Long appointmentId) {
+        String token = tokenGenerator.generate();
+        attachManageToken.attachConfirmation(appointmentId, tokenGenerator.hash(token));
+        return new ManageLink(token, manageLinkBase.base() + token);
+    }
+
     public record ManageLink(String token, String url) {}
 }

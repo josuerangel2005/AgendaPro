@@ -71,16 +71,13 @@ public class ReminderDeliveryService {
             return;
         }
         ReminderAppointment view = appointment.get();
-        // Only the reminder carries a manage link. The confirmation must not
-        // issue one: it would rotate the hash and break the link the patient
-        // receives with the reminder.
-        String manageUrl = null;
-        String manageToken = null;
-        if (reminder.kind() == ReminderKind.RECORDATORIO) {
-            var link = manageLinks.issue(view.id());
-            manageUrl = link.url();
-            manageToken = link.token();
-        }
+        // Each message gets its own token and hash column: issuing the reminder
+        // link must not invalidate the link already sent in the confirmation.
+        var link = reminder.kind() == ReminderKind.CONFIRMACION
+                ? manageLinks.issueConfirmation(view.id())
+                : manageLinks.issue(view.id());
+        String manageUrl = link.url();
+        String manageToken = link.token();
         String messageId = sender.send(new ReminderMessage(
                 reminder.kind(),
                 view.patientName(),

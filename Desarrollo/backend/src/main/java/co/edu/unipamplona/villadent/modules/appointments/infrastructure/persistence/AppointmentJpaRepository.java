@@ -15,7 +15,12 @@ public interface AppointmentJpaRepository extends JpaRepository<AppointmentJpaEn
 
     List<AppointmentJpaEntity> findByDate(LocalDate date);
 
-    Optional<AppointmentJpaEntity> findByTokenHash(String tokenHash);
+    @Query("""
+            select appointment from AppointmentJpaEntity appointment
+            where appointment.tokenHash = :tokenHash
+               or appointment.confirmationTokenHash = :tokenHash
+            """)
+    Optional<AppointmentJpaEntity> findByTokenHash(@Param("tokenHash") String tokenHash);
 
     @Query("""
             select appointment from AppointmentJpaEntity appointment

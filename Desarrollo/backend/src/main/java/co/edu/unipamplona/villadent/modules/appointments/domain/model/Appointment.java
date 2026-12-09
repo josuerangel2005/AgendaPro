@@ -10,6 +10,10 @@ import java.util.Objects;
 
 public final class Appointment {
 
+    @java.lang.annotation.Target(java.lang.annotation.ElementType.CONSTRUCTOR)
+    @interface Default {
+    }
+
     private final Long id;
     private final String code;
     private final Long patientId;
@@ -21,6 +25,7 @@ public final class Appointment {
     private final AppointmentStatus status;
     private final AppointmentOrigin origin;
     private final String tokenHash;
+    private final String confirmationTokenHash;
 
     public static final String PUBLIC_CONFLICT =
             "Este horario acaba de ser ocupado. Por favor elige otro.";
@@ -39,6 +44,24 @@ public final class Appointment {
             AppointmentStatus status,
             AppointmentOrigin origin,
             String tokenHash) {
+        this(id, code, patientId, dentistId, procedureId, date, time, durationMinutes,
+                status, origin, tokenHash, null);
+    }
+
+    @Default
+    public Appointment(
+            Long id,
+            String code,
+            Long patientId,
+            Long dentistId,
+            Long procedureId,
+            LocalDate date,
+            LocalTime time,
+            int durationMinutes,
+            AppointmentStatus status,
+            AppointmentOrigin origin,
+            String tokenHash,
+            String confirmationTokenHash) {
         if (patientId == null || dentistId == null || procedureId == null) {
             throw new IllegalArgumentException("An appointment needs a patient, a dentist and a procedure.");
         }
@@ -56,6 +79,7 @@ public final class Appointment {
         this.status = Objects.requireNonNull(status, "status");
         this.origin = Objects.requireNonNull(origin, "origin");
         this.tokenHash = tokenHash;
+        this.confirmationTokenHash = confirmationTokenHash;
     }
 
     public static Appointment book(
@@ -84,7 +108,7 @@ public final class Appointment {
     public Appointment cancel() {
         return new Appointment(
                 id, code, patientId, dentistId, procedureId, date, time, durationMinutes,
-                AppointmentStatus.CANCELADA, origin, tokenHash);
+                AppointmentStatus.CANCELADA, origin, tokenHash, confirmationTokenHash);
     }
 
     public Appointment confirm() {
@@ -93,7 +117,7 @@ public final class Appointment {
         }
         return new Appointment(
                 id, code, patientId, dentistId, procedureId, date, time, durationMinutes,
-                AppointmentStatus.CONFIRMADA, origin, tokenHash);
+                AppointmentStatus.CONFIRMADA, origin, tokenHash, confirmationTokenHash);
     }
 
     /**
@@ -113,7 +137,7 @@ public final class Appointment {
         }
         return new Appointment(
                 id, code, patientId, dentistId, procedureId, date, time, durationMinutes,
-                target, origin, tokenHash);
+                target, origin, tokenHash, confirmationTokenHash);
     }
 
     public Appointment reschedule(LocalDate newDate, LocalTime newTime) {
@@ -122,13 +146,19 @@ public final class Appointment {
         }
         return new Appointment(
                 id, code, patientId, dentistId, procedureId, newDate, newTime, durationMinutes,
-                AppointmentStatus.REPROGRAMADA, origin, tokenHash);
+                AppointmentStatus.REPROGRAMADA, origin, tokenHash, confirmationTokenHash);
     }
 
     public Appointment withTokenHash(String newTokenHash) {
         return new Appointment(
                 id, code, patientId, dentistId, procedureId, date, time, durationMinutes,
-                status, origin, newTokenHash);
+                status, origin, newTokenHash, confirmationTokenHash);
+    }
+
+    public Appointment withConfirmationTokenHash(String newConfirmationTokenHash) {
+        return new Appointment(
+                id, code, patientId, dentistId, procedureId, date, time, durationMinutes,
+                status, origin, tokenHash, newConfirmationTokenHash);
     }
 
     public boolean canBeManaged(LocalDateTime now) {
@@ -212,5 +242,9 @@ public final class Appointment {
 
     public String tokenHash() {
         return tokenHash;
+    }
+
+    public String confirmationTokenHash() {
+        return confirmationTokenHash;
     }
 }
