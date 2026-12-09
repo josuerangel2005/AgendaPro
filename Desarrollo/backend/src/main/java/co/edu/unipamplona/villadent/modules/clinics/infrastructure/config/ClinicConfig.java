@@ -1,5 +1,6 @@
 package co.edu.unipamplona.villadent.modules.clinics.infrastructure.config;
 
+import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.application.FindClinicBySlugService;
 import co.edu.unipamplona.villadent.modules.clinics.application.ConfirmClinicSignupService;
 import co.edu.unipamplona.villadent.modules.clinics.application.GetOnboardingChecklistService;
@@ -179,8 +180,9 @@ public class ClinicConfig {
     }
 
     @Bean
-    public ExportClinicDataUseCase exportClinicDataUseCase(PlatformClinicRepository clinics) {
-        return new ExportClinicDataService(clinics);
+    public ExportClinicDataUseCase exportClinicDataUseCase(
+            PlatformClinicRepository clinics, RecordAuditEntryUseCase audit) {
+        return new ExportClinicDataService(clinics, audit);
     }
 
     @Bean
@@ -205,9 +207,11 @@ public class ClinicConfig {
             PlatformClinicRepository clinics,
             @Value("${app.platform.domain:}") String platformDomain,
             @Value("${app.platform.admin-domain:}") String platformAdminDomain,
-            @Value("${app.platform.reserved-hosts:}") String reservedHosts) {
+            @Value("${app.platform.reserved-hosts:}") String reservedHosts,
+            RecordAuditEntryUseCase audit) {
         return new UpdatePlatformClinicService(
-                clinics, platformDomain, platformAdminDomain, ReservedHosts.resolve(reservedHosts));
+                clinics, platformDomain, platformAdminDomain,
+                ReservedHosts.resolve(reservedHosts), audit);
     }
 
     @Bean

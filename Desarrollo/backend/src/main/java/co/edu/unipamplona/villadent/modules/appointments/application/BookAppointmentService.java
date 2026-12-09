@@ -10,6 +10,10 @@ import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.Ap
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.BookAppointmentUseCase;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivens.AppointmentRepository;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivens.ClinicZonePort;
+import co.edu.unipamplona.villadent.modules.audit.domain.model.AuditAction;
+import co.edu.unipamplona.villadent.modules.audit.domain.model.AuditTargetType;
+import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryCommand;
+import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryUseCase;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivers.DentistResult;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivers.FindDentistUseCase;
 import co.edu.unipamplona.villadent.modules.patients.domain.ports.drivers.PatientResult;
@@ -37,6 +41,7 @@ public class BookAppointmentService implements BookAppointmentUseCase {
     private final Clock clock;
     private final ClinicZonePort zones;
     private final EffectiveAvailability availability;
+    private final RecordAuditEntryUseCase audit;
 
     public BookAppointmentService(
             FindDentistUseCase dentists,
@@ -48,7 +53,8 @@ public class BookAppointmentService implements BookAppointmentUseCase {
             RecordPatientDataConsentUseCase consentRecorder,
             Clock clock,
             ClinicZonePort zones,
-            EffectiveAvailability availability) {
+            EffectiveAvailability availability,
+            RecordAuditEntryUseCase audit) {
         this.dentists = dentists;
         this.procedures = procedures;
         this.patients = patients;
@@ -59,6 +65,7 @@ public class BookAppointmentService implements BookAppointmentUseCase {
         this.clock = clock;
         this.zones = zones;
         this.availability = availability;
+        this.audit = audit;
     }
 
     @Override
@@ -108,6 +115,12 @@ public class BookAppointmentService implements BookAppointmentUseCase {
             verificationTokens.consume(command.verificationToken(), command.patientPhone());
         }
         Appointment saved = appointments.save(appointment);
+        RecordAuditEntryCommand createAudit = command.origin() == AppointmentOrigin.MANUAL
+                ? RecordAuditEntryCommand.staff(
+                        AuditAction.CREAR_CITA, AuditTargetType.CITA, String.valueOf(saved.id()))
+                : RecordAuditEntryCommand.patient(
+                        AuditAction.CREAR_CITA, AuditTargetType.CITA, String.valueOf(saved.id()));
+        audit.record(createAudit);
         scheduleReminder.schedule(saved.id());
         if (command.origin() == AppointmentOrigin.WEB) {
             consentRecorder.record(new RecordPatientDataConsentUseCase.RecordPatientDataConsentCommand(

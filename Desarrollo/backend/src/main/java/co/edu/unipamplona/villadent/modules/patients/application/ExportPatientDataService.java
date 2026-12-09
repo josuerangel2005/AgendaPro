@@ -1,6 +1,10 @@
 package co.edu.unipamplona.villadent.modules.patients.application;
 
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.PatientAppointmentsUseCase;
+import co.edu.unipamplona.villadent.modules.audit.domain.model.AuditAction;
+import co.edu.unipamplona.villadent.modules.audit.domain.model.AuditTargetType;
+import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryCommand;
+import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryUseCase;
 import co.edu.unipamplona.villadent.modules.patients.domain.model.DataAuthorization;
 import co.edu.unipamplona.villadent.modules.patients.domain.model.Patient;
 import co.edu.unipamplona.villadent.modules.patients.domain.ports.drivers.ExportPatientDataUseCase;
@@ -18,18 +22,21 @@ public class ExportPatientDataService implements ExportPatientDataUseCase {
     private final PatientRepository patients;
     private final PatientAppointmentsUseCase appointments;
     private final PatientDataAuthorizationRepository authorizations;
+    private final RecordAuditEntryUseCase audit;
 
     public ExportPatientDataService(
             PatientRepository patients,
             PatientAppointmentsUseCase appointments,
-            PatientDataAuthorizationRepository authorizations) {
+            PatientDataAuthorizationRepository authorizations,
+            RecordAuditEntryUseCase audit) {
         this.patients = patients;
         this.appointments = appointments;
         this.authorizations = authorizations;
+        this.audit = audit;
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public PatientDataExport export(Long patientId) {
         Patient patient = patients.findById(patientId)
                 .orElseThrow(() -> new NotFoundException(PATIENT_NOT_FOUND));
@@ -44,6 +51,8 @@ public class ExportPatientDataService implements ExportPatientDataUseCase {
                         summary.dentistId(),
                         summary.procedureId()))
                 .toList();
+        audit.record(RecordAuditEntryCommand.staff(
+                AuditAction.EXPORTAR_DATOS_PACIENTE, AuditTargetType.PACIENTE, String.valueOf(patientId)));
         List<PatientDataExport.AuthorizationData> authorizationData =
                 authorizations.findByPatientId(patientId)
                         .stream()

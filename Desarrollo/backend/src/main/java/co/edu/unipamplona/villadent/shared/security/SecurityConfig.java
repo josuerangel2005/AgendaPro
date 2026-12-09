@@ -271,6 +271,7 @@ public class SecurityConfig {
                         .hasAnyRole("AUXILIAR", "ODONTOLOGO", "ADMIN")
                     .requestMatchers("/api/v1/clinic/**").hasAuthority("clinica:configurar")
                     .requestMatchers("/api/v1/reports/**").hasAuthority("reportes:ver")
+                    .requestMatchers("/api/v1/audit/**").hasAuthority("auditoria:ver")
                     .requestMatchers(HttpMethod.PATCH, "/api/v1/staff/*/desactivar")
                         .hasAuthority("personal:desactivar")
                     .requestMatchers(HttpMethod.POST, "/api/v1/staff/*/mfa/reset")

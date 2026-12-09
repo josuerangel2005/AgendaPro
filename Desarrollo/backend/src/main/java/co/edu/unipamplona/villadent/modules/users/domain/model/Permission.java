@@ -21,7 +21,8 @@ public enum Permission {
     PERSONAL_CREAR("personal:crear"),
     PERSONAL_DESACTIVAR("personal:desactivar"),
     PERFIL_EDITAR("perfil:editar"),
-    REPORTES_VER("reportes:ver");
+    REPORTES_VER("reportes:ver"),
+    AUDITORIA_VER("auditoria:ver");
 
     private final String code;
 

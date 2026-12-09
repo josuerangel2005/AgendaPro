@@ -5,6 +5,10 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicDaySchedu
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicShift;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.EmailCredentials;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.WhatsAppCredentials;
+import co.edu.unipamplona.villadent.modules.audit.domain.model.AuditAction;
+import co.edu.unipamplona.villadent.modules.audit.domain.model.AuditTargetType;
+import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryCommand;
+import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ClinicDataExport;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.PlatformClinicRepository;
 import co.edu.unipamplona.villadent.modules.clinics.domain.error.ClinicNotFoundException;
@@ -87,12 +91,15 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transactions;
+    private final RecordAuditEntryUseCase audit;
 
     public PlatformClinicJdbcAdapter(
             @Qualifier("platformJdbcTemplate") JdbcTemplate platformJdbc,
-            @Qualifier("platformDataSource") DataSource platformDataSource) {
+            @Qualifier("platformDataSource") DataSource platformDataSource,
+            RecordAuditEntryUseCase audit) {
         this.jdbc = platformJdbc;
         this.transactions = new TransactionTemplate(new DataSourceTransactionManager(platformDataSource));
+        this.audit = audit;
     }
 
     @Override
@@ -450,7 +457,7 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
             // behind this transaction and then observes the tombstone instead of deleting
             // the (already gone) rows a second time.
             List<Map<String, Object>> locked = jdbc.queryForList(
-                    "select activa, eliminada_en from clinicas where id_clinica = ? for update",
+                    "select activa, eliminada_en, slug from clinicas where id_clinica = ? for update",
                     clinicId);
             if (locked.isEmpty() || locked.get(0).get("eliminada_en") != null) {
                 throw new ClinicNotFoundException();
@@ -459,6 +466,8 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
                 throw new ConflictException(
                         "CLINIC_ACTIVE", "Suspende la clínica antes de eliminarla.");
             }
+            String slug = String.valueOf(locked.get(0).get("slug"));
+            jdbc.update("delete from auditoria_clinica where id_clinica = ?", clinicId);
             jdbc.update("delete from recordatorios where id_clinica = ?", clinicId);
             jdbc.update("delete from autorizaciones_datos_personales where id_clinica = ?", clinicId);
             jdbc.update("delete from citas where id_clinica = ?", clinicId);
@@ -499,6 +508,14 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
                            whatsapp = null
                      where id_clinica = ?
                     """, timestamp, clinicId);
+            // La bitácora de plataforma no tiene id_clinica, así que sobrevive a la purga
+            // y conserva el registro «clínica eliminada» de esta operación.
+            audit.record(RecordAuditEntryCommand.platform(
+                    AuditAction.ELIMINAR_CLINICA,
+                    AuditTargetType.CLINICA,
+                    String.valueOf(clinicId),
+                    clinicId,
+                    slug));
         });
     }
 

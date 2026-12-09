@@ -6,9 +6,14 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.model.Clinic;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.PlatformClinicSummary;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.UpdatePlatformClinicUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.PlatformClinicRepository;
+import co.edu.unipamplona.villadent.modules.audit.domain.model.AuditAction;
+import co.edu.unipamplona.villadent.modules.audit.domain.model.AuditTargetType;
+import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryCommand;
+import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryUseCase;
 import co.edu.unipamplona.villadent.shared.error.ConflictException;
 import java.util.List;
 import java.util.Locale;
+import org.springframework.transaction.annotation.Transactional;
 
 public class UpdatePlatformClinicService implements UpdatePlatformClinicUseCase {
 
@@ -19,19 +24,23 @@ public class UpdatePlatformClinicService implements UpdatePlatformClinicUseCase 
     private final String platformDomain;
     private final String platformAdminDomain;
     private final List<String> reservedHosts;
+    private final RecordAuditEntryUseCase audit;
 
     public UpdatePlatformClinicService(
             PlatformClinicRepository clinics,
             String platformDomain,
             String platformAdminDomain,
-            List<String> reservedHosts) {
+            List<String> reservedHosts,
+            RecordAuditEntryUseCase audit) {
         this.clinics = clinics;
         this.platformDomain = normalizeConfiguredHost(platformDomain);
         this.platformAdminDomain = normalizeConfiguredHost(platformAdminDomain);
         this.reservedHosts = reservedHosts == null ? List.of() : List.copyOf(reservedHosts);
+        this.audit = audit;
     }
 
     @Override
+    @Transactional("platformTransactionManager")
     public PlatformClinicSummary update(long clinicId, UpdatePlatformClinicCommand command) {
         boolean hasActive = command != null && command.active() != null;
         boolean hasDomain = command != null
@@ -58,6 +67,14 @@ public class UpdatePlatformClinicService implements UpdatePlatformClinicUseCase 
         }
         Clinic updated = clinics.findById(clinicId)
                 .orElseThrow(ClinicNotFoundException::new);
+        if (hasActive) {
+            audit.record(RecordAuditEntryCommand.platform(
+                    command.active() ? AuditAction.REACTIVAR_CLINICA : AuditAction.SUSPENDER_CLINICA,
+                    AuditTargetType.CLINICA,
+                    String.valueOf(clinicId),
+                    clinicId,
+                    updated.slug().value()));
+        }
         return PlatformClinicSummaries.of(updated, domain);
     }
 

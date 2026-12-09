@@ -1,5 +1,6 @@
 package co.edu.unipamplona.villadent.modules.patients.infrastructure.config;
 
+import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryUseCase;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.PatientAppointmentsUseCase;
 import co.edu.unipamplona.villadent.modules.patients.application.AnonymizePatientService;
 import co.edu.unipamplona.villadent.modules.patients.application.ExportPatientDataService;
@@ -37,8 +38,9 @@ public class PatientConfig {
     }
 
     @Bean
-    public ListPatientsUseCase listPatientsUseCase(PatientRepository patients) {
-        return new ListPatientsService(patients);
+    public ListPatientsUseCase listPatientsUseCase(
+            PatientRepository patients, RecordAuditEntryUseCase audit) {
+        return new ListPatientsService(patients, audit);
     }
 
     @Bean
@@ -78,7 +80,8 @@ public class PatientConfig {
     public ExportPatientDataUseCase exportPatientDataUseCase(
             PatientRepository patients,
             PatientAppointmentsUseCase appointments,
-            PatientDataAuthorizationRepository authorizations) {
-        return new ExportPatientDataService(patients, appointments, authorizations);
+            PatientDataAuthorizationRepository authorizations,
+            RecordAuditEntryUseCase audit) {
+        return new ExportPatientDataService(patients, appointments, authorizations, audit);
     }
 }

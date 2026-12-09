@@ -100,7 +100,8 @@ public interface PlatformClinicRepository {
             "intenciones_embedded_signup",
             "imagenes_clinica",
             "codigos_cambio_password",
-            "autorizaciones_datos_personales");
+            "autorizaciones_datos_personales",
+            "auditoria_clinica");
 
     /** Complete export of one clinic; never includes password hashes, MFA secrets or tokens. */
     ClinicDataExport exportClinicData(long clinicId);

@@ -1,5 +1,6 @@
 package co.edu.unipamplona.villadent.modules.appointments.infrastructure.config;
 
+import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryUseCase;
 import co.edu.unipamplona.villadent.modules.appointments.application.AppointmentResultAssembler;
 import co.edu.unipamplona.villadent.modules.appointments.application.AttachManageTokenService;
 import co.edu.unipamplona.villadent.modules.appointments.application.BookAppointmentService;
@@ -77,10 +78,11 @@ public class AppointmentConfig {
             RecordPatientDataConsentUseCase consentRecorder,
             Clock clock,
             ClinicZonePort zones,
-            EffectiveAvailability availability) {
+            EffectiveAvailability availability,
+            RecordAuditEntryUseCase audit) {
         return new BookAppointmentService(
                 dentists, procedures, patients, appointments, scheduleReminder,
-                verificationTokens, consentRecorder, clock, zones, availability);
+                verificationTokens, consentRecorder, clock, zones, availability, audit);
     }
 
     @Bean
@@ -111,7 +113,8 @@ public class AppointmentConfig {
             ManageTokenGenerator tokenGenerator,
             Clock clock,
             ClinicZonePort zones,
-            EffectiveAvailability availability) {
+            EffectiveAvailability availability,
+            RecordAuditEntryUseCase audit) {
         return new ManageAppointmentService(
                 appointments,
                 patients,
@@ -122,7 +125,8 @@ public class AppointmentConfig {
                 tokenGenerator,
                 clock,
                 zones,
-                availability);
+                availability,
+                audit);
     }
 
     @Bean
@@ -132,9 +136,10 @@ public class AppointmentConfig {
             AnonymizePatientUseCase anonymizePatient,
             CancelReminderUseCase cancelReminder,
             Clock clock,
-            ClinicZonePort zones) {
+            ClinicZonePort zones,
+            RecordAuditEntryUseCase audit) {
         return new DeletePatientDataService(
-                appointments, tokenGenerator, anonymizePatient, cancelReminder, clock, zones);
+                appointments, tokenGenerator, anonymizePatient, cancelReminder, clock, zones, audit);
     }
 
     @Bean
@@ -170,16 +175,18 @@ public class AppointmentConfig {
             AppointmentResultAssembler assembler,
             Clock clock,
             ClinicZonePort zones,
-            EffectiveAvailability availability) {
+            EffectiveAvailability availability,
+            RecordAuditEntryUseCase audit) {
         return new RescheduleStaffAppointmentService(
-                appointments, scheduleReminder, assembler, clock, zones, availability);
+                appointments, scheduleReminder, assembler, clock, zones, availability, audit);
     }
 
     @Bean
     public ChangeAppointmentStatusUseCase changeAppointmentStatusUseCase(
             AppointmentRepository appointments,
             CancelReminderUseCase cancelReminder,
-            AppointmentResultAssembler assembler) {
-        return new ChangeAppointmentStatusService(appointments, cancelReminder, assembler);
+            AppointmentResultAssembler assembler,
+            RecordAuditEntryUseCase audit) {
+        return new ChangeAppointmentStatusService(appointments, cancelReminder, assembler, audit);
     }
 }

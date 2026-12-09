@@ -28,6 +28,16 @@ export const ASSISTANT_SESSION: Session = {
   token: 'test-token-assistant',
 };
 
+/** Administrator with the audit permission added (RF17). */
+export const AUDIT_ADMIN_SESSION: Session = {
+  ...ASSISTANT_SESSION,
+  email: 'auditoria@villadent.co',
+  name: 'Admin Auditoría',
+  role: 'Administrador',
+  roles: ['Administrador'],
+  permissions: [...ADMIN_PERMISSIONS, 'auditoria:ver'],
+};
+
 export const DENTIST_SESSION: Session = {
   email: 'laura@villadent.co',
   name: 'Dra. Laura Villamizar',

@@ -7,6 +7,10 @@ import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.Ap
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.RescheduleStaffAppointmentUseCase;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivens.AppointmentRepository;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivens.ClinicZonePort;
+import co.edu.unipamplona.villadent.modules.audit.domain.model.AuditAction;
+import co.edu.unipamplona.villadent.modules.audit.domain.model.AuditTargetType;
+import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryCommand;
+import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryUseCase;
 import co.edu.unipamplona.villadent.modules.reminders.domain.ports.drivers.ScheduleReminderUseCase;
 import co.edu.unipamplona.villadent.shared.error.ForbiddenException;
 import co.edu.unipamplona.villadent.shared.error.NotFoundException;
@@ -25,6 +29,7 @@ public class RescheduleStaffAppointmentService implements RescheduleStaffAppoint
     private final Clock clock;
     private final ClinicZonePort zones;
     private final EffectiveAvailability availability;
+    private final RecordAuditEntryUseCase audit;
 
     public RescheduleStaffAppointmentService(
             AppointmentRepository appointments,
@@ -32,13 +37,15 @@ public class RescheduleStaffAppointmentService implements RescheduleStaffAppoint
             AppointmentResultAssembler assembler,
             Clock clock,
             ClinicZonePort zones,
-            EffectiveAvailability availability) {
+            EffectiveAvailability availability,
+            RecordAuditEntryUseCase audit) {
         this.appointments = appointments;
         this.scheduleReminder = scheduleReminder;
         this.assembler = assembler;
         this.clock = clock;
         this.zones = zones;
         this.availability = availability;
+        this.audit = audit;
     }
 
     @Override
@@ -70,6 +77,8 @@ public class RescheduleStaffAppointmentService implements RescheduleStaffAppoint
             throw day.rejection(time, appointment.conflictMessage());
         }
         Appointment saved = appointments.save(appointment.reschedule(date, time));
+        audit.record(RecordAuditEntryCommand.staff(
+                AuditAction.REPROGRAMAR_CITA, AuditTargetType.CITA, String.valueOf(saved.id())));
         scheduleReminder.schedule(saved.id());
         return assembler.assemble(saved);
     }
