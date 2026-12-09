@@ -82,8 +82,13 @@ Resources:
       KeyName: !Ref KeyPairName
       SubnetId: !Ref PublicSubnet
       SecurityGroupIds: [!Ref WebSecurityGroup]
+      IamInstanceProfile: !Ref BackupInstanceProfile
       MetadataOptions:
         HttpTokens: required
+        # The AWS CLI runs inside a Docker container, which adds a network hop
+        # between the container and the instance metadata service. The default
+        # hop limit of 1 blocks IMDSv2 there, so backups cannot get role creds.
+        HttpPutResponseHopLimit: 2
       CreditSpecification: !If
         - IsBurstable
         - CPUCredits: standard
@@ -95,6 +100,64 @@ Resources:
             VolumeSize: 20
             Encrypted: true
             DeleteOnTermination: true
+  BackupBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub 'agendapro-backups-${AWS::AccountId}-${AWS::Region}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireEncryptedBackupsAfter30Days
+            Status: Enabled
+            Prefix: backups/
+            ExpirationInDays: 30
+  BackupRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Instance role that lets the VM write encrypted database dumps to the backup bucket.
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: agendapro-backup-s3
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: UploadAndReadBackups
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:GetObject
+                Resource: !Sub '${BackupBucket.Arn}/backups/*'
+              - Sid: ListBackupsPrefix
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt BackupBucket.Arn
+                Condition:
+                  StringLike:
+                    s3:prefix:
+                      - backups/*
+  BackupInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref BackupRole]
   PublicIp:
     Type: AWS::EC2::EIP
     DependsOn: GatewayAttachment
@@ -111,5 +174,8 @@ Outputs:
     Value: !Ref PublicIp
   InstanceId:
     Value: !Ref ApiInstance
+  BackupBucketName:
+    Description: Private bucket that receives the encrypted daily database dumps.
+    Value: !Ref BackupBucket
   SshCommand:
     Value: !Sub 'ssh ubuntu@${PublicIp}'

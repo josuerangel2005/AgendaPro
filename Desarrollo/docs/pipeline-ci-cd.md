@@ -160,10 +160,13 @@ permisos de administrador:
    22/80/443 en `iptables` y las persiste con `netfilter-persistent`, activa
    actualizaciones de seguridad y habilita los timers de backup y despliegue.
 3. Copiar a `/opt/agendapro/` los archivos `auto-deploy.sh`, `deploy.sh`,
-   `smoke-test.sh`, `backup-db.sh`, `init-db.sh`,
+   `smoke-test.sh`, `backup-db.sh`, `restore-db.sh`, `init-db.sh`,
    `docker-compose.prod.yml` y `Caddyfile` de `Desarrollo/deploy/`,
    conservando el permiso de ejecución de los scripts. Actualizarlos en la VM
-   cuando cambien; el timer solo descarga imágenes.
+   cuando cambien; el timer solo descarga imágenes. Para los respaldos
+   cifrados, copiar además la clave pública GPG como
+   `/opt/agendapro/backup-public.asc` y configurar `BACKUP_S3_BUCKET` en
+   `/opt/agendapro/backup.env`; la clave privada se guarda fuera de la VM.
 4. Completar `db.env` y `api.env` con los secretos de la aplicación, y configurar
    `API_IMAGE` y `API_DOMAIN` en `.env` al final. Para activar el smoke test,
    configurar también `SMOKE_API_URL` y `SMOKE_FRONT_URL`.
@@ -189,20 +192,42 @@ migraciones de Flyway son de solo avance: no se editan ni se renumeran.
 `bootstrap-vm.sh` instala `agendapro-backup.timer`, que ejecuta
 `backup-db.sh` todos los días a las 03:15 UTC. Cada ejecución escribe un
 `pg_dump -Fc` en `/opt/agendapro/backups/db-*.dump` y borra los archivos de más
-de 7 días. La copia fuera de la VM es un paso **manual** documentado aquí, no
-automatizado.
+de 7 días.
 
-Restauración manual (destructiva: reemplaza los objetos de la base actual;
-detener antes el API para que no escriba):
+Si `BACKUP_S3_BUCKET` está definido (en `/opt/agendapro/backup.env`), la misma
+ejecución cifra el dump con la clave pública GPG
+(`/opt/agendapro/backup-public.asc`) y lo sube al bucket privado del stack con
+la CLI de AWS fijada a `amazon/aws-cli:2.37.9`, usando el rol de instancia por
+IMDSv2 (sin claves de acceso en archivos). La clave se guarda como
+`backups/AAAA/MM/agendapro-<marca UTC>.dump.gpg`, se verifica su tamaño con
+`head-object` y el archivo cifrado temporal se borra. La clave privada nunca
+está en la VM. Si la subida o el cifrado fallan, el dump local se conserva y el
+servicio termina en error. El bucket expira los objetos a los 30 días.
+
+Restauración con `restore-db.sh` (descarga la última copia o la clave indicada,
+descifra con la clave privada que se pasa en el momento y restaura en una base
+desechable por defecto):
+
+```bash
+cd /opt/agendapro
+sudo BACKUP_S3_BUCKET=agendapro-backups-<cuenta>-us-east-2 \
+  ./restore-db.sh --private-key /ruta/segura/backup-private.asc
+```
+
+Para restaurar sobre la base de producción hay que pedirlo de forma explícita;
+detener antes el API para que no escriba:
 
 ```bash
 cd /opt/agendapro
 docker compose -f docker-compose.prod.yml --env-file .env --env-file db.env stop api
-docker compose -f docker-compose.prod.yml --env-file .env --env-file db.env \
-  exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' \
-  < backups/db-YYYYMMDDTHHMMSSZ.dump
+sudo BACKUP_S3_BUCKET=agendapro-backups-<cuenta>-us-east-2 \
+  ./restore-db.sh --private-key /ruta/segura/backup-private.asc \
+  --target production --yes
 docker compose -f docker-compose.prod.yml --env-file .env --env-file db.env start api
 ```
+
+`restore-db.sh` imprime al final el conteo de filas de `clinicas`, `pacientes`,
+`citas`, `procedimientos` y `usuarios` (las tablas ausentes se omiten con aviso).
 
 Antes de cambiar la etiqueta, `deploy.sh` exige un `pg_dump` en `backups/`
 si PostgreSQL está en ejecución. Si el dump falla, aborta sin cambiar la

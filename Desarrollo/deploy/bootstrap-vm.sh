@@ -7,11 +7,15 @@
 # Create the AWS stack first (see aws/README.md). This script only prepares
 # the guest OS:
 #   - Docker Engine + Compose plugin
-#   - /opt/agendapro with state, backups, api.env and db.env
+#   - /opt/agendapro with state, backups, api.env, db.env and backup.env
 #   - a 2 GiB swap file if there is no active swap
 #   - iptables ACCEPT rules for 22/80/443, persisted by netfilter-persistent
 #   - unattended security upgrades
 #   - systemd timers for daily backups and registry polling
+#
+# Off-site backups: copy the GPG public key to /opt/agendapro/backup-public.asc
+# and set BACKUP_S3_BUCKET in /opt/agendapro/backup.env. The private key stays
+# off the VM.
 set -euo pipefail
 
 if [ "$(id -u)" -ne 0 ]; then
@@ -108,9 +112,22 @@ if [ ! -f "$APP_DIR/db.env" ]; then
 	)
 fi
 
+if [ ! -f "$APP_DIR/backup.env" ]; then
+	(
+		umask 077
+		{
+			printf '# Environment for agendapro-backup.service (off-site backups).\n'
+			printf '# Leave BACKUP_S3_BUCKET empty to keep backups only on this VM.\n'
+			printf 'BACKUP_S3_BUCKET=\n'
+			printf '# Public GPG key copied to the VM; the private key never lives here.\n'
+			printf 'BACKUP_GPG_PUBLIC_KEY=/opt/agendapro/backup-public.asc\n'
+		} > "$APP_DIR/backup.env"
+	)
+fi
+
 chown "$DEPLOY_USER:$DEPLOY_USER" \
-	"$APP_DIR/.env" "$APP_DIR/api.env" "$APP_DIR/db.env"
-chmod 600 "$APP_DIR/.env" "$APP_DIR/api.env" "$APP_DIR/db.env"
+	"$APP_DIR/.env" "$APP_DIR/api.env" "$APP_DIR/db.env" "$APP_DIR/backup.env"
+chmod 600 "$APP_DIR/.env" "$APP_DIR/api.env" "$APP_DIR/db.env" "$APP_DIR/backup.env"
 
 # --- Swap file for the 2 GiB host -----------------------------------
 if [ -z "$(swapon --show --noheadings 2>/dev/null)" ]; then
@@ -153,6 +170,7 @@ Description=Daily PostgreSQL backup for AgendaPro
 
 [Service]
 Type=oneshot
+EnvironmentFile=-/opt/agendapro/backup.env
 ExecCondition=/usr/bin/test -x /opt/agendapro/backup-db.sh
 ExecStart=/opt/agendapro/backup-db.sh
 Nice=10
