@@ -9,7 +9,8 @@ import {
 } from '@angular/core';
 import { ApiError } from '../../../core/api/api-error';
 import { ClinicApi } from '../../../core/api/clinic-api';
-import { ClinicBrandingDto, ClinicGalleryImageDto, ClinicSettingsDto } from '../../../core/api/api.types';
+import { ClinicBrandingDto, ClinicGalleryImageDto, ClinicPlanDto, ClinicSettingsDto } from '../../../core/api/api.types';
+import { formatDate } from '../../../core/domain/dates';
 import { AlertMessage } from '../../../shared/ui/alert-message';
 import { BigButton } from '../../../shared/ui/big-button';
 import { WhatsAppConnectPanel } from '../../../shared/ui/whatsapp-connect-panel';
@@ -113,6 +114,26 @@ const SAVED_NOTICE = 'Guardaste la configuración de la clínica.';
         (galleryAltSave)="saveGalleryAlt($event)"
       />
 
+      @if (plan(); as current) {
+        <section class="card flex flex-col gap-3" aria-labelledby="plan-titulo">
+          <h2 id="plan-titulo" class="card-title">Plan</h2>
+          <p class="text-sm text-foreground">
+            Plan actual: <strong>{{ planName(current) }}</strong>
+            @if (current.plan === 'PRO' && current.expiresOn) {
+              · Vence el {{ formatDate(current.expiresOn) }}
+            }
+          </p>
+          <ul class="flex flex-col gap-1 text-sm text-muted-foreground">
+            <li>Citas este mes: {{ appointmentsLine(current) }}</li>
+            <li>Odontólogos activos: {{ dentistsLine(current) }}</li>
+          </ul>
+          <p class="text-sm text-muted-foreground text-pretty">
+            Para cambiar de plan, contacta a la plataforma:
+            <a class="underline" [href]="'mailto:' + current.contactEmail">{{ current.contactEmail }}</a>.
+          </p>
+        </section>
+      }
+
       <app-whatsapp-connect-panel mode="clinic" />
     }
   `,
@@ -134,6 +155,8 @@ export class ClinicSettingsPage implements OnInit {
   protected readonly gallery = signal<ClinicGalleryImageDto[]>([]);
   protected readonly galleryUploading = signal(false);
   protected readonly galleryError = signal<string | null>(null);
+  /** RF19: plan, expiry and monthly usage; ADMIN only, and informative if it fails. */
+  protected readonly plan = signal<ClinicPlanDto | null>(null);
   protected readonly errors = signal<ClinicSettingsErrors>({});
   protected readonly form = signal<ClinicSettingsFormValue>(emptyClinicSettingsForm());
   private readonly settings = signal<ClinicSettingsDto | null>(null);
@@ -149,7 +172,32 @@ export class ClinicSettingsPage implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
-    await this.load();
+    await Promise.all([this.load(), this.loadPlan()]);
+  }
+
+  private async loadPlan(): Promise<void> {
+    // The endpoint itself is ADMIN-only: a 403 leaves the section out for other roles.
+    try {
+      this.plan.set(await this.api.plan());
+    } catch {
+      // The section is informative: a failed read leaves the rest of the page untouched.
+    }
+  }
+
+  protected readonly formatDate = formatDate;
+
+  protected planName(plan: ClinicPlanDto): string {
+    return plan.plan === 'PRO' ? 'Pro' : 'Gratis';
+  }
+
+  protected appointmentsLine(plan: ClinicPlanDto): string {
+    if (plan.plan === 'PRO' || plan.usage.appointmentLimit === null) return 'Sin límite';
+    return `${plan.usage.appointmentsThisMonth} de ${plan.usage.appointmentLimit} citas este mes`;
+  }
+
+  protected dentistsLine(plan: ClinicPlanDto): string {
+    if (plan.plan === 'PRO' || plan.usage.dentistLimit === null) return 'Sin límite';
+    return `${plan.usage.activeDentists} de ${plan.usage.dentistLimit} odontólogo activo`;
   }
 
   protected async load(): Promise<void> {

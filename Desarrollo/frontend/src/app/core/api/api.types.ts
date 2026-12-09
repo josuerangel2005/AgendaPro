@@ -376,7 +376,14 @@ export interface PlatformClinicDto {
    * and the clinic never resolves again. Null while the clinic exists.
    */
   deletedAt: string | null;
+  /** RF19: the plan that governs the clinic's limits. */
+  plan: ClinicPlan;
+  /** RF19: last day the Pro plan is valid (`YYYY-MM-DD`); null means no expiry. */
+  planExpiresOn: string | null;
 }
+
+/** RF19: the two plans the platform sells. */
+export type ClinicPlan = 'GRATIS' | 'PRO';
 
 /**
  * POST `/api/v1/platform/clinics` body (`CreateClinicRequest`). The scope of the project is
@@ -400,6 +407,33 @@ export interface CreateClinicPayload {
  * (`UpdatePlatformClinicRequest`), because the request cannot tell the two changes apart.
  */
 export type UpdatePlatformClinicPayload = { active: boolean } | { customDomain: string };
+
+/**
+ * PATCH `/api/v1/platform/clinics/{id}/plan` body (RF19). Pro accepts a date or `null` for
+ * no expiry; Gratis ignores both, so the backend clears `planExpiresOn`.
+ */
+export interface UpdateClinicPlanPayload {
+  plan: ClinicPlan;
+  expiresOn: string | null;
+}
+
+/** Monthly usage of the plan limits. Both limits are null on Pro (no ceiling). */
+export interface ClinicPlanUsageDto {
+  appointmentsThisMonth: number;
+  appointmentLimit: number | null;
+  activeDentists: number;
+  dentistLimit: number | null;
+}
+
+/** GET `/api/v1/plan` (ADMIN): the plan of the caller's clinic and its current usage. */
+export interface ClinicPlanDto {
+  plan: ClinicPlan;
+  expiresOn: string | null;
+  /** True during the 7 days before a Pro expiry (and until it expires). */
+  expiringSoon: boolean;
+  usage: ClinicPlanUsageDto;
+  contactEmail: string;
+}
 
 /** PUT `/api/v1/platform/clinics/{id}/whatsapp` body (`ClinicWhatsAppRequest`). */
 export interface ClinicWhatsAppPayload {

@@ -15,9 +15,11 @@ import {
   ClinicEmailPayload,
   ClinicWhatsAppDto,
   ClinicWhatsAppPayload,
+  ClinicPlan,
   CreateClinicPayload,
   PlatformClinicDto,
 } from '../../../core/api/api.types';
+import { formatDate } from '../../../core/domain/dates';
 import { AlertMessage } from '../../../shared/ui/alert-message';
 import { BigButton } from '../../../shared/ui/big-button';
 import { TextField } from '../../../shared/ui/field';
@@ -163,6 +165,8 @@ const DOMAIN_CLEARED = 'Quitamos el dominio propio de la clínica.';
                     <span class="whitespace-nowrap">{{
                       clinic.customDomain ?? 'Sin dominio propio'
                     }}</span>
+                    <span aria-hidden="true">·</span>
+                    <span class="whitespace-nowrap">{{ planLabel(clinic) }}</span>
                   </div>
                 </div>
                 @if (!clinic.deletedAt) {
@@ -225,6 +229,17 @@ const DOMAIN_CLEARED = 'Quitamos el dominio propio de la clínica.';
                     (click)="openDomain(clinic)"
                   >
                     Dominio propio
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-quiet min-h-11 px-3"
+                    [id]="'plan-accion-' + clinic.id"
+                    [attr.aria-expanded]="planFor() === clinic.id"
+                    [attr.aria-controls]="'plan-panel-' + clinic.id"
+                    [disabled]="busy()"
+                    (click)="openPlan(clinic)"
+                  >
+                    Cambiar plan
                   </button>
                   <button
                     type="button"
@@ -316,6 +331,71 @@ const DOMAIN_CLEARED = 'Quitamos el dominio propio de la clínica.';
                       variant="ghost"
                       [disabled]="busy()"
                       (click)="closeDomain(clinic)"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              }
+
+              @if (planFor() === clinic.id) {
+                <div [id]="'plan-panel-' + clinic.id" class="flex flex-col gap-3">
+                  <fieldset class="flex flex-col gap-2">
+                    <legend class="text-sm font-medium text-foreground">Plan de la clínica</legend>
+                    <div class="flex flex-wrap gap-4">
+                      <label class="flex items-center gap-2 text-sm text-foreground">
+                        <input
+                          type="radio"
+                          [id]="'plan-gratis-' + clinic.id"
+                          [name]="'plan-' + clinic.id"
+                          [checked]="planDraft() === 'GRATIS'"
+                          (change)="planDraft.set('GRATIS')"
+                        />
+                        Gratis
+                      </label>
+                      <label class="flex items-center gap-2 text-sm text-foreground">
+                        <input
+                          type="radio"
+                          [id]="'plan-pro-' + clinic.id"
+                          [name]="'plan-' + clinic.id"
+                          [checked]="planDraft() === 'PRO'"
+                          (change)="planDraft.set('PRO')"
+                        />
+                        Pro
+                      </label>
+                    </div>
+                  </fieldset>
+                  <label class="flex flex-col gap-1.5 text-sm font-medium text-foreground">
+                    Vence el
+                    <input
+                      type="date"
+                      class="field w-full sm:w-56"
+                      [id]="'plan-vencimiento-' + clinic.id"
+                      [value]="planExpiry()"
+                      [disabled]="planDraft() === 'GRATIS'"
+                      (input)="planExpiry.set($any($event.target).value)"
+                    />
+                  </label>
+                  <p class="text-sm text-muted-foreground text-pretty">
+                    Sin fecha, el plan Pro no vence. El plan Gratis no usa fecha de vencimiento.
+                  </p>
+                  <div class="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      appBigButton
+                      size="md"
+                      [disabled]="busy()"
+                      (click)="savePlan(clinic)"
+                    >
+                      Guardar plan
+                    </button>
+                    <button
+                      type="button"
+                      appBigButton
+                      size="md"
+                      variant="ghost"
+                      [disabled]="busy()"
+                      (click)="cancelPlan(clinic)"
                     >
                       Cancelar
                     </button>
@@ -432,6 +512,10 @@ export class PlatformClinicsPage implements OnInit {
   /** Clinic whose custom-domain input is open, and what is typed in it. */
   protected readonly domainFor = signal<number | null>(null);
   protected readonly domainDraft = signal('');
+  /** Clinic whose plan panel is open, the plan being chosen and its expiry date. */
+  protected readonly planFor = signal<number | null>(null);
+  protected readonly planDraft = signal<ClinicPlan>('GRATIS');
+  protected readonly planExpiry = signal('');
   /** Clinic whose WhatsApp form is open, with the error of its last save, if any. */
   protected readonly whatsAppFor = signal<number | null>(null);
   protected readonly whatsAppError = signal<string | null>(null);
@@ -555,6 +639,46 @@ export class PlatformClinicsPage implements OnInit {
       const updated = this.clinics().find((entry) => entry.id === clinic.id) ?? clinic;
       this.closeDomain(clinic);
       this.notice.set(this.domainMessage(domain, updated));
+    }
+  }
+
+  protected planLabel(clinic: PlatformClinicDto): string {
+    const plan = clinic.plan === 'PRO' ? 'Pro' : 'Gratis';
+    if (clinic.plan === 'PRO' && clinic.planExpiresOn) {
+      return `Plan: ${plan} · Vence el ${formatDate(clinic.planExpiresOn)}`;
+    }
+    return `Plan: ${plan}`;
+  }
+
+  protected openPlan(clinic: PlatformClinicDto): void {
+    this.openManagement(clinic.id);
+    this.closeOtherForms(clinic.id);
+    this.notice.set(null);
+    this.planFor.set(clinic.id);
+    this.planDraft.set(clinic.plan);
+    this.planExpiry.set(clinic.planExpiresOn ?? '');
+    this.focusLater(`#plan-gratis-${clinic.id}`);
+  }
+
+  protected cancelPlan(clinic: PlatformClinicDto): void {
+    this.planFor.set(null);
+    this.planDraft.set('GRATIS');
+    this.planExpiry.set('');
+    this.focusLater(`#plan-accion-${clinic.id}`);
+  }
+
+  protected async savePlan(clinic: PlatformClinicDto): Promise<void> {
+    const plan = this.planDraft();
+    const expiresOn = plan === 'PRO' && this.planExpiry() ? this.planExpiry() : null;
+    const changed = await this.change(clinic, () =>
+      this.api.setClinicPlan(clinic.id, { plan, expiresOn }),
+    );
+    if (changed) {
+      this.planFor.set(null);
+      this.planDraft.set('GRATIS');
+      this.planExpiry.set('');
+      this.notice.set('Actualizamos el plan de la clínica.');
+      this.focusLater(`#plan-accion-${clinic.id}`);
     }
   }
 
@@ -834,6 +958,11 @@ export class PlatformClinicsPage implements OnInit {
       this.domainFor.set(null);
       this.domainDraft.set('');
     }
+    if (this.planFor() !== id) {
+      this.planFor.set(null);
+      this.planDraft.set('GRATIS');
+      this.planExpiry.set('');
+    }
     if (this.whatsAppFor() !== id) {
       this.whatsAppFor.set(null);
       this.whatsAppError.set(null);
@@ -848,6 +977,11 @@ export class PlatformClinicsPage implements OnInit {
     if (this.domainFor() === id) {
       this.domainFor.set(null);
       this.domainDraft.set('');
+    }
+    if (this.planFor() === id) {
+      this.planFor.set(null);
+      this.planDraft.set('GRATIS');
+      this.planExpiry.set('');
     }
     if (this.whatsAppFor() === id) {
       this.whatsAppFor.set(null);

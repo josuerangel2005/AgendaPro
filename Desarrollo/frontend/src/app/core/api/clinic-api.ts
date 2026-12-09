@@ -15,6 +15,7 @@ import {
   ClinicEmailDto,
   ClinicEmailPayload,
   ClinicGalleryImageDto,
+  ClinicPlanDto,
   ClinicSettingsDto,
   ClinicWhatsAppDto,
   ClinicWhatsAppPayload,
@@ -42,6 +43,7 @@ import {
   SignupPayload,
   SlugAvailabilityDto,
   StaffAppointmentDto,
+  UpdateClinicPlanPayload,
   UpdateClinicSettingsPayload,
   WhatsAppStatusDto,
   WhatsAppTemplatesPayload,
@@ -768,6 +770,20 @@ export class ClinicApi {
         { headers: this.auth() },
       ),
     );
+  }
+
+  /** RF19: changes the plan of a clinic and its Pro expiry (null means no expiry). */
+  async setClinicPlan(id: number, payload: UpdateClinicPlanPayload): Promise<PlatformClinicDto> {
+    return this.request(
+      this.http.patch<PlatformClinicDto>(`/api/v1/platform/clinics/${id}/plan`, payload, {
+        headers: this.auth(),
+      }),
+    );
+  }
+
+  /** RF19: plan, expiry and usage of the caller's clinic; ADMIN only. */
+  async plan(): Promise<ClinicPlanDto> {
+    return this.request(this.http.get<ClinicPlanDto>('/api/v1/plan', { headers: this.auth() }));
   }
 
   /** Stores the WhatsApp credentials of a clinic; the answer never includes the token. */

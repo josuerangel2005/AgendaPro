@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { ApiError } from '../../../core/api/api-error';
 import { ClinicApi } from '../../../core/api/clinic-api';
-import { ClinicGalleryImageDto, ClinicSettingsDto, UpdateClinicSettingsPayload } from '../../../core/api/api.types';
+import { ClinicGalleryImageDto, ClinicPlanDto, ClinicSettingsDto, UpdateClinicSettingsPayload } from '../../../core/api/api.types';
 import { chooseFile, clickButton, settle, text, typeInto } from '../../../shared/testing/dom';
 import { ClinicSettingsPage } from './clinic-settings-page';
 
@@ -39,6 +39,19 @@ const SETTINGS: ClinicSettingsDto = {
 /** Double of `ClinicApi`: plays the two endpoints and keeps the calls of the spec. */
 class FakeClinicApi {
   settings: ClinicSettingsDto = SETTINGS;
+  planResult: ClinicPlanDto = {
+    plan: 'GRATIS',
+    expiresOn: null,
+    expiringSoon: false,
+    usage: {
+      appointmentsThisMonth: 32,
+      appointmentLimit: 50,
+      activeDentists: 1,
+      dentistLimit: 1,
+    },
+    contactEmail: 'planes@agendapro.co',
+  };
+  readonly plan = vi.fn(async (): Promise<ClinicPlanDto> => this.planResult);
   gallery: ClinicGalleryImageDto[] = [];
   readonly uploadClinicGalleryImage = vi.fn(async (file: File): Promise<ClinicGalleryImageDto> => {
     const image: ClinicGalleryImageDto = {
@@ -400,6 +413,39 @@ describe('ClinicSettingsPage', () => {
     expect(api.uploadClinicLogo).not.toHaveBeenCalled();
     expect(text(el)).toContain('La imagen debe ser JPG, PNG o WebP.');
   });
+  // CP-RF19-05: the ADMIN reads the plan, its usage and how to upgrade.
+  it('CP-RF19-05: shows the Gratis plan with its monthly usage and the platform contact', async () => {
+    const fixture = await open();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(text(el)).toContain('Plan actual: Gratis');
+    expect(text(el)).toContain('32 de 50 citas este mes');
+    expect(text(el)).toContain('1 de 1 odontólogo activo');
+    const contact = el.querySelector('a[href="mailto:planes@agendapro.co"]');
+    expect(contact?.textContent).toContain('planes@agendapro.co');
+  });
+
+  // CP-RF19-05: a Pro clinic sees its expiry and that both limits are unlimited.
+  it('CP-RF19-05: shows the Pro plan with its expiry and no limits', async () => {
+    api.planResult = {
+      plan: 'PRO',
+      expiresOn: '2027-01-31',
+      expiringSoon: false,
+      usage: {
+        appointmentsThisMonth: 120,
+        appointmentLimit: null,
+        activeDentists: 4,
+        dentistLimit: null,
+      },
+      contactEmail: 'planes@agendapro.co',
+    };
+    const fixture = await open();
+    const el = fixture.nativeElement as HTMLElement;
+
+    expect(text(el)).toContain('Plan actual: Pro');
+    expect(text(el)).toContain('Vence el 31/01/2027');
+    expect(text(el).match(/Sin límite/g)?.length).toBe(2);
+  });
 });
 
 /** S5: the carousel is loaded and edited from Configuración → Marca. */
@@ -490,4 +536,5 @@ describe('ClinicSettingsPage gallery', () => {
 
     expect(api.updateClinicGalleryImageAlt).toHaveBeenCalledWith(2, 'Sala de espera');
   });
+
 });
