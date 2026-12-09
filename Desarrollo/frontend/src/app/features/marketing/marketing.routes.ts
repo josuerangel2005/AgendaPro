@@ -18,4 +18,18 @@ export const MARKETING_ROUTES: Routes = [
     loadComponent: () =>
       import('./pages/product-landing-page').then((m) => m.ProductLandingPage),
   },
+  {
+    path: 'registro',
+    title: 'Registrar mi clínica · AgendaPro',
+    canMatch: [productHostGuard],
+    loadComponent: () =>
+      import('./pages/clinic-signup-page').then((m) => m.ClinicSignupPage),
+  },
+  {
+    path: 'registro/confirmar',
+    title: 'Confirmar correo · AgendaPro',
+    canMatch: [productHostGuard],
+    loadComponent: () =>
+      import('./pages/signup-confirmation-page').then((m) => m.SignupConfirmationPage),
+  },
 ];

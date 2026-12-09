@@ -123,6 +123,18 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
     }
 
     @Override
+    public boolean isPendingSignup(long clinicId) {
+        Boolean pending = jdbc.queryForObject("""
+                select exists (select 1 from clinicas
+                                where id_clinica = ?
+                                  and confirmada_en is null
+                                  and activa = false
+                                  and eliminada_en is null)
+                """, Boolean.class, clinicId);
+        return Boolean.TRUE.equals(pending);
+    }
+
+    @Override
     public Optional<String> findVerifiedDomain(long clinicId) {
         return jdbc.queryForList("""
                 select dominio from dominios_clinica
@@ -160,15 +172,18 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
     }
 
     private Clinic insert(NewClinic clinic) {
+        boolean active = clinic.confirmedAt() != null;
         Long clinicId = jdbc.queryForObject("""
                 insert into clinicas
                     (slug, nombre, nombre_corto, zona_horaria, codigo_pais, prefijo_cita,
-                     creado_por, whatsapp)
-                values (?, ?, ?, ?, ?, ?, ?, ?)
+                     creado_por, whatsapp, activa, confirmada_en)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 returning id_clinica
                 """, Long.class,
                 clinic.slug(), clinic.name(), clinic.shortName(), clinic.timeZone(),
-                clinic.countryCode(), clinic.appointmentPrefix(), clinic.createdBy(), null);
+                clinic.countryCode(), clinic.appointmentPrefix(), clinic.createdBy(), null,
+                active,
+                active ? java.sql.Timestamp.from(clinic.confirmedAt()) : null);
 
         jdbc.update("""
                 insert into configuracion_clinica
@@ -200,18 +215,21 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
                 clinic.firstAssistant().emailVerifiedAt() == null
                         ? null
                         : java.sql.Timestamp.from(clinic.firstAssistant().emailVerifiedAt()));
-        // The first user of a new clinic is its owner: reception plus administration.
-        for (String role : new String[] {"AUXILIAR", "ADMIN"}) {
+        // The first user of a new clinic receives the roles its creation asked for: the
+        // platform panel keeps reception plus administration; the public signup, an
+        // administrator only.
+        for (co.edu.unipamplona.villadent.modules.users.domain.model.Role role
+                : clinic.firstRoles()) {
             jdbc.update("""
                     insert into usuario_roles (id_usuario, id_rol)
                     select ?, id_rol from roles where nombre_rol = ?
-                    """, firstAssistantId, role);
+                    """, firstAssistantId, role.name());
         }
 
         return new Clinic(clinicId,
                 new co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicSlug(clinic.slug()),
                 clinic.name(), clinic.shortName(), null, null, null,
-                clinic.timeZone(), clinic.countryCode(), true, null);
+                clinic.timeZone(), clinic.countryCode(), active, null);
     }
 
     @Override
@@ -460,6 +478,7 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
             jdbc.update("delete from codigos_recuperacion_mfa where id_clinica = ?", clinicId);
             jdbc.update("delete from tokens_restablecimiento_password where id_clinica = ?", clinicId);
             jdbc.update("delete from codigos_cambio_password where id_clinica = ?", clinicId);
+            jdbc.update("delete from tokens_registro_clinica where id_clinica = ?", clinicId);
             jdbc.update("delete from tokens_verificacion_correo where id_clinica = ?", clinicId);
             jdbc.update("delete from auxiliares where id_clinica = ?", clinicId);
             jdbc.update("delete from intenciones_embedded_signup where id_clinica = ?", clinicId);

@@ -6,6 +6,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.PlatformClinicRepository;
 import co.edu.unipamplona.villadent.modules.users.domain.error.InvalidCredentialsException;
 import co.edu.unipamplona.villadent.modules.users.domain.model.MfaPolicy;
 import co.edu.unipamplona.villadent.modules.users.domain.model.Role;
@@ -50,8 +51,12 @@ class LoginServiceMfaTest {
     @Mock
     private MfaChallengeTokens challenges;
 
+    @Mock
+    private PlatformClinicRepository clinics;
+
     private LoginService service(boolean enforced) {
-        return new LoginService(users, passwordHasher, tokenGenerator, new MfaPolicy(enforced), challenges);
+        return new LoginService(
+                users, passwordHasher, tokenGenerator, new MfaPolicy(enforced), challenges, clinics);
     }
 
     private User account(Role role, boolean mfaActive) {

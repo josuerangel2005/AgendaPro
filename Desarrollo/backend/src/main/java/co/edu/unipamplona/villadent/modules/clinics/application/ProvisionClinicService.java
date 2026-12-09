@@ -6,6 +6,7 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.model.Clinic;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicSchedule;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicSlug;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ReminderTimes;
+import co.edu.unipamplona.villadent.modules.clinics.domain.model.SignupRules;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ProvisionClinicUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.PlatformClinicRepository;
 import co.edu.unipamplona.villadent.modules.users.domain.model.EmailVerificationPolicy;
@@ -43,8 +44,6 @@ public class ProvisionClinicService implements ProvisionClinicUseCase {
 
     private static final System.Logger LOG = System.getLogger(ProvisionClinicService.class.getName());
 
-    private static final Set<String> RESERVED_SLUGS = Set.of("admin", "www", "localhost", "api");
-
     /**
      * The project is national (S1, decision of 2026-11-30): every clinic is Colombian, so
      * the create form no longer asks for the time zone nor the phone prefix and a new
@@ -75,7 +74,7 @@ public class ProvisionClinicService implements ProvisionClinicUseCase {
     @Override
     public ProvisionClinicResult provision(ProvisionClinicCommand command) {
         ClinicSlug slug = new ClinicSlug(command.slug());
-        if (RESERVED_SLUGS.contains(slug.value())) {
+        if (SignupRules.isReservedSlug(slug.value())) {
             throw new InvalidClinicSettingsException(
                     "El identificador de la clínica está reservado.");
         }
@@ -87,8 +86,10 @@ public class ProvisionClinicService implements ProvisionClinicUseCase {
         // The same rule as the rest of the staff: pending only when a mailbox can deliver
         // the link. On the platform panel there is no clinic in the context yet, so the
         // answer comes from the platform mailbox — or from none at all.
-        Optional<Instant> verifiedAt = verificationPolicy.emailVerifiedAtForNewAccount();
-        Set<Role> firstRoles = Set.of(Role.AUXILIAR, Role.ADMIN);
+        Optional<Instant> verifiedAt = command.pending()
+                ? Optional.empty()
+                : verificationPolicy.emailVerifiedAtForNewAccount();
+        Set<Role> firstRoles = command.firstRoles();
         User assistant = verifiedAt
                 .map(moment -> User.createVerified(
                         command.assistantName(), assistantEmail, passwordHash, firstRoles, null, moment))
@@ -104,8 +105,10 @@ public class ProvisionClinicService implements ProvisionClinicUseCase {
                 ClinicSchedule.platformDefault(),
                 ReminderTimes.defaults(),
                 assistant,
-                command.createdBy()));
-        if (verifiedAt.isEmpty()) {
+                command.createdBy(),
+                command.pending() ? null : clock.instant(),
+                firstRoles));
+        if (verifiedAt.isEmpty() && command.assistantInvitation()) {
             // After the commit of the clinic: the token belongs to the new clinic and the
             // link leaves from the mailbox that can write for it. This is the only step
             // that can fail once the clinic exists, so it is contained here.

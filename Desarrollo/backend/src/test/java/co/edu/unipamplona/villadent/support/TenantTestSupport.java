@@ -35,12 +35,13 @@ public final class TenantTestSupport {
     public static long createClinic(
             JdbcTemplate db, String slug, String name, String shortName, boolean active) {
         Long id = db.queryForObject("""
-                INSERT INTO clinicas (slug, nombre, nombre_corto, activa)
-                VALUES (?, ?, ?, ?)
+                INSERT INTO clinicas (slug, nombre, nombre_corto, activa, confirmada_en)
+                VALUES (?, ?, ?, ?, now())
                 ON CONFLICT (slug) DO UPDATE SET
                     nombre = EXCLUDED.nombre,
                     nombre_corto = EXCLUDED.nombre_corto,
-                    activa = EXCLUDED.activa
+                    activa = EXCLUDED.activa,
+                    confirmada_en = EXCLUDED.confirmada_en
                 RETURNING id_clinica
                 """, Long.class, slug, name, shortName, active);
         db.update("""

@@ -460,6 +460,9 @@ export interface ProblemDetailDto {
   status?: number;
   detail?: string;
   code?: string;
+  /** Optional per-field messages; the backend may answer with `detail` only. */
+  errors?: Record<string, string>;
+  fieldErrors?: Record<string, string>;
 }
 
 export interface PlatformStaffDto {
@@ -530,4 +533,41 @@ export interface WhatsAppTemplatesPayload {
   confirmationTemplate: string | null;
   verificationTemplate: string | null;
   templateLanguage: string;
+}
+
+/**
+ * Body of the public clinic signup (`POST /api/v1/public/signup`). `website` is the
+ * honeypot: a filled value makes the request succeed without creating anything (S5).
+ */
+export interface SignupPayload {
+  clinicName: string;
+  slug: string;
+  adminName: string;
+  email: string;
+  password: string;
+  website: string;
+}
+
+/** Accepted signup: the address the confirmation email went to. */
+export interface SignupAcceptedDto {
+  email: string;
+}
+
+/** Accepted confirmation: the slug of the clinic that was just activated. */
+export interface SignupConfirmDto {
+  slug: string;
+}
+
+/** Live answer of the public slug check (`GET /api/v1/public/signup/slug-availability`). */
+export interface SlugAvailabilityDto {
+  available: boolean;
+  reason: string | null;
+}
+
+/** One row of the administrator's «Primeros pasos» card (S6). */
+export interface OnboardingChecklistItemDto {
+  key: 'schedule' | 'procedures' | 'dentists' | 'whatsapp';
+  label: string;
+  done: boolean;
+  route: string;
 }

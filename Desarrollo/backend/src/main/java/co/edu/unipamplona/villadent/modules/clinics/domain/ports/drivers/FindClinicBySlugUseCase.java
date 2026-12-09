@@ -18,4 +18,10 @@ public interface FindClinicBySlugUseCase {
      * Tells whether the domain is registered for some clinic, verified or not, active or not.
      */
     boolean isRegisteredDomain(String domain);
+
+    /**
+     * Tells whether the clinic is a public signup that still waits for the confirmation of
+     * its administrator, so login may resolve it before it becomes public.
+     */
+    boolean isPendingSignup(Long clinicId);
 }

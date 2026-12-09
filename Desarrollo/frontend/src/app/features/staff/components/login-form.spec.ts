@@ -87,6 +87,16 @@ describe('LoginForm', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  // S3/RF18: a self-registered clinic is told, in the server's exact words, what to do.
+  it('CP-RF18-02: shows the confirmation message for a self-registered account', async () => {
+    store.login.mockRejectedValue(
+      new ApiError(403, 'EMAIL_NOT_VERIFIED', 'Confirma tu correo para activar la cuenta.'),
+    );
+    await submit('nueva@clinica.co', 'secret123');
+    expect(alertText()).toBe('Confirma tu correo para activar la cuenta.');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('logs the assistant in and goes to the agenda', async () => {
     store.login.mockResolvedValue(ASSISTANT_SESSION);
     await submit('ana@villadent.co', 'villadent2024');
