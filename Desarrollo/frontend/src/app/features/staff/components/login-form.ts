@@ -11,6 +11,9 @@ import { TextField } from '../../../shared/ui/field';
 const PENDING_EMAIL_HINT =
   'Pide a la administradora de tu clínica que reenvíe la invitación.';
 
+/** S3/RF18: the exact server message shown when a self-registered account is not confirmed. */
+const SIGNUP_CONFIRMATION_MESSAGE = 'Confirma tu correo para activar la cuenta';
+
 /** Staff login (container): validates, logs in through the store and goes to the role screen. */
 @Component({
   selector: 'app-login-form',
@@ -107,6 +110,10 @@ export class LoginForm {
       const failure = toApiError(error);
       if (failure.status === 403 && failure.code === 'EMAIL_NOT_VERIFIED') {
         const detail = failure.message.trim().replace(/\.$/, '');
+        if (detail === SIGNUP_CONFIRMATION_MESSAGE) {
+          this.error.set(`${detail}.`);
+          return;
+        }
         this.error.set(detail ? `${detail}. ${PENDING_EMAIL_HINT}` : PENDING_EMAIL_HINT);
         return;
       }

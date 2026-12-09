@@ -140,6 +140,9 @@ function storeTheme(theme: LandingTheme): void {
           </button>
           <!-- On phones the hero's own button sits right below, so the header keeps one row. -->
           <span class="hidden sm:block">
+            <a href="/registro" [class]="secondaryButton">Registrar mi clínica</a>
+          </span>
+          <span class="hidden sm:block">
             <a [href]="demoHref" [class]="primaryButton">Pedir una demostración</a>
           </span>
         </div>
@@ -172,6 +175,7 @@ function storeTheme(theme: LandingTheme): void {
                 Pedir una demostración
                 <svg lucideArrowRight class="size-4" aria-hidden="true"></svg>
               </a>
+              <a href="/registro" [class]="secondaryButton">Registrar mi clínica</a>
               <a href="#funciones" [class]="secondaryButton">Ver las funciones</a>
             </div>
             <p class="mt-5 text-sm text-muted-foreground">

@@ -23,6 +23,7 @@ import {
   EmailVerificationDto,
   LoginResponseDto,
   ManagedAppointmentDto,
+  OnboardingChecklistItemDto,
   PhoneVerificationStartDto,
   PhoneVerificationTokenDto,
   PlatformClinicDto,
@@ -32,6 +33,10 @@ import {
   PublicAppointmentDto,
   ReportDto,
   ReportHistoryDto,
+  SignupAcceptedDto,
+  SignupConfirmDto,
+  SignupPayload,
+  SlugAvailabilityDto,
   StaffAppointmentDto,
   UpdateClinicSettingsPayload,
   WhatsAppStatusDto,
@@ -226,6 +231,40 @@ export class ClinicApi {
   async verifyEmail(token: string): Promise<EmailVerificationDto> {
     return this.request(
       this.http.post<EmailVerificationDto>('/api/v1/auth/verify-email', { token }),
+    );
+  }
+
+  /** S2: creates a clinic and its first administrator; the clinic stays pending (S3). */
+  signup(payload: SignupPayload): Promise<SignupAcceptedDto> {
+    return this.request(this.http.post<SignupAcceptedDto>('/api/v1/public/signup', payload));
+  }
+
+  /** S3: burns the single-use token and activates the clinic. */
+  confirmSignup(token: string): Promise<SignupConfirmDto> {
+    return this.request(
+      this.http.post<SignupConfirmDto>('/api/v1/public/signup/confirm', { token }),
+    );
+  }
+
+  /** S3: sends the confirmation link again; the answer is always the same (S5). */
+  resendSignup(email: string): Promise<void> {
+    return this.request(this.http.post<void>('/api/v1/public/signup/resend', { email }));
+  }
+
+  /** S4: live slug check for the signup form. */
+  slugAvailability(slug: string): Promise<SlugAvailabilityDto> {
+    const params = new HttpParams().set('slug', slug);
+    return this.request(
+      this.http.get<SlugAvailabilityDto>('/api/v1/public/signup/slug-availability', { params }),
+    );
+  }
+
+  /** S6: the administrator's «Primeros pasos» rows. */
+  async onboardingChecklist(): Promise<OnboardingChecklistItemDto[]> {
+    return this.request(
+      this.http.get<OnboardingChecklistItemDto[]>('/api/v1/onboarding/checklist', {
+        headers: this.auth(),
+      }),
     );
   }
 
