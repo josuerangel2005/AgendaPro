@@ -54,7 +54,7 @@ describe('StaffShell', () => {
 
   /** Opens the account menu of the header, where the section-independent actions live. */
   function openAccountMenu(el: HTMLElement): void {
-    (el.querySelector('header button[aria-haspopup="menu"]') as HTMLButtonElement).click();
+    (el.querySelector('header app-staff-user-menu button[aria-haspopup="menu"]') as HTMLButtonElement).click();
     harness.detectChanges();
   }
 
@@ -193,7 +193,7 @@ describe('StaffShell', () => {
     const el = await open(DENTIST_SESSION, '/panel/mi-agenda');
     expect(navLabels(el)).toEqual(['Mi agenda']);
     expect(text(el.querySelector('header') as HTMLElement)).toContain('Dra. Laura Villamizar');
-    expect(text(el.querySelector('header button[aria-haspopup="menu"] [data-avatar]') as HTMLElement)).toBe('LV');
+    expect(text(el.querySelector('header app-staff-user-menu button[aria-haspopup="menu"] [data-avatar]') as HTMLElement)).toBe('LV');
     expect(el.querySelectorAll('nav')).toHaveLength(2);
   });
 

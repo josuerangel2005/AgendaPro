@@ -6,9 +6,9 @@ import { login } from './support/ui';
 
 /**
  * CP-RF18-05: a clinic registers itself from the product site, confirms the email that
- * the platform sends, signs in on its own subdomain and lands on the «Primeros pasos»
- * checklist. The backend's own integration tests cover the rules behind each step; this
- * case proves the public path a real clinic walks.
+ * the platform sends, signs in on its own subdomain and reaches the «Primeros pasos»
+ * checklist from the header indicator. The backend's own integration tests cover the
+ * rules behind each step; this case proves the public path a real clinic walks.
  */
 test('CP-RF18-05: a clinic signs up, confirms its email and reaches the onboarding checklist', async ({
   page,
@@ -52,6 +52,17 @@ test('CP-RF18-05: a clinic signs up, confirms its email and reaches the onboardi
   await expect(page).toHaveURL(`${origin}/ingreso`);
   await login(page, email, password, origin);
   await expect(page).toHaveURL(/\/panel\/agenda$/);
-  await expect(page.getByRole('heading', { name: 'Primeros pasos' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Configura el horario de atención/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Agenda' })).toBeVisible();
+
+  // The checklist left the agenda: the administrator reaches it from the bell of the
+  // header, which carries the number of steps still pending.
+  await page.getByRole('button', { name: /Primeros pasos: \d+ pendientes/ }).click();
+  const goToSettings = page.getByRole('menuitem', { name: 'Ir a la configuración' });
+  await expect(goToSettings).toBeVisible();
+  await goToSettings.click();
+
+  await expect(page).toHaveURL(/\/panel\/configuracion#primeros-pasos$/);
+  const checklist = page.locator('#primeros-pasos');
+  await expect(checklist.getByRole('heading', { name: 'Primeros pasos' })).toBeVisible();
+  await expect(checklist.locator('ul[role="list"] > li')).toHaveCount(4);
 });

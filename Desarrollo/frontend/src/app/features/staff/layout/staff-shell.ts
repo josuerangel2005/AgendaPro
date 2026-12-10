@@ -16,11 +16,13 @@ import { ClinicConfigService } from '../../../core/clinic/clinic-config.service'
 import { shiftsForDate } from '../../../core/config/clinic';
 import { formatTimeFromMinutes, toDateKey } from '../../../core/domain';
 import { AppStore } from '../../../core/services/app-store.service';
+import { OnboardingChecklistService } from '../../../core/services/onboarding-checklist.service';
 import { cn } from '../../../shared/ui/class-names';
 import { Logo } from '../../../shared/ui/logo';
 import { ToastHost } from '../../../shared/ui/toast';
 import { barSectionsFor } from '../staff-sections';
 import { StaffUserMenu } from './staff-user-menu';
+import { OnboardingIndicator } from './onboarding-indicator';
 import { isPhoneViewport } from './phone-breakpoint';
 import { ClinicPlanNotice } from '../components/clinic-plan-notice';
 
@@ -57,6 +59,7 @@ const TOP_OFFSET = 16;
     Logo,
     ToastHost,
     StaffUserMenu,
+    OnboardingIndicator,
     ClinicPlanNotice,
     LucideCalendarDays,
     LucideClipboardList,
@@ -65,6 +68,9 @@ const TOP_OFFSET = 16;
     LucideStethoscope,
     LucideUsers,
   ],
+  // One checklist per signed-in session: leaving the panel drops the rows of the
+  // previous clinic instead of showing them to the next account.
+  providers: [OnboardingChecklistService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex min-h-dvh flex-col bg-mist text-ink font-sans' },
   template: `
@@ -133,6 +139,7 @@ const TOP_OFFSET = 16;
                 {{ status.label }}
               </span>
             }
+            <app-onboarding-indicator />
             <app-staff-user-menu />
           </div>
         </div>

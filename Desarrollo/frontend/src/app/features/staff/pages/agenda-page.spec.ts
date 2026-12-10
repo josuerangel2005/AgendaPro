@@ -82,6 +82,12 @@ describe('AgendaPage', () => {
     expect(text(el)).toContain('Miércoles 14 de octubre de 2026');
   });
 
+  // CP-RF18-05: «Primeros pasos» lives in the clinic settings, never on the agenda.
+  it('CP-RF18-05: no longer renders the «Primeros pasos» card', () => {
+    expect(el.querySelector('app-onboarding-checklist')).toBeNull();
+    expect(text(el)).not.toContain('Primeros pasos');
+  });
+
   it('shows the four KPI cards with their icons and values', () => {
     const summary = el.querySelector('[aria-label="Resumen del día"]') as HTMLElement;
     expect(summary.querySelectorAll('app-icon')).toHaveLength(4);
