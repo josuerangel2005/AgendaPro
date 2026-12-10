@@ -1,7 +1,6 @@
 package co.edu.unipamplona.villadent.modules.clinics.infrastructure.cloudinary;
 
 import co.edu.unipamplona.villadent.modules.assistants.domain.ports.drivens.AssistantPhotoStorage;
-import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.ClinicGalleryStorage;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.ClinicImagePurger;
 import co.edu.unipamplona.villadent.modules.dentists.domain.ports.drivens.ImageStorage;
 import java.util.List;
@@ -20,25 +19,20 @@ public class CloudinaryClinicImagePurger implements ClinicImagePurger {
 
     private static final Logger log = LoggerFactory.getLogger(CloudinaryClinicImagePurger.class);
 
-    private final ClinicGalleryStorage galleryStorage;
     private final AssistantPhotoStorage assistantPhotoStorage;
     private final ImageStorage dentistImageStorage;
 
     public CloudinaryClinicImagePurger(
-            ClinicGalleryStorage galleryStorage,
             AssistantPhotoStorage assistantPhotoStorage,
             ImageStorage dentistImageStorage) {
-        this.galleryStorage = galleryStorage;
         this.assistantPhotoStorage = assistantPhotoStorage;
         this.dentistImageStorage = dentistImageStorage;
     }
 
     @Override
     public void purge(
-            List<String> galleryPublicIds,
             List<String> assistantPublicIds,
             List<String> dentistPublicIds) {
-        purgeAll(galleryStorage::purge, galleryPublicIds);
         purgeAll(assistantPhotoStorage::purge, assistantPublicIds);
         purgeAll(dentistImageStorage::purge, dentistPublicIds);
     }

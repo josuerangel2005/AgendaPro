@@ -243,7 +243,6 @@ class RF16ClinicOffboardingIntegrationTest {
 
         assertThat(countsByTable(otherClinicId)).isEqualTo(otherBefore);
 
-        assertThat(RecordingPurger.galleryPublicIds).contains("gallery-" + slug);
         assertThat(RecordingPurger.assistantPublicIds).contains("assistant-" + slug);
         assertThat(RecordingPurger.dentistPublicIds).contains("dentist-" + slug);
     }
@@ -407,11 +406,6 @@ class RF16ClinicOffboardingIntegrationTest {
                 insert into dominios_clinica (dominio, id_clinica, verificado)
                 values (?, ?, true)
                 """, "dominio-" + slug + ".example.com", clinicId);
-        db.update("""
-                insert into imagenes_clinica (id_clinica, url, public_id, texto_alternativo, orden, activa)
-                values (?, ?, ?, 'Foto', 0, true)
-                """, clinicId, "https://res.cloudinary.com/demo/" + slug,
-                "gallery-" + slug);
         db.update("update odontologos set foto_public_id = ?, foto_url = ? where id_odontologo = ?",
                 "dentist-" + slug, "https://res.cloudinary.com/demo/" + slug + "-dentist", dentistId);
         db.update("""
@@ -496,20 +490,16 @@ class RF16ClinicOffboardingIntegrationTest {
 
     static final class RecordingPurger implements ClinicImagePurger {
 
-        static List<String> galleryPublicIds;
         static List<String> assistantPublicIds;
         static List<String> dentistPublicIds;
 
         static void reset() {
-            galleryPublicIds = List.of();
             assistantPublicIds = List.of();
             dentistPublicIds = List.of();
         }
 
         @Override
-        public void purge(List<String> galleryPublicIds, List<String> assistantPublicIds,
-                List<String> dentistPublicIds) {
-            RecordingPurger.galleryPublicIds = List.copyOf(galleryPublicIds);
+        public void purge(List<String> assistantPublicIds, List<String> dentistPublicIds) {
             RecordingPurger.assistantPublicIds = List.copyOf(assistantPublicIds);
             RecordingPurger.dentistPublicIds = List.copyOf(dentistPublicIds);
         }

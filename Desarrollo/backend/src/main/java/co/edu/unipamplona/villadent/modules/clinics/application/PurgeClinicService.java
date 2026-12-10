@@ -48,7 +48,6 @@ public class PurgeClinicService implements PurgeClinicUseCase {
         PlatformClinicRepository.ClinicImageAssets assets = clinics.findImageAssets(clinicId);
         clinics.purgeClinic(clinicId, clock.instant());
         imagePurger.purge(
-                assets.galleryPublicIds(),
                 assets.assistantPublicIds(),
                 assets.dentistPublicIds());
     }
