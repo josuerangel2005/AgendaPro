@@ -2,6 +2,7 @@ import { FORCED_PASSWORD_CHANGE_PATH } from '../../core/api/password-change';
 import { Routes } from '@angular/router';
 import { authGuard, permissionGuard, ROUTE_PERMISSIONS_KEY, staffLandingRedirect } from '../../core/guards/staff-access';
 import { sectionPermissions } from './staff-sections';
+import { unsavedSiteChangesGuard } from './site-editor.guard';
 
 export const STAFF_ROUTES: Routes = [
   {
@@ -85,6 +86,14 @@ export const STAFF_ROUTES: Routes = [
         data: { [ROUTE_PERMISSIONS_KEY]: sectionPermissions('configuracion') },
         loadComponent: () =>
           import('./pages/clinic-settings-page').then((m) => m.ClinicSettingsPage),
+      },
+      {
+        path: 'configuracion/sitio',
+        title: 'Sitio web · AgendaPro',
+        canActivate: [permissionGuard],
+        canDeactivate: [unsavedSiteChangesGuard],
+        data: { [ROUTE_PERMISSIONS_KEY]: sectionPermissions('configuracion') },
+        loadComponent: () => import('./pages/site-editor-page').then((m) => m.SiteEditorPage),
       },
       {
         path: 'mi-perfil',

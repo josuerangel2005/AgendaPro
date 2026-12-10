@@ -1,5 +1,6 @@
 package co.edu.unipamplona.villadent.modules.clinics.infrastructure.web;
 
+import co.edu.unipamplona.villadent.modules.clinics.domain.model.site.SiteContent;
 import java.util.List;
 
 public record PublicClinicResponse(
@@ -14,5 +15,6 @@ public record PublicClinicResponse(
         List<ScheduleDayResponse> schedule,
         BrandingResponse branding,
         List<GalleryImageResponse> gallery,
-        String privacyPolicy) {
+        String privacyPolicy,
+        SiteContent site) {
 }

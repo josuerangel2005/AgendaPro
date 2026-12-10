@@ -288,9 +288,14 @@ El frontend envía `X-Clinic-Slug` desde un subdominio de plataforma o `X-Clinic
 | Método | Ruta | Acceso | Notas |
 | --- | --- | --- | --- |
 | `GET` | `/api/v1/public/platform` | Público | Configuración pública de los dominios de plataforma y administración. |
-| `GET` | `/api/v1/public/clinic` | Público | Perfil público de la clínica resuelta por `X-Clinic-Slug`, `X-Clinic-Host` o `Host`; nunca devuelve credenciales. Clínica desconocida o inactiva: `404` con `code=clinic_not_found`. |
+| `GET` | `/api/v1/public/clinic` | Público | Perfil público de la clínica resuelta por `X-Clinic-Slug`, `X-Clinic-Host` o `Host`; incluye `site` con la página **publicada** (o el contenido por defecto) y nunca devuelve credenciales. Clínica desconocida o inactiva: `404` con `code=clinic_not_found`. |
 | `GET` | `/api/v1/clinic/settings` | `AUXILIAR` | Perfil público de **su propia** clínica más `reminderTimes {dayBefore, sameDay}`. |
 | `PUT` | `/api/v1/clinic/settings` | `AUXILIAR` | Actualiza perfil, `schedule`, `branding`, `privacyPolicy` y `reminderTimes`. El `slug` y el prefijo de cita no se editan aquí; cambiar el horario no borra citas. Entradas inválidas: `400` con mensaje en español. |
+| `GET` | `/api/v1/clinic/site` | `AUXILIAR` | Borrador y página publicada de **su propia** clínica, con `draftVersion`, `hasUnpublishedChanges` y `publishedAt`. Sin página guardada devuelve el contenido por defecto. |
+| `PUT` | `/api/v1/clinic/site/draft` | `AUXILIAR` | `{content, draftVersion}`; guarda el borrador. `409 SITE_DRAFT_CONFLICT` si otra persona ya guardó esa versión; `400` con el mensaje de validación en español. |
+| `POST` | `/api/v1/clinic/site/publish` | `AUXILIAR` | Publica el borrador, lo deja visible en `/api/v1/public/clinic` y registra `PUBLICAR_SITIO` en la auditoría. |
+| `POST` | `/api/v1/clinic/site/discard` | `AUXILIAR` | Descarta el borrador y lo iguala a la página publicada. |
+| `POST` | `/api/v1/clinic/site/images` | `AUXILIAR` | `multipart/form-data`, parte `image`; `201 {url}`. Solo JPG, PNG o WebP de hasta 5 MB. |
 | `GET` | `/api/v1/platform/clinics` | `PLATAFORMA` | Lista de clínicas (`id`, `slug`, `name`, `shortName`, `timeZone`, `countryCode`, `active`, `customDomain`). |
 | `POST` | `/api/v1/platform/clinics` | `PLATAFORMA` | `201`; crea la clínica, su configuración, su horario por defecto y el primer auxiliar en una sola transacción. `409 CLINIC_SLUG_TAKEN` si el `slug` ya existe. Un rol de clínica recibe `403`; sin sesión, `401`. |
 | `PATCH` | `/api/v1/platform/clinics/{id}` | `PLATAFORMA` | Acepta exactamente uno de `{active}` o `{customDomain}`. No hay borrado físico. |

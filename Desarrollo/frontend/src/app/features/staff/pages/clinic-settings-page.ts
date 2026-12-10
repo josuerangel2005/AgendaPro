@@ -7,6 +7,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ApiError } from '../../../core/api/api-error';
 import { ClinicApi } from '../../../core/api/clinic-api';
 import { ClinicBrandingDto, ClinicGalleryImageDto, ClinicPlanDto, ClinicSettingsDto } from '../../../core/api/api.types';
@@ -62,7 +63,7 @@ const SAVED_NOTICE = 'Guardaste la configuración de la clínica.';
  */
 @Component({
   selector: 'app-clinic-settings-page',
-  imports: [ClinicSettingsForm, WhatsAppConnectPanel, BigButton, AlertMessage, OnboardingChecklist],
+  imports: [RouterLink, ClinicSettingsForm, WhatsAppConnectPanel, BigButton, AlertMessage, OnboardingChecklist],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-6' },
   template: `
@@ -74,6 +75,15 @@ const SAVED_NOTICE = 'Guardaste la configuración de la clínica.';
       @if (identityLine(); as line) {
         <p class="text-sm text-muted-foreground text-pretty">{{ line }}</p>
       }
+      <a
+        routerLink="/panel/configuracion/sitio"
+        class="mt-1 inline-flex w-fit flex-col gap-0.5 rounded-md border border-border bg-card px-4 py-3 outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span class="text-sm font-medium text-primary">Sitio web</span>
+        <span class="text-xs text-muted-foreground text-pretty">
+          Personaliza el encabezado, las secciones y las imágenes de la página pública.
+        </span>
+      </a>
     </div>
 
     <app-onboarding-checklist id="primeros-pasos" tabindex="-1" />

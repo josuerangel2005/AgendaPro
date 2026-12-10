@@ -10,6 +10,12 @@ import {
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { LucideLockKeyhole, LucideMenu, LucideX } from '@lucide/angular';
 import { ClinicConfigService } from '../../core/clinic/clinic-config.service';
+import {
+  DEFAULT_SITE,
+  fillClinic,
+  headerCta,
+  headerNavItems,
+} from '../../core/clinic/site-content';
 import { scheduleLines, whatsappLink } from '../../core/config/clinic';
 import { NEUTRAL_LOGO } from './logo';
 
@@ -53,10 +59,10 @@ function digitsOnly(value: string): string {
       <!-- The sections of the landing. On another route the plain href loads the landing at
            the fragment; on the landing jump only scrolls. -->
       <nav aria-label="Principal" class="hidden items-center gap-1 lg:flex">
-        @for (link of links; track link.id) {
+        @for (link of links(); track $index) {
           <a
-            [href]="'/#' + link.id"
-            (click)="jump($event, link.id)"
+            [href]="link.href"
+            (click)="jump($event, link.anchor)"
             class="rounded-full px-3 py-2 text-sm font-medium text-muted-foreground outline-none transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             {{ link.label }}
@@ -79,12 +85,15 @@ function digitsOnly(value: string): string {
           </a>
         </span>
 
-        <a
-          routerLink="/agendar"
-          class="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-brand-deep focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-        >
-          Agendar cita
-        </a>
+        @if (cta(); as call) {
+          <a
+            [href]="call.href"
+            (click)="jump($event, call.anchor)"
+            class="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-brand-deep focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            {{ call.label }}
+          </a>
+        }
 
         <button
           #menuButton
@@ -111,12 +120,12 @@ function digitsOnly(value: string): string {
         class="border-t border-border bg-background lg:hidden"
       >
         <ul class="public-container flex flex-col py-2 text-sm">
-          @for (link of links; track link.id) {
+          @for (link of links(); track $index) {
             <li>
               <a
                 #firstMenuLink
-                [href]="'/#' + link.id"
-                (click)="onMobileLink($event, link.id)"
+                [href]="link.href"
+                (click)="onMobileLink($event, link.anchor)"
                 class="block rounded-md px-2 py-3 font-medium text-foreground outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {{ link.label }}
@@ -158,14 +167,22 @@ export class PublicHeader {
     return `${tagline ? `${name} ${tagline}` : name}, ir al inicio`;
   });
 
-  /** Sections of the landing, in the order the page presents them. */
-  protected readonly links = [
-    { id: 'servicios', label: 'Servicios' },
-    { id: 'equipo', label: 'Equipo' },
-    { id: 'horarios', label: 'Horarios' },
-    { id: 'ubicacion', label: 'Ubicación' },
-    { id: 'contacto', label: 'Contacto' },
-  ] as const;
+  /** Sections of the landing, resolved from the saved document (S2). */
+  protected readonly links = computed(() =>
+    headerNavItems(this.site()).map((link) => ({
+      ...link,
+      label: fillClinic(link.label, this.clinicName()),
+    })),
+  );
+
+  /** The document of this host, or the default copy when an older backend sends none. */
+  protected readonly site = computed(() => this.clinic()?.site ?? DEFAULT_SITE);
+
+  /** Header call to action, or nothing when its target is a hidden or missing block. */
+  protected readonly cta = computed(() => {
+    const call = headerCta(this.site());
+    return call ? { ...call, label: fillClinic(call.label, this.clinicName()) } : null;
+  });
 
   protected readonly menuOpen = signal(false);
   private readonly menuButton = viewChild<ElementRef<HTMLButtonElement>>('menuButton');
@@ -193,17 +210,18 @@ export class PublicHeader {
   }
 
   /** A section link closes the panel before the page scrolls to its target. */
-  protected onMobileLink(event: Event, id: string): void {
+  protected onMobileLink(event: Event, anchor: string | null): void {
     this.closeMenu();
-    this.jump(event, id);
+    this.jump(event, anchor);
   }
 
   /**
    * Scrolls to a section of the landing when it is already on screen; on any other route
-   * the plain `/#id` href is left alone and the browser loads the landing at the anchor.
+   * the plain href is left alone and the browser loads the landing at the anchor.
    */
-  protected jump(event: Event, id: string): void {
-    const target = document.getElementById(id);
+  protected jump(event: Event, anchor: string | null): void {
+    if (!anchor) return;
+    const target = document.getElementById(anchor);
     if (!target) return;
     event.preventDefault();
     if (typeof target.scrollIntoView === 'function') {
@@ -230,9 +248,7 @@ export class PublicHeader {
           <img [src]="logoLight()" alt="" class="h-8 w-auto" />
         </span>
         <p class="mt-3 text-base font-semibold text-white">{{ clinic()?.name }}</p>
-        <p class="mt-2 leading-relaxed text-pretty">
-          ¡No dejes pasar la oportunidad de cuidar tu sonrisa!
-        </p>
+        <p class="mt-2 leading-relaxed text-pretty">{{ footerText() }}</p>
       </div>
 
       <!-- Right: the two groups a visitor needs to reach the clinic or know when it opens. -->
@@ -304,6 +320,19 @@ export class PublicHeader {
 export class PublicFooter {
   /** Contact data of the clinic this host serves (S1), never a hardcoded one. */
   protected readonly clinic = inject(ClinicConfigService).clinic;
+  /** Site document of this clinic, with the packaged default when it publishes none yet. */
+  private readonly footerSite = computed(() => this.clinic()?.site ?? DEFAULT_SITE);
+  /** Name the `{clinica}` token of the closing invitation resolves to. */
+  private readonly footerClinicName = computed(
+    () => this.clinic()?.shortName || this.clinic()?.name || '',
+  );
+  /**
+   * Closing invitation published with the site document (S2), never a hardcoded line, so
+   * the site editor owns it like the rest of the public texts.
+   */
+  protected readonly footerText = computed(() =>
+    fillClinic(this.footerSite().footer.text, this.footerClinicName()),
+  );
   /**
    * The clinic mark, read from the loaded clinic (S7) instead of a bundled image: a host
    * spans several clinics, so the footer can never print another clinic's brand. A clinic

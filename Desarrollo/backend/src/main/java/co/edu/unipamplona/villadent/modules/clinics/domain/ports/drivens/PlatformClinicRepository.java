@@ -82,7 +82,7 @@ public interface PlatformClinicRepository {
     void saveEmailCredentials(long clinicId, EmailCredentials credentials, Long createdBy);
 
 
-    /** The 26 tables that hold clinic-scoped rows, including the {@code clinicas} tombstone. */
+    /** The 28 tables that hold clinic-scoped rows, including the {@code clinicas} tombstone. */
     Set<String> CLINIC_SCOPED_TABLES = Set.of(
             "clinicas",
             "dominios_clinica",
@@ -110,7 +110,8 @@ public interface PlatformClinicRepository {
             "imagenes_clinica",
             "codigos_cambio_password",
             "autorizaciones_datos_personales",
-            "auditoria_clinica");
+            "auditoria_clinica",
+            "sitio_clinica");
 
     /** Complete export of one clinic; never includes password hashes, MFA secrets or tokens. */
     ClinicDataExport exportClinicData(long clinicId);

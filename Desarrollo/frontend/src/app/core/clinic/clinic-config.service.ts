@@ -6,6 +6,7 @@ import { toApiError } from '../api/api-error';
 import { Clinic } from '../models';
 import { clinicRequestTarget, clinicSlugFromHostname } from './clinic-slug';
 import { isPlatformHost } from './platform-host';
+import type { SiteContent } from './site-content';
 
 /**
  * State of the clinic configuration every screen depends on. Two hosts name no clinic and
@@ -58,6 +59,8 @@ export interface ClinicConfig extends Clinic {
   branding: ClinicBranding;
   gallery: ClinicGalleryImage[];
   privacyPolicy: string;
+  /** Editable site document; absent only when an older backend sends no `site`. */
+  site?: SiteContent;
 }
 
 /**

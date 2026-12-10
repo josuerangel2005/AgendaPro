@@ -1,5 +1,5 @@
-import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { ApiError } from '../../../core/api/api-error';
 import { ClinicApi } from '../../../core/api/clinic-api';

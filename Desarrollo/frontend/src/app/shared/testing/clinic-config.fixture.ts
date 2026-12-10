@@ -7,6 +7,7 @@ import {
   ClinicShift,
   ClinicStatus,
 } from '../../core/clinic/clinic-config.service';
+import { DEFAULT_SITE } from '../../core/clinic/site-content';
 
 /** Monday to Friday: morning and afternoon, with the lunch break between them. */
 const WEEKDAY_SHIFTS: ClinicShift[] = [
@@ -50,6 +51,7 @@ export const VILLADENT: ClinicConfig = {
   },
   gallery: [],
   privacyPolicy: 'Tus datos se usan solo para gestionar la cita.',
+  site: DEFAULT_SITE,
 };
 
 /** Signal-backed `ClinicConfigService` double: the loaded clinic, already `ready`. */

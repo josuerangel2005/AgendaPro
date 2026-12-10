@@ -14,6 +14,7 @@ public enum AuditAction {
     CONFIRMAR_CITA("confirmar_cita", "Confirmar cita", AuditScope.CLINICA),
     CANCELAR_CITA("cancelar_cita", "Cancelar cita", AuditScope.CLINICA),
     CAMBIAR_ESTADO_CITA("cambiar_estado_cita", "Cambiar estado de cita", AuditScope.CLINICA),
+    PUBLICAR_SITIO("publicar_sitio", "Publicar sitio", AuditScope.CLINICA),
     SUSPENDER_CLINICA("suspender_clinica", "Suspender clínica", AuditScope.PLATAFORMA),
     REACTIVAR_CLINICA("reactivar_clinica", "Reactivar clínica", AuditScope.PLATAFORMA),
     EXPORTAR_CLINICA("exportar_clinica", "Exportar clínica", AuditScope.PLATAFORMA),

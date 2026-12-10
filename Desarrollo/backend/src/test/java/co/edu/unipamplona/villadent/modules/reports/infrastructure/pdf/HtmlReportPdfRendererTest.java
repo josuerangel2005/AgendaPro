@@ -194,6 +194,7 @@ class HtmlReportPdfRendererTest {
                 ClinicSchedule.platformDefault(),
                 new ClinicBranding(logoUrl, null, null, null, null),
                 List.of(),
+                null,
                 null);
     }
 
