@@ -28,7 +28,7 @@ public final class ClinicMailboxFixture {
                 "smtp.villadent.test",
                 587,
                 "clinica@villadent.test",
-                cipher.encrypt("clave-de-aplicacion"),
+                cipher.encrypt(CLINIC_ID, "clave-de-aplicacion"),
                 "citas@villadent.test",
                 "Villadent",
                 active));
