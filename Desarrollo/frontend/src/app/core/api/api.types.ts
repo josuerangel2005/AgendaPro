@@ -382,6 +382,21 @@ export interface PlatformClinicDto {
   planExpiresOn: string | null;
 }
 
+/**
+ * RNF08: one clinic's usage counters as the platform panel shows them
+ * (`ClinicMetrics`). Read with the platform datasource, so row level security is
+ * bypassed for this read-only summary.
+ */
+export interface ClinicMetricsDto {
+  appointmentsThisMonth: number;
+  patients: number;
+  activeDentists: number;
+  remindersSent30d: number;
+  remindersFailed30d: number;
+  /** ISO-8601 instant of the last successful staff sign-in; null when nobody signed in. */
+  lastStaffLoginAt: string | null;
+}
+
 /** RF19: the two plans the platform sells. */
 export type ClinicPlan = 'GRATIS' | 'PRO';
 

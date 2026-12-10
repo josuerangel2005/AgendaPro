@@ -66,7 +66,7 @@ public class LoginService implements LoginUseCase {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public LoginResult login(LoginCommand command) {
         User user = resolveUser(command)
                 .filter(User::isActive)
@@ -91,6 +91,7 @@ public class LoginService implements LoginUseCase {
             return LoginResult.challenge(challenges.issue(user));
         }
         IssuedToken token = tokenGenerator.issue(user);
+        users.recordSuccessfulLogin(user.clinicId(), user.id(), java.time.Instant.now());
         return new LoginResult(token.token(), token.expiresInSeconds(), user, null);
     }
 }

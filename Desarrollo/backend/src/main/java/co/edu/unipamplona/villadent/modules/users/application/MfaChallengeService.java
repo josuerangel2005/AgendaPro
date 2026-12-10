@@ -76,6 +76,7 @@ public class MfaChallengeService implements VerifyMfaLoginUseCase {
             throw new InvalidMfaCodeException();
         }
         IssuedToken token = tokenGenerator.issue(user);
+        users.recordSuccessfulLogin(user.clinicId(), user.id(), now);
         return new LoginResult(token.token(), token.expiresInSeconds(), user, null);
     }
 

@@ -90,6 +90,11 @@ test('CP-RF14-32: shows the cancel copy after cancelling in the Meta window', as
     );
   }, `agendapro-session:${platformUrl.hostname.split('.')[0]}`);
 
+  // The platform panel also loads per-clinic metrics (RNF08); an unstubbed call would
+  // reach the real API with the fake token, get a 401 and end the injected session.
+  await page.route('**/api/v1/platform/clinics/*/metrics', (route) =>
+    route.fulfill({ status: 404, contentType: 'application/json', body: '{}' }),
+  );
   await page.route('**/api/v1/platform/clinics', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([CLINIC]) }),
   );

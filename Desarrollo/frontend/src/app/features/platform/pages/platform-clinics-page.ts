@@ -16,10 +16,11 @@ import {
   ClinicWhatsAppDto,
   ClinicWhatsAppPayload,
   ClinicPlan,
+  ClinicMetricsDto,
   CreateClinicPayload,
   PlatformClinicDto,
 } from '../../../core/api/api.types';
-import { formatDate } from '../../../core/domain/dates';
+import { formatDate, formatDateTimeInZone } from '../../../core/domain/dates';
 import { AlertMessage } from '../../../shared/ui/alert-message';
 import { BigButton } from '../../../shared/ui/big-button';
 import { TextField } from '../../../shared/ui/field';
@@ -169,6 +170,37 @@ const DOMAIN_CLEARED = 'Quitamos el dominio propio de la clínica.';
                     <span class="whitespace-nowrap">{{ planLabel(clinic) }}</span>
                   </div>
                 </div>
+              @if (metricsFor(clinic.id); as clinicMetrics) {
+                <dl
+                  class="grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-2"
+                  [attr.aria-label]="'Métricas de ' + clinic.name"
+                >
+                  <div class="flex justify-between gap-3 sm:flex-col sm:gap-0">
+                    <dt class="text-muted-foreground">Citas este mes</dt>
+                    <dd class="font-medium">{{ clinicMetrics.appointmentsThisMonth }}</dd>
+                  </div>
+                  <div class="flex justify-between gap-3 sm:flex-col sm:gap-0">
+                    <dt class="text-muted-foreground">Pacientes</dt>
+                    <dd class="font-medium">{{ clinicMetrics.patients }}</dd>
+                  </div>
+                  <div class="flex justify-between gap-3 sm:flex-col sm:gap-0">
+                    <dt class="text-muted-foreground">Odontólogos activos</dt>
+                    <dd class="font-medium">{{ clinicMetrics.activeDentists }}</dd>
+                  </div>
+                  <div class="flex justify-between gap-3 sm:flex-col sm:gap-0">
+                    <dt class="text-muted-foreground">Recordatorios enviados (30 días)</dt>
+                    <dd class="font-medium">{{ clinicMetrics.remindersSent30d }}</dd>
+                  </div>
+                  <div class="flex justify-between gap-3 sm:flex-col sm:gap-0">
+                    <dt class="text-muted-foreground">Recordatorios fallidos (30 días)</dt>
+                    <dd class="font-medium">{{ clinicMetrics.remindersFailed30d }}</dd>
+                  </div>
+                  <div class="flex justify-between gap-3 sm:flex-col sm:gap-0">
+                    <dt class="text-muted-foreground">Último acceso del personal</dt>
+                    <dd class="font-medium">{{ lastLoginLabel(clinic) }}</dd>
+                  </div>
+                </dl>
+              }
                 @if (!clinic.deletedAt) {
                   <div class="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
                   @if (siteUrl(clinic); as href) {
@@ -496,6 +528,8 @@ export class PlatformClinicsPage implements OnInit {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly clinics = signal<PlatformClinicDto[]>([]);
+  /** RNF08: usage counters per clinic, loaded after the list and tolerant to failures. */
+  private readonly metrics = signal<ReadonlyMap<number, ClinicMetricsDto>>(new Map());
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
   /** Set while the create form is open. */
@@ -550,12 +584,42 @@ export class PlatformClinicsPage implements OnInit {
     this.loading.set(true);
     this.loadError.set(null);
     try {
-      this.clinics.set(await this.api.platformClinics());
+      const clinics = await this.api.platformClinics();
+      this.clinics.set(clinics);
+      void this.loadMetrics(clinics);
     } catch {
       this.loadError.set(LOAD_ERROR);
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /**
+   * RNF08: the counters are a secondary read, so one failed clinic must not break the
+   * panel: the card simply omits its metrics instead of showing an error.
+   */
+  private async loadMetrics(clinics: PlatformClinicDto[]): Promise<void> {
+    const entries = await Promise.all(
+      clinics.map(async (clinic): Promise<[number, ClinicMetricsDto] | null> => {
+        try {
+          return [clinic.id, await this.api.platformClinicMetrics(clinic.id)];
+        } catch {
+          return null;
+        }
+      }),
+    );
+    this.metrics.set(new Map(entries.filter((entry) => entry !== null)));
+  }
+
+  protected metricsFor(id: number): ClinicMetricsDto | null {
+    return this.metrics().get(id) ?? null;
+  }
+
+  protected lastLoginLabel(clinic: PlatformClinicDto): string {
+    const metrics = this.metricsFor(clinic.id);
+    return metrics?.lastStaffLoginAt
+      ? formatDateTimeInZone(metrics.lastStaffLoginAt, clinic.timeZone)
+      : 'Sin accesos';
   }
 
   protected toggleCreate(): void {
