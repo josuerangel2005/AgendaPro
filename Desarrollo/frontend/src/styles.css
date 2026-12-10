@@ -654,7 +654,8 @@
  * (deviation L4). `--border` is for decorative separators only.
  */
 @utility canvas {
-  @apply bg-mist;
+  /* Public pages only: the staff panel keeps its own mist ground (index-v5). */
+  @apply bg-muted;
 }
 
 @utility card {

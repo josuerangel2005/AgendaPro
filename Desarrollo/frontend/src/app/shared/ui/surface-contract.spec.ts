@@ -42,9 +42,11 @@ function sourceFiles(dir: string, found: string[] = []): string[] {
 }
 
 describe('card-on-canvas surface contract', () => {
-  it('paints the page canvas from the mist token', () => {
+  it('paints the public page canvas from the muted ground, not the staff panel mist', () => {
+    // Only the public pages use `canvas`; the v5 staff mist leaked into them once.
     const canvas = squash(utility('canvas'));
-    expect(canvas).toContain('bg-mist');
+    expect(canvas).toContain('bg-muted');
+    expect(canvas).not.toContain('bg-mist');
   });
 
   it('gives every content group a card that declares its elevation once', () => {
