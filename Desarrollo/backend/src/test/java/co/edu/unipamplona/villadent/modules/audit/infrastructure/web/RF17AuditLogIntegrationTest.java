@@ -56,6 +56,8 @@ import org.springframework.test.web.servlet.MvcResult;
 @ExtendWith(ClinicOneTenantExtension.class)
 class RF17AuditLogIntegrationTest {
 
+    private static final java.time.ZoneId CLINIC_ZONE = java.time.ZoneId.of("America/Bogota");
+
     private static final String PASSWORD = "clave-segura";
     private static final AtomicReference<Long> FAILING_APPOINTMENT = new AtomicReference<>();
 
@@ -339,7 +341,8 @@ class RF17AuditLogIntegrationTest {
                         .header(HttpHeaders.AUTHORIZATION, scenario.adminBearer()))
                 .andExpect(status().isOk());
 
-        LocalDate today = LocalDate.now();
+        // The audit filter reads dates in the clinic zone; the CI runner is in UTC.
+        LocalDate today = LocalDate.now(CLINIC_ZONE);
         MvcResult result = mockMvc.perform(get("/api/v1/audit/export.csv")
                         .param("from", today.toString())
                         .param("to", today.toString())
@@ -374,6 +377,10 @@ class RF17AuditLogIntegrationTest {
     void patientManageLinkActionsAreAudited() throws Exception {
         Scenario scenario = scenario("rf17-k");
         LocalDate date = nextWeekday().plusWeeks(1);
+        // The appointment is later moved one day ahead, so that day must also be a weekday.
+        while (date.getDayOfWeek().getValue() > 4) {
+            date = date.plusDays(1);
+        }
         MvcResult booked = mockMvc.perform(post("/api/v1/appointments")
                         .header(HttpHeaders.AUTHORIZATION, scenario.adminBearer())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -492,7 +499,7 @@ class RF17AuditLogIntegrationTest {
     }
 
     private LocalDate nextWeekday() {
-        LocalDate date = LocalDate.now().plusDays(1);
+        LocalDate date = LocalDate.now(CLINIC_ZONE).plusDays(1);
         while (date.getDayOfWeek().getValue() > 5) {
             date = date.plusDays(1);
         }
