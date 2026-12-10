@@ -1,21 +1,13 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ClinicApi } from '../../../core/api/clinic-api';
-import { OnboardingChecklistItemDto } from '../../../core/api/api.types';
-import { AppStore } from '../../../core/services/app-store.service';
+import { OnboardingChecklistService } from '../../../core/services/onboarding-checklist.service';
 import { Icon } from '../../../shared/ui/icon';
 
 /**
  * S6 / CP-RF18-05: «Primeros pasos» card for the clinic administrator. It lists what is
  * still missing to finish configuring the clinic and disappears once everything is done.
- * The server owns the labels, the completion state and the destination of each step.
+ * The server owns the labels, the completion state and the destination of each step; the
+ * shared service keeps the same rows for the indicator of the header.
  */
 @Component({
   selector: 'app-onboarding-checklist',
@@ -64,33 +56,13 @@ import { Icon } from '../../../shared/ui/icon';
   `,
 })
 export class OnboardingChecklist {
-  private readonly api = inject(ClinicApi, { optional: true });
-  private readonly store = inject(AppStore);
-
-  private readonly isAdmin = computed(
-    () => this.store.session()?.roles.includes('Administrador') ?? false,
-  );
-  protected readonly items = signal<OnboardingChecklistItemDto[]>([]);
-  protected readonly visible = computed(
-    () => this.isAdmin() && this.items().some((item) => !item.done),
-  );
-
-  private loaded = false;
+  private readonly checklist = inject(OnboardingChecklistService);
+  protected readonly items = this.checklist.items;
+  protected readonly visible = this.checklist.visible;
 
   constructor() {
     effect(() => {
-      if (this.isAdmin()) void this.load();
+      if (this.checklist.isAdmin()) void this.checklist.ensureLoaded();
     });
-  }
-
-  private async load(): Promise<void> {
-    if (this.loaded || !this.api) return;
-    this.loaded = true;
-    try {
-      this.items.set(await this.api.onboardingChecklist());
-    } catch {
-      // The checklist is a convenience: a failure never blocks the agenda.
-      this.loaded = false;
-    }
   }
 }

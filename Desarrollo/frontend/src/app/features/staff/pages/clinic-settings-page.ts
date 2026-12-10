@@ -11,10 +11,12 @@ import { RouterLink } from '@angular/router';
 import { ApiError } from '../../../core/api/api-error';
 import { ClinicApi } from '../../../core/api/clinic-api';
 import { ClinicBrandingDto, ClinicGalleryImageDto, ClinicPlanDto, ClinicSettingsDto } from '../../../core/api/api.types';
+import { OnboardingChecklistService } from '../../../core/services/onboarding-checklist.service';
 import { formatDate } from '../../../core/domain/dates';
 import { AlertMessage } from '../../../shared/ui/alert-message';
 import { BigButton } from '../../../shared/ui/big-button';
 import { WhatsAppConnectPanel } from '../../../shared/ui/whatsapp-connect-panel';
+import { OnboardingChecklist } from '../components/onboarding-checklist';
 import {
   ClinicSettingsErrors,
   ClinicSettingsForm,
@@ -61,7 +63,7 @@ const SAVED_NOTICE = 'Guardaste la configuración de la clínica.';
  */
 @Component({
   selector: 'app-clinic-settings-page',
-  imports: [RouterLink, ClinicSettingsForm, WhatsAppConnectPanel, BigButton, AlertMessage],
+  imports: [RouterLink, ClinicSettingsForm, WhatsAppConnectPanel, BigButton, AlertMessage, OnboardingChecklist],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-6' },
   template: `
@@ -83,6 +85,8 @@ const SAVED_NOTICE = 'Guardaste la configuración de la clínica.';
         </span>
       </a>
     </div>
+
+    <app-onboarding-checklist id="primeros-pasos" tabindex="-1" />
 
     @if (loading()) {
       <p role="status" aria-live="polite" class="text-sm text-muted-foreground">
@@ -150,6 +154,7 @@ const SAVED_NOTICE = 'Guardaste la configuración de la clínica.';
 })
 export class ClinicSettingsPage implements OnInit {
   private readonly api = inject(ClinicApi);
+  private readonly checklist = inject(OnboardingChecklistService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly loading = signal(true);
@@ -182,6 +187,9 @@ export class ClinicSettingsPage implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
+    // The card lives here now: re-read it so a step finished on this visit disappears
+    // without a full reload, and the header indicator updates with it.
+    void this.checklist.refresh();
     await Promise.all([this.load(), this.loadPlan()]);
   }
 

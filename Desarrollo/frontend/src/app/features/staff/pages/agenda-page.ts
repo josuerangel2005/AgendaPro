@@ -15,7 +15,6 @@ import { AgendaDetailPanel } from '../components/agenda-detail-panel';
 import { AppointmentDetail } from '../components/appointment-detail';
 import { DateNav } from '../components/date-nav';
 import { NewAppointmentPanel } from '../components/new-appointment-panel';
-import { OnboardingChecklist } from '../components/onboarding-checklist';
 
 interface DayStat {
   icon: string;
@@ -47,7 +46,6 @@ interface StatusChip {
     AgendaDetailPanel,
     AppointmentDetail,
     NewAppointmentPanel,
-    OnboardingChecklist,
     Icon,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,8 +61,6 @@ interface StatusChip {
         <app-icon name="plus" class="size-4" /> Nueva cita
       </button>
     </div>
-
-    <app-onboarding-checklist />
 
     <!-- grid-cols-1 (minmax(0, 1fr)) and min-w-0 let a long next-patient name truncate
          instead of widening the column past a phone screen. -->

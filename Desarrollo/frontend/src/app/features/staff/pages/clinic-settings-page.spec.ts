@@ -3,8 +3,16 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { ApiError } from '../../../core/api/api-error';
 import { ClinicApi } from '../../../core/api/clinic-api';
-import { ClinicGalleryImageDto, ClinicPlanDto, ClinicSettingsDto, UpdateClinicSettingsPayload } from '../../../core/api/api.types';
+import {
+  ClinicGalleryImageDto,
+  ClinicPlanDto,
+  ClinicSettingsDto,
+  OnboardingChecklistItemDto,
+  UpdateClinicSettingsPayload,
+} from '../../../core/api/api.types';
 import { chooseFile, clickButton, settle, text, typeInto } from '../../../shared/testing/dom';
+import { createFakeStore, provideFakeStore } from '../../../shared/testing/fake-store';
+import { ASSISTANT_SESSION } from '../../../shared/testing/session';
 import { ClinicSettingsPage } from './clinic-settings-page';
 
 /** The settings endpoint as the backend answers it (S8). */
@@ -37,6 +45,14 @@ const SETTINGS: ClinicSettingsDto = {
   reminderTimes: { dayBefore: '18:00', sameDay: '08:00' },
 };
 
+/** «Primeros pasos» rows as the onboarding endpoint answers them (S6). */
+const ONBOARDING_ITEMS: OnboardingChecklistItemDto[] = [
+  { key: 'schedule', label: 'Configura tu horario de atención', done: true, route: '/panel/configuracion' },
+  { key: 'procedures', label: 'Agrega tus procedimientos', done: false, route: '/panel/procedimientos' },
+  { key: 'dentists', label: 'Registra a tus odontólogos', done: false, route: '/panel/personal' },
+  { key: 'whatsapp', label: 'Conecta tu WhatsApp', done: false, route: '/panel/configuracion' },
+];
+
 /** Double of `ClinicApi`: plays the two endpoints and keeps the calls of the spec. */
 class FakeClinicApi {
   settings: ClinicSettingsDto = SETTINGS;
@@ -53,6 +69,9 @@ class FakeClinicApi {
     contactEmail: 'planes@agendapro.co',
   };
   readonly plan = vi.fn(async (): Promise<ClinicPlanDto> => this.planResult);
+  readonly onboardingChecklist = vi.fn(
+    async (): Promise<OnboardingChecklistItemDto[]> => [],
+  );
   gallery: ClinicGalleryImageDto[] = [];
   readonly uploadClinicGalleryImage = vi.fn(async (file: File): Promise<ClinicGalleryImageDto> => {
     const image: ClinicGalleryImageDto = {
@@ -115,7 +134,13 @@ describe('ClinicSettingsPage', () => {
 
   beforeEach(() => {
     api = new FakeClinicApi();
-    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ClinicApi, useValue: api }] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideFakeStore(createFakeStore({ session: ASSISTANT_SESSION })),
+        { provide: ClinicApi, useValue: api },
+      ],
+    });
   });
 
   async function open() {
@@ -161,6 +186,20 @@ describe('ClinicSettingsPage', () => {
     expect((el.querySelector('#config-privacidad') as HTMLTextAreaElement).value).toBe(
       'Tus datos se usan solo para gestionar la cita.',
     );
+  });
+
+  // CP-RF18-05: the checklist moved out of the agenda into the top of the clinic settings.
+  it('CP-RF18-05: renders «Primeros pasos» at the top of the clinic settings', async () => {
+    api.onboardingChecklist.mockResolvedValue(ONBOARDING_ITEMS);
+    const fixture = await open();
+    const el = fixture.nativeElement as HTMLElement;
+
+    const checklist = el.querySelector('#primeros-pasos') as HTMLElement;
+    expect(checklist).not.toBeNull();
+    expect(text(checklist)).toContain('Primeros pasos');
+    expect(checklist.querySelectorAll('ul[role="list"] > li')).toHaveLength(4);
+    const header = el.querySelector('.page-header') as HTMLElement;
+    expect(header.nextElementSibling?.id).toBe('primeros-pasos');
   });
 
   it('reports a configuration that cannot be loaded without losing the screen', async () => {
@@ -463,7 +502,13 @@ describe('ClinicSettingsPage gallery', () => {
       ],
     };
     api.gallery = api.settings.gallery;
-    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ClinicApi, useValue: api }] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideFakeStore(createFakeStore({ session: ASSISTANT_SESSION })),
+        { provide: ClinicApi, useValue: api },
+      ],
+    });
   });
 
   async function openMarca() {

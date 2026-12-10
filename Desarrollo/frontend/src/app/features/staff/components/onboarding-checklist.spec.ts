@@ -92,4 +92,31 @@ describe('OnboardingChecklist', () => {
 
     expect(text(el)).not.toContain('Primeros pasos');
   });
+
+  // The header indicator and the settings card read the same shared checklist.
+  it('CP-RF18-05: shares a single load between every reader', async () => {
+    const api = new FakeClinicApi();
+    api.onboardingChecklist.mockResolvedValue(ITEMS);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideFakeStore(createFakeStore({ session: ASSISTANT_SESSION })),
+        { provide: ClinicApi, useValue: api },
+      ],
+    });
+
+    const first: ComponentFixture<OnboardingChecklist> = TestBed.createComponent(OnboardingChecklist);
+    first.detectChanges();
+    await settle();
+    first.detectChanges();
+
+    const second: ComponentFixture<OnboardingChecklist> =
+      TestBed.createComponent(OnboardingChecklist);
+    second.detectChanges();
+    await settle();
+    second.detectChanges();
+
+    expect(api.onboardingChecklist).toHaveBeenCalledTimes(1);
+    expect(text(second.nativeElement)).toContain('Primeros pasos');
+  });
 });
