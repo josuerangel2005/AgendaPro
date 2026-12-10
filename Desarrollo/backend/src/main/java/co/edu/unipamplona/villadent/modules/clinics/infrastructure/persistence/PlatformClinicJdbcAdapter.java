@@ -48,6 +48,15 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 @Repository
 public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
 
+    /**
+     * Brand of a clinic that has not chosen one yet: the mark the product site shows, a
+     * public asset of the frontend served from the clinic's own site. Stored on the clinic
+     * row so a new clinic never falls back to the old neutral mark of the app; the auxiliary
+     * can replace it (or remove it) from the settings panel like any other brand image.
+     */
+    static final String DEFAULT_LOGO_URL = "/brand/agendapro-mark.png";
+    static final String DEFAULT_FAVICON_URL = "/brand/agendapro-mark.png";
+
     private static final String SELECT_CLINIC = """
             select id_clinica, slug, nombre, nombre_corto, direccion, telefono,
                    whatsapp, zona_horaria, codigo_pais, activa, eliminada_en,
@@ -193,9 +202,11 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
 
         jdbc.update("""
                 insert into configuracion_clinica
-                    (id_clinica, recordatorio_dia_antes, recordatorio_mismo_dia)
-                values (?, ?, ?)
-                """, clinicId, clinic.reminderTimes().dayBefore(), clinic.reminderTimes().sameDay());
+                    (id_clinica, logo_url, favicon_url,
+                     recordatorio_dia_antes, recordatorio_mismo_dia)
+                values (?, ?, ?, ?, ?)
+                """, clinicId, DEFAULT_LOGO_URL, DEFAULT_FAVICON_URL,
+                clinic.reminderTimes().dayBefore(), clinic.reminderTimes().sameDay());
 
         for (ClinicDaySchedule day : clinic.schedule().days()) {
             for (ClinicShift shift : day.shifts()) {

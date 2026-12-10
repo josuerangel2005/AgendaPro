@@ -277,6 +277,28 @@ export class PublicHeader {
         </div>
       </div>
     </div>
+
+    <!-- Credits: the clinic closes its own footer above, and the product signs the page
+         in the strip the reference site shows underneath. -->
+    <div class="public-container">
+      <div
+        class="flex flex-col items-center gap-2 border-t border-white/15 py-5 text-xs sm:flex-row sm:justify-between"
+      >
+        <p class="flex items-center gap-2">
+          Desarrollado por
+          <!-- The packaged product mark, not the clinic's: the credit names AgendaPro. -->
+          <img
+            src="brand/agendapro-mark.png"
+            alt=""
+            width="24"
+            height="24"
+            class="size-6 shrink-0"
+          />
+          <span class="font-semibold text-white">AgendaPro</span>
+        </p>
+        <p class="text-center sm:text-right">© 2026 AgendaPro. Todos los derechos reservados.</p>
+      </div>
+    </div>
   `,
 })
 export class PublicFooter {

@@ -378,6 +378,25 @@ describe('StaffShell', () => {
       Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
     });
 
+    // «Auditoría» belongs to the account menu on a phone: the bar keeps the four sections
+    // the day is worked from, and the log is one tap away behind the avatar.
+    it('leaves «Auditoría» out of the phone bar and inside the account menu', async () => {
+      setViewport(390);
+      const el = await open(AUDIT_ADMIN_SESSION, '/panel/agenda');
+
+      expect(Array.from(nav(el).querySelectorAll('a')).map((a) => text(a))).toEqual([
+        'Agenda',
+        'Reportes',
+        'Procedimientos',
+        'Personal',
+      ]);
+
+      openAccountMenu(el);
+      expect(
+        Array.from(el.querySelectorAll('[role="menuitem"]')).map((item) => text(item as HTMLElement)),
+      ).toEqual(['Mi perfil', 'Auditoría', 'Configuración de la clínica', 'Cerrar sesión']);
+    });
+
     it('tucks the phone bar away on the way down and brings it back on the way up', async () => {
       setViewport(390);
       const el = await open(ASSISTANT_SESSION, '/panel/agenda');

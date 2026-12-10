@@ -19,8 +19,9 @@ import { AppStore } from '../../../core/services/app-store.service';
 import { cn } from '../../../shared/ui/class-names';
 import { Logo } from '../../../shared/ui/logo';
 import { ToastHost } from '../../../shared/ui/toast';
-import { sectionsFor } from '../staff-sections';
+import { barSectionsFor } from '../staff-sections';
 import { StaffUserMenu } from './staff-user-menu';
+import { isPhoneViewport } from './phone-breakpoint';
 import { ClinicPlanNotice } from '../components/clinic-plan-notice';
 
 const DESKTOP_LINK =
@@ -38,8 +39,6 @@ const MOBILE_INACTIVE = 'text-foreground hover:bg-secondary';
  */
 const MOBILE_LABEL = 'w-full min-w-0 truncate text-center text-[0.6875rem] font-medium tracking-tight';
 
-/** Below `lg` the phone bar is the one that paints; the header bar takes over from there. */
-const PHONE_QUERY = '(max-width: 1023px)';
 /** Pixels of travel before a scroll counts as a direction, so a shaky finger is ignored. */
 const SCROLL_STEP = 8;
 /** Near the top the bar is always shown: there is nothing to gain by hiding it. */
@@ -218,6 +217,7 @@ const TOP_OFFSET = 16;
 })
 export class StaffShell {
   private readonly store = inject(AppStore);
+  private readonly doc = inject(DOCUMENT);
 
   private readonly clinicConfig = (() => {
     try {
@@ -260,9 +260,16 @@ export class StaffShell {
   protected readonly session = this.store.session;
 
   /** Working sections the current role may open; account actions live in the avatar menu. */
-  protected readonly sections = computed(() => sectionsFor(this.session()?.permissions ?? [], 'nav'));
+  protected readonly sections = computed(() =>
+    barSectionsFor(this.session()?.permissions ?? [], this.phone()),
+  );
 
-  private readonly doc = inject(DOCUMENT);
+  /**
+   * Below `lg` the bar is the phone's, and it drops the sections whose home is the account
+   * menu there; from `lg` up every working section is painted in the header.
+   */
+  private readonly phone = signal(this.isPhoneNow());
+
   private readonly mobileNav = viewChild<ElementRef<HTMLElement>>('mobileNav');
   private lastScrollY = 0;
   /**
@@ -309,7 +316,7 @@ export class StaffShell {
       this.lastScrollY = y;
       return;
     }
-    if (!this.isPhone(win)) {
+    if (!isPhoneViewport(win)) {
       this.navHidden.set(false);
       this.lastScrollY = y;
       return;
@@ -327,11 +334,14 @@ export class StaffShell {
   @HostListener('window:resize')
   protected onWindowResize(): void {
     const win = this.doc.defaultView;
-    if (win && !this.isPhone(win)) this.navHidden.set(false);
+    if (!win) return;
+    // Crossing the breakpoint changes which sections the bar paints.
+    this.phone.set(isPhoneViewport(win));
+    if (!isPhoneViewport(win)) this.navHidden.set(false);
   }
 
-  private isPhone(win: Window): boolean {
-    const query = typeof win.matchMedia === 'function' ? win.matchMedia(PHONE_QUERY) : null;
-    return query ? query.matches : win.innerWidth < 1024;
+  private isPhoneNow(): boolean {
+    const win = this.doc.defaultView;
+    return win ? isPhoneViewport(win) : false;
   }
 }

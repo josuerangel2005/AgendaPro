@@ -7,8 +7,13 @@ import { AssistantProfileDto, DentistProfileDto } from '../../../core/api/api.ty
 import { Session } from '../../../core/models';
 import { AppStore } from '../../../core/services/app-store.service';
 import { CLOCK, SESSION_STORAGE } from '../../../core/services/tokens';
-import { settle, text } from '../../../shared/testing/dom';
-import { ASSISTANT_SESSION, DENTIST_SESSION, memoryStorage } from '../../../shared/testing/session';
+import { settle, getByText, text } from '../../../shared/testing/dom';
+import {
+  ASSISTANT_SESSION,
+  AUDIT_ADMIN_SESSION,
+  DENTIST_SESSION,
+  memoryStorage,
+} from '../../../shared/testing/session';
 import { StaffUserMenu } from './staff-user-menu';
 
 /** Any route matches, so a menu link or the logout may navigate without a page behind it. */
@@ -215,5 +220,62 @@ describe('StaffUserMenu', () => {
 
     expect(TestBed.inject(AppStore).session()).toBeNull();
     expect(router.url).toBe('/ingreso');
+  });
+
+  it('keeps «Auditoría» out of the account menu of a desktop, where the header bar owns it', () => {
+    const { fixture, el } = mount(AUDIT_ADMIN_SESSION);
+    openMenu(el, fixture);
+
+    expect(items(el)).toEqual(['Mi perfil', 'Configuración de la clínica', 'Cerrar sesión']);
+  });
+
+  /**
+   * Below `lg` the bar of sections tucks away while the page scrolls, so the audit log
+   * keeps a second door in the account menu, between «Mi perfil» and the clinic settings.
+   */
+  describe('on a phone', () => {
+    function setViewport(width: number): void {
+      Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
+    }
+
+    afterEach(() => setViewport(1024));
+
+    it('lists «Auditoría» between «Mi perfil» and «Configuración de la clínica»', () => {
+      setViewport(390);
+      const { fixture, el } = mount(AUDIT_ADMIN_SESSION);
+      openMenu(el, fixture);
+
+      expect(items(el)).toEqual([
+        'Mi perfil',
+        'Auditoría',
+        'Configuración de la clínica',
+        'Cerrar sesión',
+      ]);
+      const audit = getByText(el, '[role="menuitem"]', 'Auditoría');
+      expect(audit.getAttribute('href')).toBe('/panel/auditoria');
+      // One decorative mark per row, the same history mark the bar paints (CP-RF17-04).
+      expect(audit.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
+    });
+
+    it('hides «Auditoría» from a phone session without the permission', () => {
+      setViewport(390);
+      const { fixture, el } = mount(ASSISTANT_SESSION);
+      openMenu(el, fixture);
+
+      expect(items(el)).toEqual(['Mi perfil', 'Configuración de la clínica', 'Cerrar sesión']);
+    });
+
+    it('opens the audit screen from the phone menu and closes it', async () => {
+      setViewport(390);
+      const { fixture, el } = mount(AUDIT_ADMIN_SESSION);
+      openMenu(el, fixture);
+
+      getByText<HTMLElement>(el, '[role="menuitem"]', 'Auditoría').click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(router.url).toBe('/panel/auditoria');
+      expect(items(el)).toEqual([]);
+    });
   });
 });

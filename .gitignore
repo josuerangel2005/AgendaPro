@@ -1,2 +1,5 @@
 .atl/
 odd/
+
+### Python caches ###
+__pycache__/

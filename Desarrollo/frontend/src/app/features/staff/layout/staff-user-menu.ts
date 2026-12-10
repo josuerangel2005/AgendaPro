@@ -1,15 +1,17 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   ElementRef,
   computed,
   inject,
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { LucideLogOut, LucideSettings, LucideUserRound } from '@lucide/angular';
+import { LucideHistory, LucideLogOut, LucideSettings, LucideUserRound } from '@lucide/angular';
 import { AppStore } from '../../../core/services/app-store.service';
-import { sectionsFor } from '../staff-sections';
+import { menuSectionsFor } from '../staff-sections';
+import { isPhoneViewport } from './phone-breakpoint';
 
 /**
  * One row of the account menu. A menu row is a quiet fill on the pointer, the panel's
@@ -28,18 +30,19 @@ const MENU_ITEM_DANGER = `${MENU_ITEM_BASE} text-destructive hover:bg-destructiv
 
 /**
  * Account menu of the staff header: the avatar opens the actions that belong to the
- * person instead of to a section (profile, clinic settings for the auxiliary and logout).
- * Name and role are announced through the tooltip and reachable on hover, so the header
- * keeps one control where it used to stack four.
+ * person instead of to a section (profile, clinic settings for the auxiliary, the audit
+ * log on a phone, and logout). Name and role are announced through the tooltip and
+ * reachable on hover, so the header keeps one control where it used to stack four.
  */
 @Component({
   selector: 'app-staff-user-menu',
-  imports: [RouterLink, LucideLogOut, LucideSettings, LucideUserRound],
+  imports: [RouterLink, LucideHistory, LucideLogOut, LucideSettings, LucideUserRound],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'group relative flex items-center',
     '(document:pointerdown)': 'onDocumentPointerDown($event)',
     '(document:keydown.escape)': 'onEscape()',
+    '(window:resize)': 'onWindowResize()',
   },
   template: `
     @if (session(); as user) {
@@ -95,6 +98,9 @@ const MENU_ITEM_DANGER = `${MENU_ITEM_BASE} text-destructive hover:bg-destructiv
                   @case ('mi-perfil') {
                     <svg lucideUserRound class="size-4 shrink-0" aria-hidden="true"></svg>
                   }
+                  @case ('auditoria') {
+                    <svg lucideHistory class="size-4 shrink-0" aria-hidden="true"></svg>
+                  }
                   @case ('configuracion') {
                     <svg lucideSettings class="size-4 shrink-0" aria-hidden="true"></svg>
                   }
@@ -117,14 +123,22 @@ export class StaffUserMenu {
   private readonly store = inject(AppStore);
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly doc = inject(DOCUMENT);
 
   protected readonly menuItem = MENU_ITEM;
   protected readonly dangerItem = MENU_ITEM_DANGER;
   protected readonly session = this.store.session;
   protected readonly photo = this.store.staffPhoto;
   protected readonly open = signal(false);
+  /**
+   * Below `lg` the menu also carries the sections whose home it is on a phone; from there
+   * up their own bar holds them and the menu goes back to the account actions.
+   */
+  private readonly phone = signal(this.detectPhone());
 
-  protected readonly menuSections = computed(() => sectionsFor(this.session()?.permissions ?? [], 'menu'));
+  protected readonly menuSections = computed(() =>
+    menuSectionsFor(this.session()?.permissions ?? [], this.phone()),
+  );
   /**
    * The initials, the name and the role are painted inside the button, so WCAG 2.5.3
    * (`label-content-name-mismatch`) wants that visible text inside its accessible name
@@ -214,6 +228,16 @@ export class StaffUserMenu {
     if (!this.open()) return;
     this.open.set(false);
     this.trigger()?.focus();
+  }
+
+  /** Rotating the phone crosses the breakpoint without a navigation. */
+  protected onWindowResize(): void {
+    this.phone.set(this.detectPhone());
+  }
+
+  private detectPhone(): boolean {
+    const win = this.doc.defaultView;
+    return win ? isPhoneViewport(win) : false;
   }
 
   private items(): HTMLElement[] {
