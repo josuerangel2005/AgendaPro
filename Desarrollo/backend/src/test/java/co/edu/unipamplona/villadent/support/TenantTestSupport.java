@@ -3,7 +3,6 @@ package co.edu.unipamplona.villadent.support;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import co.edu.unipamplona.villadent.shared.tenancy.TenantContext;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -190,15 +189,38 @@ public final class TenantTestSupport {
         if (!existing.isEmpty()) {
             return existing.get(0);
         }
+        // The token is written in the legacy format (no clinic binding) so the same
+        // fixture works for any clinic, exactly like a row that predates CP-RNF06.
+        // The suite's fixed credentials key is the one in
+        // src/test/resources/config/application.properties.
         return db.queryForObject("""
                 INSERT INTO credenciales_whatsapp
                     (id_clinica, phone_number_id, numero_negocio, token_cifrado,
                      plantilla_recordatorio, idioma_plantilla, activo)
-                SELECT ?, ?, '573000000000', token_cifrado, 'recordatorio_cita', 'es', TRUE
-                  FROM credenciales_whatsapp WHERE id_clinica = ?
+                VALUES (?, ?, '573000000000', ?, 'recordatorio_cita', 'es', TRUE)
                 RETURNING phone_number_id
-                """, String.class, clinicId, phoneNumberIdFor(clinicSlug),
-                TenantContext.DEFAULT_CLINIC_ID);
+                """, String.class, clinicId, phoneNumberIdFor(clinicSlug), legacyTestToken());
+    }
+
+    private static final String TEST_CREDENTIALS_KEY = "test-credentials-key-32-characters!!";
+
+    /** The pre-CP-RNF06 ciphertext format: iv(12) + ciphertext+tag, no associated data. */
+    private static byte[] legacyTestToken() {
+        try {
+            byte[] iv = new byte[12];
+            new java.security.SecureRandom().nextBytes(iv);
+            javax.crypto.spec.SecretKeySpec key = new javax.crypto.spec.SecretKeySpec(
+                    java.security.MessageDigest.getInstance("SHA-256")
+                            .digest(TEST_CREDENTIALS_KEY.getBytes(StandardCharsets.UTF_8)),
+                    "AES");
+            javax.crypto.Cipher aes = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+            aes.init(javax.crypto.Cipher.ENCRYPT_MODE, key,
+                    new javax.crypto.spec.GCMParameterSpec(128, iv));
+            byte[] blocked = aes.doFinal("test-token".getBytes(StandardCharsets.UTF_8));
+            return java.nio.ByteBuffer.allocate(iv.length + blocked.length).put(iv).put(blocked).array();
+        } catch (java.security.GeneralSecurityException failure) {
+            throw new IllegalStateException("No se pudo preparar el token de prueba.", failure);
+        }
     }
 
     public static String verificationToken(

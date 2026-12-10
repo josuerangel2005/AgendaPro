@@ -133,7 +133,7 @@ public class DemoClinicSeeder implements ApplicationRunner {
                      plantilla_recordatorio, plantilla_confirmacion, idioma_plantilla, activo)
                 VALUES (?, ?, ?, ?, ?, ?, 'es', TRUE)
                 """, clinicId, slug + "-phone-number-id", DEMO_BUSINESS_NUMBER,
-                cipher.encrypt(whatsappToken), "recordatorio_demo", "confirmacion_demo");
+                cipher.encrypt(clinicId, whatsappToken), "recordatorio_demo", "confirmacion_demo");
         LOG.info("Demo WhatsApp credentials seeded for clinic {}", slug);
     }
 

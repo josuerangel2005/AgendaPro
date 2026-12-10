@@ -105,6 +105,8 @@ archivos locales de la VM.
 | `PLATFORM_DB_URL`, `PLATFORM_DB_USER`, `PLATFORM_DB_PASSWORD` | Rol `agendapro_platform`. |
 | `JWT_SECRET` | Firma de sesiones, mínimo 32 bytes. |
 | `APP_CREDENTIALS_KEY` | Cifrado de credenciales almacenadas. |
+| `APP_CREDENTIALS_KEY_PREVIOUS`, `APP_CREDENTIALS_REENCRYPT` | Clave retirada durante una rotación y comando de re-cifrado (ver 7.1). |
+| `APP_RATE_LIMIT_CLINIC_STAFF_PER_MINUTE`, `APP_RATE_LIMIT_CLINIC_PUBLIC_PER_MINUTE` | Cupo por clínica: personal autenticado y sitio público (por clínica + IP); 600/min por defecto. |
 | `APP_PLATFORM_DOMAIN`, `APP_PLATFORM_ADMIN_DOMAIN` | Dominio de la plataforma. |
 | `APP_PLATFORM_RESERVED_HOSTS` | Host que ve la API detrás del proxy; ver paso 10. |
 | `APP_DEFAULT_CLINIC_SLUG` | Vacío en producción. |
@@ -117,6 +119,44 @@ archivos locales de la VM.
 Dentro de la red de Docker no hace falta TLS entre la API y PostgreSQL; la
 conexión usa `jdbc:postgresql://db:5432/agendapro`. El puerto 5432 nunca se
 publica fuera de la VM.
+
+#### 7.1 Rotación de la llave de credenciales (RNF06)
+
+Las credenciales de WhatsApp, el buzón SMTP y el segundo factor del personal se
+guardan con AES-GCM y la llave `APP_CREDENTIALS_KEY`. Cada secreto lleva su
+clínica como dato asociado (AAD), así que copiar el cifrado de una clínica a otra
+fila no lo descifra: se trata como «sin credenciales» y la clínica debe volver a
+conectarse. El formato incluye un prefijo de versión, de modo que la llave se
+puede rotar sin perder el acceso a lo ya guardado.
+
+Para rotar la llave:
+
+1. Genera una llave nueva y larga y aleatoria. En Doppler (o en `api.env`),
+   coloca la nueva en `APP_CREDENTIALS_KEY` y la actual en
+   `APP_CREDENTIALS_KEY_PREVIOUS`.
+2. Despliega sin re-cifrar todavía. Las credenciales guardadas con la llave
+   anterior se siguen leyendo: el cifrador prueba la clave actual y luego la
+   anterior. Las filas del formato legado (sin AAD ni versión) también se leen.
+3. Ejecuta una sola vez el re-cifrado: arranca la API con
+   `APP_CREDENTIALS_REENCRYPT=true` (o `--app.credentials.reencrypt=true`). El
+   comando reescribe cada credencial con la llave y la clínica actuales y
+   registra **solo conteos** (re-cifradas, ya al día, fallidas); nunca escribe
+   secretos en el log. Es idempotente: una segunda ejecución no cambia filas.
+4. Comprueba en el log que no hay fallidas, vuelve a dejar
+   `APP_CREDENTIALS_REENCRYPT=false` y retira `APP_CREDENTIALS_KEY_PREVIOUS`.
+
+Si retiras la clave anterior antes de terminar el re-cifrado, las filas que
+todavía la usan dejan de leerse (fallo controlado, nunca un 500 con detalles):
+vuelve a poner `APP_CREDENTIALS_KEY_PREVIOUS` y repite el paso 3.
+
+El freno por clínica (CP-RNF07-01) se cuenta en memoria por instancia, en
+ventanas de un minuto: 600 peticiones/minuto del personal autenticado por
+clínica y 600 peticiones/minuto del sitio público por clínica + IP, encima de los
+límites por IP ya existentes. Con varias instancias cada una aplica su propio
+cupo y un reinicio reinicia las ventanas. Se configura con
+`APP_RATE_LIMIT_CLINIC_STAFF_PER_MINUTE` y
+`APP_RATE_LIMIT_CLINIC_PUBLIC_PER_MINUTE`; `APP_RATE_LIMIT_ENABLED=false` apaga
+todo el freno.
 
 ### 8. Arranque con Docker Compose y Caddy
 

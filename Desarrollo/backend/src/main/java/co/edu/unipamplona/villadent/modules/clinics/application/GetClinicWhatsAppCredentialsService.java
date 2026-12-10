@@ -1,5 +1,6 @@
 package co.edu.unipamplona.villadent.modules.clinics.application;
 
+import co.edu.unipamplona.villadent.modules.clinics.domain.error.CredentialDecryptionException;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicWhatsAppCredentials;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.WhatsAppCredentials;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetClinicWhatsAppCredentialsUseCase;
@@ -54,7 +55,7 @@ public class GetClinicWhatsAppCredentialsService implements GetClinicWhatsAppCre
         cache.remove(clinicId);
         return clinics.findWhatsAppCredentials(clinicId)
                 .filter(WhatsAppCredentials::active)
-                .map(credentials -> decrypt(clinicId, credentials))
+                .flatMap(credentials -> decryptSafely(clinicId, credentials))
                 .map(credentials -> {
                     cache.put(clinicId, new CachedCredentials(credentials, clock.instant().plus(CACHE_TTL)));
                     return credentials;
@@ -75,12 +76,26 @@ public class GetClinicWhatsAppCredentialsService implements GetClinicWhatsAppCre
         }
     }
 
+    /**
+     * A ciphertext that cannot be authenticated (it belongs to another clinic, was
+     * tampered with, or no configured key can read it) is reported as "not
+     * configured" instead of failing the request: the clinic has to reconnect
+     * WhatsApp, and the failure never leaks the secret of another clinic.
+     */
+    private Optional<ClinicWhatsAppCredentials> decryptSafely(long clinicId, WhatsAppCredentials stored) {
+        try {
+            return Optional.of(decrypt(clinicId, stored));
+        } catch (CredentialDecryptionException failure) {
+            return Optional.empty();
+        }
+    }
+
     private ClinicWhatsAppCredentials decrypt(Long clinicId, WhatsAppCredentials stored) {
         return new ClinicWhatsAppCredentials(
                 clinicId,
                 stored.phoneNumberId(),
                 stored.businessNumber(),
-                cipher.decrypt(stored.encryptedToken()),
+                cipher.decrypt(clinicId, stored.encryptedToken()),
                 stored.reminderTemplate(),
                 stored.verificationTemplate(),
                 stored.confirmationTemplate(),

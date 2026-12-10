@@ -53,7 +53,7 @@ class SaveClinicEmailCredentialsServiceTest {
     @Test
     @DisplayName("The application password is encrypted before it is stored and never comes back")
     void encryptsTheSecretAndNeverReturnsIt() {
-        when(cipher.encrypt(SECRET)).thenReturn(new byte[] {9, 9, 9});
+        when(cipher.encrypt(anyLong(), eq(SECRET))).thenReturn(new byte[] {9, 9, 9});
 
         ClinicEmailCredentialsResult result = service.save(CLINIC_ID, command());
 
@@ -79,7 +79,7 @@ class SaveClinicEmailCredentialsServiceTest {
     @Test
     @DisplayName("Saving drops the cached credentials so the next send uses the new mailbox")
     void invalidatesTheCache() {
-        when(cipher.encrypt(SECRET)).thenReturn(new byte[] {9, 9, 9});
+        when(cipher.encrypt(anyLong(), eq(SECRET))).thenReturn(new byte[] {9, 9, 9});
 
         service.save(CLINIC_ID, command());
 
@@ -134,7 +134,7 @@ class SaveClinicEmailCredentialsServiceTest {
     void blankSecretIsRejected() {
         assertRejected(command("smtp.gmail.com", 587, "clinica@villadent.co", "", "citas@villadent.co"),
                 "La contraseña de aplicación es obligatoria.");
-        verify(cipher, never()).encrypt(any());
+        verify(cipher, never()).encrypt(anyLong(), any());
     }
 
     @Test

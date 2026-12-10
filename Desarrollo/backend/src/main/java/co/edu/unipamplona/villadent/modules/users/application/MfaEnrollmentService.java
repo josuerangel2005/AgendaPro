@@ -75,7 +75,7 @@ public class MfaEnrollmentService implements EnrollMfaUseCase, ActivateMfaUseCas
         }
         Instant now = clock.instant();
         String secret = totp.newSecret();
-        store.stageSecret(clinicId, user.id(), cipher.encrypt(secret));
+        store.stageSecret(clinicId, user.id(), cipher.encrypt(CredentialCipher.bindingId(clinicId), secret));
         List<String> codes = recoveryCodes.newCodes();
         store.saveRecoveryCodes(
                 clinicId, user.id(), codes.stream().map(recoveryCodes::hash).toList(), now);
@@ -129,7 +129,9 @@ public class MfaEnrollmentService implements EnrollMfaUseCase, ActivateMfaUseCas
         if (!user.hasMfaSecret()) {
             return false;
         }
-        return totp.match(cipher.decrypt(user.mfaSecretCiphertext()), code, now, Long.MIN_VALUE).isPresent();
+        return totp.match(
+                cipher.decrypt(CredentialCipher.bindingId(user.clinicId()), user.mfaSecretCiphertext()),
+                code, now, Long.MIN_VALUE).isPresent();
     }
 
     private User load(Long clinicId, Long userId) {

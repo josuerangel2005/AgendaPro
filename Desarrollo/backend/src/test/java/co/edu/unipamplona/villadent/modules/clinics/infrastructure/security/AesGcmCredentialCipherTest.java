@@ -17,8 +17,8 @@ class AesGcmCredentialCipherTest {
     void roundTripsAToken() {
         String token = "EAAG-villadent-whatsapp-token";
 
-        byte[] encrypted = cipher.encrypt(token);
-        String decrypted = cipher.decrypt(encrypted);
+        byte[] encrypted = cipher.encrypt(1L, token);
+        String decrypted = cipher.decrypt(1L, encrypted);
 
         assertThat(encrypted).isNotEqualTo(token.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         assertThat(decrypted).isEqualTo(token);
@@ -27,11 +27,11 @@ class AesGcmCredentialCipherTest {
     @Test
     @DisplayName("AD6: a tampered ciphertext is rejected")
     void rejectsATamperedCiphertext() {
-        byte[] encrypted = cipher.encrypt("EAAG-villadent-whatsapp-token");
+        byte[] encrypted = cipher.encrypt(1L, "EAAG-villadent-whatsapp-token");
         byte[] tampered = Arrays.copyOf(encrypted, encrypted.length);
         tampered[tampered.length - 1] ^= 0x01;
 
-        assertThatThrownBy(() -> cipher.decrypt(tampered))
+        assertThatThrownBy(() -> cipher.decrypt(1L, tampered))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

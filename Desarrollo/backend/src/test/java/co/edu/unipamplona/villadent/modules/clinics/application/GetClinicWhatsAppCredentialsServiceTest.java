@@ -1,7 +1,10 @@
 package co.edu.unipamplona.villadent.modules.clinics.application;
 
+import co.edu.unipamplona.villadent.modules.clinics.domain.error.CredentialDecryptionException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -34,7 +37,7 @@ class GetClinicWhatsAppCredentialsServiceTest {
     @DisplayName("The credentials are decrypted once and cached until invalidated")
     void cachesTheDecryptedCredentials() {
         when(clinics.findWhatsAppCredentials(CLINIC_ID)).thenReturn(Optional.of(stored()));
-        when(cipher.decrypt(new byte[] {1, 2, 3})).thenReturn("secreto");
+        when(cipher.decrypt(anyLong(), eq(new byte[] {1, 2, 3}))).thenReturn("secreto");
 
         ClinicWhatsAppCredentials first = service.forClinic(CLINIC_ID).orElseThrow();
         ClinicWhatsAppCredentials second = service.forClinic(CLINIC_ID).orElseThrow();
@@ -47,6 +50,16 @@ class GetClinicWhatsAppCredentialsServiceTest {
         service.forClinic(CLINIC_ID);
 
         verify(clinics, times(2)).findWhatsAppCredentials(CLINIC_ID);
+    }
+
+    @Test
+    @DisplayName("CP-RNF06-01: a ciphertext of another clinic is treated as not configured, never a failure")
+    void undecryptableCredentialsAreTreatedAsMissing() {
+        when(clinics.findWhatsAppCredentials(CLINIC_ID)).thenReturn(Optional.of(stored()));
+        when(cipher.decrypt(anyLong(), eq(new byte[] {1, 2, 3})))
+                .thenThrow(new CredentialDecryptionException("No se pudo descifrar la credencial."));
+
+        assertThat(service.forClinic(CLINIC_ID)).isEmpty();
     }
 
     @Test
@@ -71,7 +84,7 @@ class GetClinicWhatsAppCredentialsServiceTest {
         GetClinicWhatsAppCredentialsService expiring =
                 new GetClinicWhatsAppCredentialsService(clinics, cipher, clock);
         when(clinics.findWhatsAppCredentials(CLINIC_ID)).thenReturn(Optional.of(stored()));
-        when(cipher.decrypt(new byte[] {1, 2, 3})).thenReturn("secreto");
+        when(cipher.decrypt(anyLong(), eq(new byte[] {1, 2, 3}))).thenReturn("secreto");
 
         assertThat(expiring.forClinic(CLINIC_ID)).isPresent();
         assertThat(expiring.forClinic(CLINIC_ID)).isPresent();
@@ -94,7 +107,7 @@ class GetClinicWhatsAppCredentialsServiceTest {
                         "recordatorio", null, null, "es", false)));
 
         assertThat(service.forClinic(CLINIC_ID)).isEmpty();
-        verify(cipher, never()).decrypt(any());
+        verify(cipher, never()).decrypt(anyLong(), any());
     }
 
     /** A clock the test moves forward, so expiry is proven without waiting. */
