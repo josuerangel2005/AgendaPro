@@ -4,6 +4,7 @@ import { SlotSelection } from '../../../shared/booking/slot-picker';
 import { BookingData, SiteBlock, fillClinic } from '../../../core/clinic/site-content';
 import { BookingTicket } from '../components/booking-ticket';
 import { BookingStepOne } from '../components/booking-step-one';
+import { HighlightedText } from './highlighted-text';
 
 /**
  * Booking block (S3): the first step of the existing booking plus its live summary.
@@ -11,7 +12,7 @@ import { BookingStepOne } from '../components/booking-step-one';
  */
 @Component({
   selector: 'app-booking-block',
-  imports: [BookingStepOne, BookingTicket],
+  imports: [BookingStepOne, BookingTicket, HighlightedText],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
@@ -26,7 +27,7 @@ import { BookingStepOne } from '../components/booking-step-one';
             [id]="block().anchor + '-title'"
             class="text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl"
           >
-            {{ text(data().title) }}
+            <app-highlighted-text [text]="text(data().title)" />
           </h2>
           <p class="max-w-xl leading-relaxed text-muted-foreground">{{ text(data().subtitle) }}</p>
         </div>

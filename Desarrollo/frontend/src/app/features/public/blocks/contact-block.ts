@@ -2,12 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LucideMapPin, LucideMessageCircle, LucidePhone, LucideSend } from '@lucide/angular';
 import { ContactData, SiteBlock, fillClinic } from '../../../core/clinic/site-content';
+import { HighlightedText } from './highlighted-text';
 
 /** Contact block (S3): the clinic channels and a WhatsApp message with the visitor's words. */
 @Component({
   selector: 'app-contact-block',
   imports: [
     ReactiveFormsModule,
+    HighlightedText,
     LucideMapPin,
     LucideMessageCircle,
     LucidePhone,
@@ -28,7 +30,7 @@ import { ContactData, SiteBlock, fillClinic } from '../../../core/clinic/site-co
               [id]="block().anchor + '-title'"
               class="text-3xl font-semibold tracking-tight text-balance text-white sm:text-4xl"
             >
-              {{ text(data().title) }}
+              <app-highlighted-text [text]="text(data().title)" />
             </h2>
             <p class="leading-relaxed text-white/70">{{ text(data().subtitle) }}</p>
           </div>
@@ -70,12 +72,13 @@ import { ContactData, SiteBlock, fillClinic } from '../../../core/clinic/site-co
           </ul>
         </div>
 
-        <form
-          class="flex flex-col gap-4 rounded-xl bg-background p-6 text-foreground"
-          [formGroup]="contactForm"
-          (ngSubmit)="sendMessage()"
-          novalidate
-        >
+        @if (data().showMessageForm ?? true) {
+          <form
+            class="flex flex-col gap-4 rounded-xl bg-background p-6 text-foreground"
+            [formGroup]="contactForm"
+            (ngSubmit)="sendMessage()"
+            novalidate
+          >
           <div class="flex flex-col gap-1.5">
             <label for="contact-name" class="text-sm font-medium text-foreground">Nombre</label>
             <input
@@ -109,6 +112,7 @@ import { ContactData, SiteBlock, fillClinic } from '../../../core/clinic/site-co
             Enviar por WhatsApp <svg lucideSend class="size-4" aria-hidden="true"></svg>
           </button>
         </form>
+        }
       </div>
     </section>
   `,

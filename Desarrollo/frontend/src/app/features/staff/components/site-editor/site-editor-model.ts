@@ -40,6 +40,7 @@ export const BLOCK_TYPE_LABELS: Record<SiteBlockType, string> = {
   gallery: 'Galería',
   faq: 'Preguntas frecuentes',
   cta: 'Llamada a la acción',
+  testimonials: 'Testimonios',
 };
 
 const BLOCK_ANCHOR_BASE: Record<SiteBlockType, string> = {
@@ -55,6 +56,7 @@ const BLOCK_ANCHOR_BASE: Record<SiteBlockType, string> = {
   gallery: 'galeria',
   faq: 'preguntas',
   cta: 'llamada',
+  testimonials: 'testimonios',
 };
 
 export const BLOCK_CATALOG: readonly SiteBlockType[] = [
@@ -70,6 +72,7 @@ export const BLOCK_CATALOG: readonly SiteBlockType[] = [
   'gallery',
   'faq',
   'cta',
+  'testimonials',
 ];
 
 export function newBlockId(): string {
@@ -156,6 +159,12 @@ function defaultBlockData(type: SiteBlockType, bookingId: string): BlockData {
         title: '',
         body: '',
         button: { label: 'Agendar cita', target: blockTarget(bookingId) },
+      };
+    case 'testimonials':
+      return {
+        title: 'Lo que dicen nuestros pacientes',
+        subtitle: '',
+        items: [{ quote: '', author: '' }],
       };
   }
 }

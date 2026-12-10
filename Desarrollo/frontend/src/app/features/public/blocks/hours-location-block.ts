@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { LucideNavigation } from '@lucide/angular';
+import { LucideNavigation, LucidePhone } from '@lucide/angular';
 import { DaySchedule } from '../../../core/config/clinic';
 import {
   HoursLocationData,
@@ -7,6 +7,7 @@ import {
   fillClinic,
   resolveImageUrl,
 } from '../../../core/clinic/site-content';
+import { HighlightedText } from './highlighted-text';
 
 /**
  * Hours and location block (S3): the week from the loaded schedule and the clinic
@@ -15,7 +16,7 @@ import {
  */
 @Component({
   selector: 'app-hours-location-block',
-  imports: [LucideNavigation],
+  imports: [HighlightedText, LucideNavigation, LucidePhone],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section [id]="block().anchor" class="py-24" aria-label="Horarios y ubicación">
@@ -26,7 +27,7 @@ import {
           <div class="flex flex-col gap-2">
             <p class="text-xs font-semibold uppercase tracking-widest text-primary">Horarios</p>
             <h2 class="text-3xl font-semibold tracking-tight text-foreground">
-              {{ text(data().title) }}
+              <app-highlighted-text [text]="text(data().title)" />
             </h2>
             <p class="flex items-center gap-2 text-sm font-medium text-foreground">
               <span
@@ -89,23 +90,34 @@ import {
               <span class="font-medium text-foreground">{{ address() }}</span>
             </address>
             <div class="mt-auto flex flex-wrap gap-3">
-              <a
-                [href]="mapsUrl()"
-                target="_blank"
-                rel="noopener"
-                class="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-brand-deep focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-              >
-                <svg lucideNavigation class="size-4" aria-hidden="true"></svg>
-                Abrir en Google Maps
-              </a>
-              <a
-                [href]="wazeUrl()"
-                target="_blank"
-                rel="noopener"
-                class="inline-flex items-center gap-2 rounded-full border border-input px-5 py-2.5 text-sm font-medium text-foreground outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-              >
-                Waze
-              </a>
+              @if (data().showMapsButtons ?? true) {
+                <a
+                  [href]="mapsUrl()"
+                  target="_blank"
+                  rel="noopener"
+                  class="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-brand-deep focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                >
+                  <svg lucideNavigation class="size-4" aria-hidden="true"></svg>
+                  Abrir en Google Maps
+                </a>
+                <a
+                  [href]="wazeUrl()"
+                  target="_blank"
+                  rel="noopener"
+                  class="inline-flex items-center gap-2 rounded-full border border-input px-5 py-2.5 text-sm font-medium text-foreground outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                >
+                  Waze
+                </a>
+              }
+              @if (data().showCallButton ?? true) {
+                <a
+                  [href]="telUrl()"
+                  class="inline-flex items-center gap-2 rounded-full border border-input px-5 py-2.5 text-sm font-medium text-foreground outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                >
+                  <svg lucidePhone class="size-4" aria-hidden="true"></svg>
+                  Llamar a la clínica
+                </a>
+              }
             </div>
           </div>
         </div>
@@ -123,6 +135,7 @@ export class HoursLocationBlock {
   readonly today = input.required<number>();
   readonly mapsUrl = input.required<string>();
   readonly wazeUrl = input.required<string>();
+  readonly telUrl = input.required<string>();
 
   readonly data = computed(() => this.block().data as HoursLocationData);
   readonly imageUrl = computed(() => resolveImageUrl(this.data().image.url));

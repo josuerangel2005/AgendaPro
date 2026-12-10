@@ -1,16 +1,18 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { SiteBlock, TextData, fillClinic, paragraphs } from '../../../core/clinic/site-content';
+import { HighlightedText } from './highlighted-text';
 
 /** Free text block (S3): an optional title and paragraphs, always plain text. */
 @Component({
   selector: 'app-text-block',
+  imports: [HighlightedText],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section [id]="block().anchor" class="public-container py-16 sm:py-20">
       <div class="max-w-3xl">
         @if (data().title) {
           <h2 class="mb-4 text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl">
-            {{ text(data().title ?? '') }}
+            <app-highlighted-text [text]="text(data().title ?? '')" />
           </h2>
         }
         @for (line of body(); track $index) {

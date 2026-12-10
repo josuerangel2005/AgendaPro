@@ -1,15 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { FaqData, SiteBlock, fillClinic } from '../../../core/clinic/site-content';
+import { HighlightedText } from './highlighted-text';
 
 /** FAQ block (S3): questions and answers, the answer always as plain text. */
 @Component({
   selector: 'app-faq-block',
+  imports: [HighlightedText],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section [id]="block().anchor" class="public-container py-16 sm:py-20">
       @if (data().title) {
         <h2 class="mb-8 text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl">
-          {{ text(data().title ?? '') }}
+          <app-highlighted-text [text]="text(data().title ?? '')" />
         </h2>
       }
       <div class="flex max-w-3xl flex-col divide-y divide-border border-y border-border">

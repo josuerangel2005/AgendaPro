@@ -9,6 +9,7 @@ import {
 } from '@lucide/angular';
 import { Procedure } from '../../../core/models';
 import { ServicesData, SiteBlock, fillClinic } from '../../../core/clinic/site-content';
+import { HighlightedText } from './highlighted-text';
 
 /** Prices are reference values: a whole number of Colombian pesos, never a hardcoded one. */
 const COP = new Intl.NumberFormat('es-CO', {
@@ -21,6 +22,7 @@ const COP = new Intl.NumberFormat('es-CO', {
 @Component({
   selector: 'app-services-block',
   imports: [
+    HighlightedText,
     LucideBadgeCheck,
     LucideCreditCard,
     LucideInfo,
@@ -44,7 +46,7 @@ const COP = new Intl.NumberFormat('es-CO', {
             [id]="block().anchor + '-title'"
             class="text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl"
           >
-            {{ text(data().title) }}
+            <app-highlighted-text [text]="text(data().title)" />
           </h2>
           @if (data().subtitle) {
             <p class="max-w-xl leading-relaxed text-muted-foreground">{{ text(data().subtitle) }}</p>

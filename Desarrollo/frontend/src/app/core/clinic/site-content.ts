@@ -19,6 +19,10 @@ export interface SiteHeaderContent {
   navItems: SiteNavItem[];
   ctaLabel: string;
   ctaTarget: SiteTarget;
+  /** Fixes the header to the top while scrolling (S6, default true). */
+  sticky?: boolean;
+  /** Shows the floating WhatsApp shortcut when the clinic has a number (S6, default false). */
+  whatsappShortcut?: boolean;
 }
 
 export interface SiteFooterContent {
@@ -64,17 +68,25 @@ export interface ServicesData {
 export interface TeamData {
   title: string;
   subtitle: string;
+  /** Shows each member's specialty/position (S6, default true). */
+  showSpecialty?: boolean;
 }
 
 export interface HoursLocationData {
   title: string;
   subtitle: string;
   image: SiteImage;
+  /** Shows the Google Maps and Waze buttons built from the address (S6, default true). */
+  showMapsButtons?: boolean;
+  /** Shows the "Llamar a la clínica" button (S6, default true). */
+  showCallButton?: boolean;
 }
 
 export interface ContactData {
   title: string;
   subtitle: string;
+  /** Shows the name + message form that opens WhatsApp (S6, default true). */
+  showMessageForm?: boolean;
 }
 
 export interface TextData {
@@ -111,6 +123,24 @@ export interface CtaData {
   button: SiteButton;
 }
 
+export interface TestimonialItem {
+  quote: string;
+  author: string;
+}
+
+export interface TestimonialsData {
+  title: string;
+  subtitle?: string;
+  items: TestimonialItem[];
+}
+
+/** Metadata for search engines and share cards (S7). */
+export interface SiteSeo {
+  title?: string;
+  description?: string;
+  image?: SiteImage;
+}
+
 /** Every block type of the catalog (S3). */
 export type SiteBlockType =
   | 'hero'
@@ -124,7 +154,8 @@ export type SiteBlockType =
   | 'imageText'
   | 'gallery'
   | 'faq'
-  | 'cta';
+  | 'cta'
+  | 'testimonials';
 
 /** One block: its identity, its anchor and the data its type needs. */
 export type SiteBlock =
@@ -139,7 +170,8 @@ export type SiteBlock =
   | BlockOf<'imageText', ImageTextData>
   | BlockOf<'gallery', GalleryData>
   | BlockOf<'faq', FaqData>
-  | BlockOf<'cta', CtaData>;
+  | BlockOf<'cta', CtaData>
+  | BlockOf<'testimonials', TestimonialsData>;
 
 export interface BlockOf<T extends SiteBlockType, D> {
   id: string;
@@ -154,6 +186,8 @@ export interface SiteContent {
   header: SiteHeaderContent;
   blocks: SiteBlock[];
   footer: SiteFooterContent;
+  /** Public metadata for search engines and share cards (S7). */
+  seo?: SiteSeo;
 }
 
 /** Token the backend and the editor write where the clinic name goes (S2). */
@@ -173,6 +207,48 @@ export function paragraphs(text: string, clinicName: string): string[] {
     .split(/\n+/)
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
+}
+
+/** One contiguous run of a title: plain text, or text the site highlights. */
+export interface HighlightSegment {
+  text: string;
+  highlighted: boolean;
+}
+
+/**
+ * Splits a plain title into the plain and highlighted runs of the editor's highlight syntax
+ * (S6): text between single `*...*` renders in the brand color and the asterisks disappear;
+ * an unmatched asterisk renders literally. It never parses HTML, it only slices the string.
+ */
+export function highlightTitle(text: string): HighlightSegment[] {
+  const segments: HighlightSegment[] = [];
+  let index = 0;
+  while (index < text.length) {
+    const open = text.indexOf('*', index);
+    if (open < 0) {
+      segments.push({ text: text.slice(index), highlighted: false });
+      break;
+    }
+    if (open > index) {
+      segments.push({ text: text.slice(index, open), highlighted: false });
+    }
+    const close = text.indexOf('*', open + 1);
+    if (close < 0) {
+      segments.push({ text: text.slice(open), highlighted: false });
+      break;
+    }
+    segments.push({ text: text.slice(open + 1, close), highlighted: true });
+    index = close + 1;
+  }
+  return segments.reduce<HighlightSegment[]>((merged, segment) => {
+    const previous = merged[merged.length - 1];
+    if (previous && previous.highlighted === segment.highlighted) {
+      previous.text += segment.text;
+    } else {
+      merged.push({ ...segment });
+    }
+    return merged;
+  }, []);
 }
 
 /** Assets the editor can reference by name instead of pasting a URL. */

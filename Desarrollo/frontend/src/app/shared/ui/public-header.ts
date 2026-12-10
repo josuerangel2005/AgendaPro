@@ -8,7 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { LucideLockKeyhole, LucideMenu, LucideX } from '@lucide/angular';
+import { LucideLockKeyhole, LucideMenu, LucideMessageCircle, LucideX } from '@lucide/angular';
 import { ClinicConfigService } from '../../core/clinic/clinic-config.service';
 import {
   DEFAULT_SITE,
@@ -26,10 +26,12 @@ function digitsOnly(value: string): string {
 
 @Component({
   selector: 'header[appPublicHeader]',
-  imports: [RouterLink, RouterLinkActive, LucideLockKeyhole, LucideMenu, LucideX],
+  imports: [RouterLink, RouterLinkActive, LucideLockKeyhole, LucideMenu, LucideMessageCircle, LucideX],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur',
+    class: 'z-40 border-b border-border bg-background/90 backdrop-blur',
+    '[class.sticky]': 'stickyHeader()',
+    '[class.top-0]': 'stickyHeader()',
     '(document:keydown.escape)': 'onEscape()',
   },
   template: `
@@ -113,6 +115,18 @@ function digitsOnly(value: string): string {
       </div>
     </div>
 
+    @if (whatsappShortcut()) {
+      <a
+        [href]="waShortcutUrl()"
+        target="_blank"
+        rel="noopener"
+        aria-label="Escríbenos por WhatsApp"
+        class="fixed bottom-5 right-5 z-50 flex size-12 items-center justify-center rounded-full bg-success text-white shadow-lg outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      >
+        <svg lucideMessageCircle class="size-6" aria-hidden="true"></svg>
+      </a>
+    }
+
     @if (menuOpen()) {
       <nav
         id="public-mobile-nav"
@@ -177,6 +191,18 @@ export class PublicHeader {
 
   /** The document of this host, or the default copy when an older backend sends none. */
   protected readonly site = computed(() => this.clinic()?.site ?? DEFAULT_SITE);
+
+  /** Whether the header stays fixed while scrolling (S6, default true). */
+  protected readonly stickyHeader = computed(() => this.site().header.sticky ?? true);
+
+  /** Floating WhatsApp shortcut (S6, default false) shown only when the clinic has a number. */
+  protected readonly whatsappShortcut = computed(
+    () => this.site().header.whatsappShortcut === true && (this.clinic()?.whatsapp ?? '').length > 0,
+  );
+  protected readonly waShortcutUrl = computed(() => {
+    const whatsapp = this.clinic()?.whatsapp ?? '';
+    return whatsapp ? whatsappLink(whatsapp) : '';
+  });
 
   /** Header call to action, or nothing when its target is a hidden or missing block. */
   protected readonly cta = computed(() => {

@@ -8,10 +8,12 @@ import {
   resolveImageUrl,
   targetHref,
 } from '../../../core/clinic/site-content';
+import { HighlightedText } from './highlighted-text';
 
 /** Image plus text block (S3): one photo, its copy and an optional button. */
 @Component({
   selector: 'app-image-text-block',
+  imports: [HighlightedText],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section [id]="block().anchor" class="public-container py-16 sm:py-20">
@@ -25,7 +27,7 @@ import {
         </div>
         <div class="flex flex-col gap-4">
           <h2 class="text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl">
-            {{ text(data().title) }}
+            <app-highlighted-text [text]="text(data().title)" />
           </h2>
           @for (line of body(); track $index) {
             <p class="leading-relaxed text-muted-foreground">{{ line }}</p>

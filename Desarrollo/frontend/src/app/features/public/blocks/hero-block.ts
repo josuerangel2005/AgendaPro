@@ -14,6 +14,7 @@ import {
   resolveImageUrl,
   targetHref,
 } from '../../../core/clinic/site-content';
+import { HighlightedText } from './highlighted-text';
 
 /**
  * Hero block (S3): the promise, the live open state, the two calls to action and the
@@ -22,6 +23,7 @@ import {
 @Component({
   selector: 'app-hero-block',
   imports: [
+    HighlightedText,
     LucideArrowRight,
     LucideCalendarCheck,
     LucideClock,
@@ -57,10 +59,7 @@ import {
           [id]="block().anchor + '-title'"
           class="max-w-[18ch] text-4xl font-semibold leading-[1.05] tracking-tight text-balance text-foreground sm:text-5xl"
         >
-          {{ titleLead() }}
-          @if (titleTail()) {
-            <span class="text-primary">{{ titleTail() }}</span>
-          }
+          <app-highlighted-text [text]="text(data().title)" />
         </h1>
         <p class="max-w-md text-lg leading-relaxed text-pretty text-muted-foreground">
           {{ text(data().subtitle) }}
@@ -138,17 +137,6 @@ export class HeroBlock {
     const button = this.data().secondaryButton;
     return button ? targetHref(button.target, this.site()) : '';
   });
-  readonly titleLead = computed(() => {
-    const title = this.text(this.data().title);
-    const comma = title.indexOf(',');
-    return comma < 0 ? title : title.slice(0, comma + 1);
-  });
-  readonly titleTail = computed(() => {
-    const title = this.text(this.data().title);
-    const comma = title.indexOf(',');
-    return comma < 0 ? '' : title.slice(comma + 1).trim();
-  });
-
   protected text(value: string): string {
     return fillClinic(value, this.clinicName());
   }
