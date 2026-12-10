@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { ApiError } from '../../../core/api/api-error';
@@ -114,7 +115,7 @@ describe('ClinicSettingsPage', () => {
 
   beforeEach(() => {
     api = new FakeClinicApi();
-    TestBed.configureTestingModule({ providers: [{ provide: ClinicApi, useValue: api }] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ClinicApi, useValue: api }] });
   });
 
   async function open() {
@@ -462,7 +463,7 @@ describe('ClinicSettingsPage gallery', () => {
       ],
     };
     api.gallery = api.settings.gallery;
-    TestBed.configureTestingModule({ providers: [{ provide: ClinicApi, useValue: api }] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ClinicApi, useValue: api }] });
   });
 
   async function openMarca() {

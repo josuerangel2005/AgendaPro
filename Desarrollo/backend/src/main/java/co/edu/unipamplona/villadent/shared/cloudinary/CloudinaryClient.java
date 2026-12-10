@@ -51,6 +51,11 @@ public class CloudinaryClient {
         this.client = RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
     }
 
+    /** Configured Cloudinary account name, used to validate image URLs owned by this clinic. */
+    public String cloudName() {
+        return cloudName;
+    }
+
     public UploadedAsset upload(
             String resourceType, String deliveryType, String folder,
             String fileName, String contentType, byte[] bytes) {

@@ -947,6 +947,11 @@ export class ClinicApi {
     );
   }
 
+  /** Headers of the staff session, shared with clients that reuse the same bearer token. */
+  staffHeaders(): HttpHeaders {
+    return this.auth();
+  }
+
   private auth(): HttpHeaders {
     const token = this.bearer();
     return token ? new HttpHeaders({ Authorization: `Bearer ${token}` }) : new HttpHeaders();

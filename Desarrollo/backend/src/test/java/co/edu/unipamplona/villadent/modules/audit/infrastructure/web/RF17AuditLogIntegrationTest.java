@@ -442,7 +442,7 @@ class RF17AuditLogIntegrationTest {
         mockMvc.perform(get("/api/v1/audit/actions")
                         .header(HttpHeaders.AUTHORIZATION, scenario.adminBearer()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(8))
+                .andExpect(jsonPath("$.length()").value(9))
                 .andExpect(jsonPath("$[0].code").value("ver_paciente"))
                 .andExpect(jsonPath("$[0].label").value("Ver paciente"));
 

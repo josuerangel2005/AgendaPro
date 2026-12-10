@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ClinicConfig } from '../../core/clinic/clinic-config.service';
+import { DEFAULT_SITE } from '../../core/clinic/site-content';
 import { provideFakeClinicConfig, VILLADENT } from '../testing/clinic-config.fixture';
 import { settle, text } from '../testing/dom';
 import { PublicFooter, PublicHeader } from './public-header';
@@ -70,12 +71,50 @@ describe('PublicHeader', () => {
       { href: '/#servicios', label: 'Servicios' },
       { href: '/#equipo', label: 'Equipo' },
       { href: '/#horarios', label: 'Horarios' },
-      { href: '/#ubicacion', label: 'Ubicación' },
+      { href: '/#horarios', label: 'Ubicación' },
       { href: '/#contacto', label: 'Contacto' },
     ]);
 
-    const booking = header.querySelector('a[href="/agendar"]') as HTMLAnchorElement;
+    const booking = header.querySelector('a[href="/#agendar"]') as HTMLAnchorElement;
     expect(text(booking)).toBe('Agendar cita');
+  });
+
+  it('CP-RF20-05: renders the navigation and call to action of the saved document', () => {
+    const site = structuredClone(DEFAULT_SITE);
+    site.header.navItems = [
+      { label: 'Precios', target: { kind: 'block', blockId: 'b-services' } },
+      { label: 'Reservar', target: { kind: 'block', blockId: 'b-booking' } },
+    ];
+    site.header.ctaLabel = 'Reserva ahora';
+    site.header.ctaTarget = { kind: 'block', blockId: 'b-booking' };
+    const { header } = render({ ...VILLADENT, site });
+
+    const nav = header.querySelector('nav[aria-label="Principal"]') as HTMLElement;
+    const links = Array.from(nav.querySelectorAll('a')).map((link) => ({
+      href: link.getAttribute('href'),
+      label: text(link),
+    }));
+    expect(links).toEqual([
+      { href: '/#servicios', label: 'Precios' },
+      { href: '/#agendar', label: 'Reservar' },
+    ]);
+    const cta = header.querySelector('div.shrink-0 a[href="/#agendar"]') as HTMLAnchorElement;
+    expect(text(cta)).toBe('Reserva ahora');
+  });
+
+  it('CP-RF20-05: does not offer a navigation entry whose block is hidden or missing', () => {
+    const site = structuredClone(DEFAULT_SITE);
+    site.header.navItems = [
+      { label: 'Servicios', target: { kind: 'block', blockId: 'b-services' } },
+      { label: 'Fantasma', target: { kind: 'block', blockId: 'b-missing' } },
+    ];
+    const services = site.blocks.find((block) => block.id === 'b-services');
+    if (services) services.hidden = true;
+    const { header } = render({ ...VILLADENT, site });
+
+    const nav = header.querySelector('nav[aria-label="Principal"]') as HTMLElement;
+    expect(nav.querySelectorAll('a')).toHaveLength(0);
+    expect(text(header)).not.toContain('Fantasma');
   });
 
   it('offers the staff login with a lock icon', () => {
