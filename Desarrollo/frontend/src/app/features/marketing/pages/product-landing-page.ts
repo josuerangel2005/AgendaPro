@@ -866,15 +866,15 @@ export class ProductLandingPage {
       alt: 'Agenda del equipo con el calendario de citas del día',
       caption: 'El equipo consulta las citas desde su panel.',
       width: 1280,
-      height: 739,
+      height: 960,
     },
     {
       src: '/marketing/booking-detail.webp',
       label: 'Horarios disponibles',
-      alt: 'Panel de próximos horarios con los cupos del día',
+      alt: 'Horarios disponibles del día con los cupos que el paciente puede elegir',
       caption: 'El paciente ve los cupos reales, sin llamar.',
-      width: 480,
-      height: 360,
+      width: 960,
+      height: 720,
     },
   ];
 

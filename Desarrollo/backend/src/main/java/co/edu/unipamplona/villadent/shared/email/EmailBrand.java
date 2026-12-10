@@ -47,7 +47,10 @@ public record EmailBrand(
         }
     }
 
-    /** The identity of AgendaPro itself: black and white, with the packaged app icon. */
+    /**
+     * The identity of AgendaPro itself: black and white, with the packaged mark on its ink
+     * plate, the same tile the product site shows.
+     */
     public static EmailBrand agendapro() {
         return new EmailBrand(
                 AGENDAPRO_NAME, Logo.IMAGE, INK, WHITE, NEUTRAL_SURFACE, INK, true);
