@@ -28,18 +28,19 @@ class SiteContentValidatorTest {
             "Revisa los campos marcados: hay textos demasiado largos o listas con demasiados elementos.";
     private static final String TARGET_INVALID =
             "Un enlace apunta a una sección que no existe o a una dirección no válida.";
+    private static final String CLOUD_NAME = "demo";
 
     @Test
     @DisplayName("CP-RF20-06: a complete document passes the validation")
     void acceptsValidDocument() {
-        assertThatCode(() -> SiteContentValidator.validate(validContent())).doesNotThrowAnyException();
+        assertThatCode(() -> validate(validContent())).doesNotThrowAnyException();
     }
 
     @Test
     @DisplayName("CP-RF20-06: a missing booking block is rejected")
     void rejectsMissingBooking() {
         SiteContent content = withBlocks(List.of(textBlock("texto", "texto")));
-        assertThatThrownBy(() -> SiteContentValidator.validate(content))
+        assertThatThrownBy(() -> validate(content))
                 .isInstanceOfSatisfying(SiteBookingRequiredException.class, error -> {
                     assertThat(error.getErrorCode()).isEqualTo("SITE_BOOKING_REQUIRED");
                     assertThat(error.getDetail()).isEqualTo(BOOKING_REQUIRED);
@@ -53,7 +54,7 @@ class SiteContentValidatorTest {
         List<SiteBlock> blocks = new ArrayList<>();
         blocks.add(bookingBlock("agendar", "agendar", false));
         blocks.add(bookingBlock("agendar-2", "agendar-2", false));
-        assertThatThrownBy(() -> SiteContentValidator.validate(withBlocks(blocks)))
+        assertThatThrownBy(() -> validate(withBlocks(blocks)))
                 .isInstanceOfSatisfying(
                         SiteBookingRequiredException.class,
                         error -> assertThat(error.getDetail()).isEqualTo(BOOKING_REQUIRED));
@@ -63,7 +64,7 @@ class SiteContentValidatorTest {
     @DisplayName("CP-RF20-06: a hidden booking block is rejected")
     void rejectsHiddenBooking() {
         List<SiteBlock> blocks = List.of(bookingBlock("agendar", "agendar", true));
-        assertThatThrownBy(() -> SiteContentValidator.validate(withBlocks(blocks)))
+        assertThatThrownBy(() -> validate(withBlocks(blocks)))
                 .isInstanceOfSatisfying(SiteBookingHiddenException.class, error -> {
                     assertThat(error.getErrorCode()).isEqualTo("SITE_BOOKING_HIDDEN");
                     assertThat(error.getDetail()).isEqualTo(BOOKING_HIDDEN);
@@ -76,7 +77,7 @@ class SiteContentValidatorTest {
         List<SiteBlock> blocks = List.of(
                 bookingBlock("agendar", "agendar", false),
                 new SiteBlock("carrusel", "carousel", false, "carrusel", new LinkedHashMap<>()));
-        assertThatThrownBy(() -> SiteContentValidator.validate(withBlocks(blocks)))
+        assertThatThrownBy(() -> validate(withBlocks(blocks)))
                 .isInstanceOfSatisfying(SiteBlockTypeInvalidException.class, error -> {
                     assertThat(error.getErrorCode()).isEqualTo("SITE_BLOCK_TYPE_INVALID");
                     assertThat(error.getDetail()).isEqualTo(BLOCK_TYPE);
@@ -95,7 +96,7 @@ class SiteContentValidatorTest {
         List<SiteBlock> blocks = List.of(
                 bookingBlock("agendar", "agendar", false),
                 new SiteBlock("hero", SiteContentValidator.TYPE_HERO, false, "inicio", data));
-        assertThatThrownBy(() -> SiteContentValidator.validate(withBlocks(blocks)))
+        assertThatThrownBy(() -> validate(withBlocks(blocks)))
                 .isInstanceOfSatisfying(SiteImageInvalidException.class, error -> {
                     assertThat(error.getErrorCode()).isEqualTo("SITE_IMAGE_INVALID");
                     assertThat(error.getDetail()).isEqualTo(IMAGE_INVALID);
@@ -117,7 +118,7 @@ class SiteContentValidatorTest {
         List<SiteBlock> blocks = List.of(
                 bookingBlock("agendar", "agendar", false),
                 new SiteBlock("hero", SiteContentValidator.TYPE_HERO, false, "inicio", data));
-        assertThatCode(() -> SiteContentValidator.validate(withBlocks(blocks))).doesNotThrowAnyException();
+        assertThatCode(() -> validate(withBlocks(blocks))).doesNotThrowAnyException();
     }
 
     @Test
@@ -128,7 +129,7 @@ class SiteContentValidatorTest {
         for (int index = 0; index < 30; index++) {
             blocks.add(textBlock("texto-" + index, "texto-" + index));
         }
-        assertThatThrownBy(() -> SiteContentValidator.validate(withBlocks(blocks)))
+        assertThatThrownBy(() -> validate(withBlocks(blocks)))
                 .isInstanceOfSatisfying(SiteLimitExceededException.class, error -> {
                     assertThat(error.getErrorCode()).isEqualTo("SITE_LIMIT_EXCEEDED");
                     assertThat(error.getDetail()).isEqualTo(LIMIT);
@@ -139,7 +140,7 @@ class SiteContentValidatorTest {
     @DisplayName("CP-RF20-06: a title over one hundred and twenty characters is rejected")
     void rejectsLongTitle() {
         List<SiteBlock> blocks = List.of(bookingBlock("agendar", "agendar", false, "x".repeat(121)));
-        assertThatThrownBy(() -> SiteContentValidator.validate(withBlocks(blocks)))
+        assertThatThrownBy(() -> validate(withBlocks(blocks)))
                 .isInstanceOfSatisfying(
                         SiteLimitExceededException.class,
                         error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
@@ -157,7 +158,7 @@ class SiteContentValidatorTest {
                 new SiteHeader(navItems, "Agendar cita", SiteTarget.toBlock("agendar")),
                 List.of(bookingBlock("agendar", "agendar", false)),
                 new SiteFooter(""));
-        assertThatThrownBy(() -> SiteContentValidator.validate(content))
+        assertThatThrownBy(() -> validate(content))
                 .isInstanceOfSatisfying(
                         SiteLimitExceededException.class,
                         error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
@@ -171,7 +172,7 @@ class SiteContentValidatorTest {
                 new SiteHeader(List.of(), "Agendar cita", SiteTarget.toBlock("agendar")),
                 List.of(bookingBlock("agendar", "agendar", false)),
                 new SiteFooter("x".repeat(301)));
-        assertThatThrownBy(() -> SiteContentValidator.validate(content))
+        assertThatThrownBy(() -> validate(content))
                 .isInstanceOfSatisfying(
                         SiteLimitExceededException.class,
                         error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
@@ -185,7 +186,7 @@ class SiteContentValidatorTest {
         List<SiteBlock> blocks = List.of(
                 bookingBlock("agendar", "agendar", false),
                 new SiteBlock("galeria", SiteContentValidator.TYPE_GALLERY, false, "galeria", data));
-        assertThatThrownBy(() -> SiteContentValidator.validate(withBlocks(blocks)))
+        assertThatThrownBy(() -> validate(withBlocks(blocks)))
                 .isInstanceOfSatisfying(
                         SiteLimitExceededException.class,
                         error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
@@ -199,7 +200,7 @@ class SiteContentValidatorTest {
                 new SiteHeader(List.of(), "Agendar cita", SiteTarget.toBlock("no-existe")),
                 List.of(bookingBlock("agendar", "agendar", false)),
                 new SiteFooter(""));
-        assertThatThrownBy(() -> SiteContentValidator.validate(content))
+        assertThatThrownBy(() -> validate(content))
                 .isInstanceOfSatisfying(SiteTargetInvalidException.class, error -> {
                     assertThat(error.getErrorCode()).isEqualTo("SITE_TARGET_INVALID");
                     assertThat(error.getDetail()).isEqualTo(TARGET_INVALID);
@@ -214,7 +215,7 @@ class SiteContentValidatorTest {
                 new SiteHeader(List.of(), "Llamar", SiteTarget.toUrl("javascript:alert(1)")),
                 List.of(bookingBlock("agendar", "agendar", false)),
                 new SiteFooter(""));
-        assertThatThrownBy(() -> SiteContentValidator.validate(content))
+        assertThatThrownBy(() -> validate(content))
                 .isInstanceOfSatisfying(
                         SiteTargetInvalidException.class,
                         error -> assertThat(error.getDetail()).isEqualTo(TARGET_INVALID));
@@ -229,8 +230,117 @@ class SiteContentValidatorTest {
                     new SiteHeader(List.of(), "Contacto", SiteTarget.toUrl(url)),
                     List.of(bookingBlock("agendar", "agendar", false)),
                     new SiteFooter(""));
-            assertThatCode(() -> SiteContentValidator.validate(content)).doesNotThrowAnyException();
+            assertThatCode(() -> validate(content)).doesNotThrowAnyException();
         }
+    }
+
+    @Test
+    @DisplayName("CP-RF20-06: a Cloudinary URL of another cloud name, an http URL or a lookalike host is rejected")
+    void rejectsCloudinaryUrlsFromAnotherAccount() {
+        for (String url : List.of(
+                "https://res.cloudinary.com/otro/image/upload/v1/hero.png",
+                "http://res.cloudinary.com/demo/image/upload/v1/hero.png",
+                "https://res.cloudinary.com.evil.com/demo/image/upload/v1/hero.png")) {
+            assertThatThrownBy(() -> validate(heroContentWithImage(url)))
+                    .isInstanceOfSatisfying(SiteImageInvalidException.class, error -> {
+                        assertThat(error.getErrorCode()).isEqualTo("SITE_IMAGE_INVALID");
+                        assertThat(error.getDetail()).isEqualTo(IMAGE_INVALID);
+                    });
+        }
+    }
+
+    @Test
+    @DisplayName("CP-RF20-06: a title sent as a number or object answers the limit message")
+    void rejectsWrongJsonTypes() {
+        assertThatThrownBy(() -> validate(heroContentWithData(Map.of("title", 5))))
+                .isInstanceOfSatisfying(
+                        SiteLimitExceededException.class,
+                        error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
+        assertThatThrownBy(() -> validate(heroContentWithData(Map.of("title", Map.of("text", "Hola")))))
+                .isInstanceOfSatisfying(
+                        SiteLimitExceededException.class,
+                        error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
+    }
+
+    @Test
+    @DisplayName("CP-RF20-06: a document with 31 blocks, one of them invalid, answers the limit message")
+    void rejectsTooManyBlocksBeforePerBlockValidation() {
+        List<SiteBlock> blocks = new ArrayList<>();
+        blocks.add(bookingBlock("agendar", "agendar", false));
+        for (int index = 0; index < 29; index++) {
+            blocks.add(textBlock("texto-" + index, "texto-" + index));
+        }
+        blocks.add(new SiteBlock("carrusel", "carousel", false, "carrusel", new LinkedHashMap<>()));
+        assertThatThrownBy(() -> validate(withBlocks(blocks)))
+                .isInstanceOfSatisfying(
+                        SiteLimitExceededException.class,
+                        error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
+    }
+
+    @Test
+    @DisplayName("CP-RF20-06: an unknown key in a block, an image or a target answers the limit message")
+    void rejectsUnknownKeys() {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("title", "Bienvenido");
+        data.put("subtitle", "");
+        data.put("image", image("asset:hero"));
+        data.put("primaryButton", button("Agendar cita", targetBlock("agendar")));
+        data.put("showOpenBadge", true);
+        data.put("extra", "no permitido");
+        assertThatThrownBy(() -> validate(withBlocks(List.of(
+                        bookingBlock("agendar", "agendar", false),
+                        new SiteBlock("hero", SiteContentValidator.TYPE_HERO, false, "inicio", data)))))
+                .isInstanceOfSatisfying(
+                        SiteLimitExceededException.class,
+                        error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
+
+        Map<String, Object> nestedImage = image("asset:hero");
+        nestedImage.put("filtro", "no permitido");
+        Map<String, Object> heroData = new LinkedHashMap<>();
+        heroData.put("title", "Bienvenido");
+        heroData.put("image", nestedImage);
+        heroData.put("primaryButton", button("Agendar cita", targetBlock("agendar")));
+        heroData.put("showOpenBadge", true);
+        assertThatThrownBy(() -> validate(withBlocks(List.of(
+                        bookingBlock("agendar", "agendar", false),
+                        new SiteBlock("hero", SiteContentValidator.TYPE_HERO, false, "inicio", heroData)))))
+                .isInstanceOfSatisfying(
+                        SiteLimitExceededException.class,
+                        error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
+
+        Map<String, Object> badTarget = new LinkedHashMap<>();
+        badTarget.put("kind", SiteTarget.KIND_BLOCK);
+        badTarget.put("blockId", "agendar");
+        badTarget.put("extra", "no permitido");
+        Map<String, Object> ctaData = new LinkedHashMap<>();
+        ctaData.put("title", "Reserva");
+        ctaData.put("button", button("Agendar cita", badTarget));
+        assertThatThrownBy(() -> validate(withBlocks(List.of(
+                        bookingBlock("agendar", "agendar", false),
+                        new SiteBlock("cta", SiteContentValidator.TYPE_CTA, false, "cta", ctaData)))))
+                .isInstanceOfSatisfying(
+                        SiteLimitExceededException.class,
+                        error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
+    }
+
+    @Test
+    @DisplayName("CP-RF20-06: a scheme-less wa.me target is rejected")
+    void rejectsSchemeLessWhatsAppTarget() {
+        assertThatThrownBy(() -> {
+            SiteContent content = new SiteContent(
+                    SiteContent.CURRENT_SCHEMA_VERSION,
+                    new SiteHeader(List.of(), "WhatsApp", SiteTarget.toUrl("wa.me/573001234567")),
+                    List.of(bookingBlock("agendar", "agendar", false)),
+                    new SiteFooter(""));
+            validate(content);
+        })
+                .isInstanceOfSatisfying(
+                        SiteTargetInvalidException.class,
+                        error -> assertThat(error.getDetail()).isEqualTo(TARGET_INVALID));
+    }
+
+    private static void validate(SiteContent content) {
+        SiteContentValidator.validate(content, CLOUD_NAME);
     }
 
     private static SiteContent validContent() {
@@ -243,6 +353,24 @@ class SiteContentValidatorTest {
                 new SiteHeader(List.of(), "Agendar cita", SiteTarget.toBlock("agendar")),
                 blocks,
                 new SiteFooter(""));
+    }
+
+    private static SiteContent heroContentWithImage(String url) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("title", "Bienvenido");
+        data.put("subtitle", "");
+        data.put("image", image(url));
+        data.put("primaryButton", button("Agendar cita", targetBlock("agendar")));
+        data.put("showOpenBadge", true);
+        return withBlocks(List.of(
+                bookingBlock("agendar", "agendar", false),
+                new SiteBlock("hero", SiteContentValidator.TYPE_HERO, false, "inicio", data)));
+    }
+
+    private static SiteContent heroContentWithData(Map<String, Object> data) {
+        return withBlocks(List.of(
+                bookingBlock("agendar", "agendar", false),
+                new SiteBlock("hero", SiteContentValidator.TYPE_HERO, false, "inicio", data)));
     }
 
     private static SiteBlock bookingBlock(String id, String anchor, boolean hidden) {

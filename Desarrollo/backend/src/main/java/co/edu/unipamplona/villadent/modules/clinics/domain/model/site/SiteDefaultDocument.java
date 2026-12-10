@@ -18,13 +18,13 @@ public final class SiteDefaultDocument {
                     + " te confirmamos y recordamos por WhatsApp.";
     public static final String FOOTER_TEXT = "¡No dejes pasar la oportunidad de cuidar tu sonrisa!";
 
-    public static final String ID_HERO = "hero";
-    public static final String ID_QUICK_INFO = "quickInfo";
-    public static final String ID_BOOKING = "booking";
-    public static final String ID_SERVICES = "services";
-    public static final String ID_TEAM = "team";
-    public static final String ID_HOURS_LOCATION = "hoursLocation";
-    public static final String ID_CONTACT = "contact";
+    public static final String ID_HERO = "b-hero";
+    public static final String ID_QUICK_INFO = "b-quick";
+    public static final String ID_BOOKING = "b-booking";
+    public static final String ID_SERVICES = "b-services";
+    public static final String ID_TEAM = "b-team";
+    public static final String ID_HOURS_LOCATION = "b-hours";
+    public static final String ID_CONTACT = "b-contact";
 
     private static final String IMAGE_HERO = "asset:hero";
     private static final String IMAGE_CLINICA = "asset:clinica";
@@ -91,7 +91,6 @@ public final class SiteDefaultDocument {
 
     private static Map<String, Object> heroData() {
         Map<String, Object> data = new LinkedHashMap<>();
-        data.put("eyebrow", null);
         data.put("title", HERO_TITLE);
         data.put("subtitle", HERO_SUBTITLE);
         data.put("image", image(IMAGE_HERO, "Paciente sonriendo en el sillón odontológico"));
@@ -144,8 +143,12 @@ public final class SiteDefaultDocument {
         button.put("label", label);
         Map<String, Object> targetData = new LinkedHashMap<>();
         targetData.put("kind", target.kind());
-        targetData.put("blockId", target.blockId());
-        targetData.put("url", target.url());
+        if (target.blockId() != null) {
+            targetData.put("blockId", target.blockId());
+        }
+        if (target.url() != null) {
+            targetData.put("url", target.url());
+        }
         button.put("target", targetData);
         return button;
     }

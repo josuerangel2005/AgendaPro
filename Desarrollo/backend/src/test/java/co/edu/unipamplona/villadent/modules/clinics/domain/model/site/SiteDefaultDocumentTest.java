@@ -15,7 +15,8 @@ class SiteDefaultDocumentTest {
     @DisplayName("CP-RF20-01: the default document is valid")
     void defaultDocumentIsValid() {
         SiteContent content = SiteDefaultDocument.defaultContent();
-        assertThatCode(() -> SiteContentValidator.validate(content)).doesNotThrowAnyException();
+        assertThatCode(() -> SiteContentValidator.validate(content, "demo"))
+                .doesNotThrowAnyException();
         assertThat(content.schemaVersion()).isEqualTo(SiteContent.CURRENT_SCHEMA_VERSION);
     }
 
@@ -33,9 +34,10 @@ class SiteDefaultDocumentTest {
     @Test
     @DisplayName("CP-RF20-01: the hero reproduces the current landing text with the clinic token")
     void heroReproducesLanding() {
-        SiteBlock hero = block("hero");
+        SiteBlock hero = block(SiteDefaultDocument.ID_HERO);
         assertThat(hero.data().get("title"))
                 .isEqualTo("Tu cita en {clinica}, en menos de un minuto.");
+        assertThat(hero.data()).doesNotContainKey("eyebrow");
         @SuppressWarnings("unchecked")
         Map<String, Object> image = (Map<String, Object>) hero.data().get("image");
         assertThat(image).containsEntry("url", "asset:hero");
@@ -63,7 +65,7 @@ class SiteDefaultDocumentTest {
     @Test
     @DisplayName("CP-RF20-01: the location image uses the clinic asset")
     void locationImageUsesClinicAsset() {
-        SiteBlock hoursLocation = block("hoursLocation");
+        SiteBlock hoursLocation = block(SiteDefaultDocument.ID_HOURS_LOCATION);
         @SuppressWarnings("unchecked")
         Map<String, Object> image = (Map<String, Object>) hoursLocation.data().get("image");
         assertThat(image).containsEntry("url", "asset:clinica");

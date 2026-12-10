@@ -138,8 +138,9 @@ public class ClinicConfig {
     }
 
     @Bean
-    public SaveSiteDraftUseCase saveSiteDraftUseCase(SiteRepository sites) {
-        return new SaveSiteDraftService(sites);
+    public SaveSiteDraftUseCase saveSiteDraftUseCase(
+            SiteRepository sites, CloudinaryClient cloudinary) {
+        return new SaveSiteDraftService(sites, cloudinary.cloudName());
     }
 
     @Bean

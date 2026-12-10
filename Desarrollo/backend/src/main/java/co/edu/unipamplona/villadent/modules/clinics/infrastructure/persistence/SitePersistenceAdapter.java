@@ -12,6 +12,8 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -21,6 +23,8 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class SitePersistenceAdapter implements SiteRepository {
+
+    private static final Logger LOG = LoggerFactory.getLogger(SitePersistenceAdapter.class);
 
     private final JdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;
@@ -70,6 +74,11 @@ public class SitePersistenceAdapter implements SiteRepository {
                         expectedVersion);
         if (updated > 0) {
             return;
+        }
+        // A first save can only create version 1. Any other expected version means the client is
+        // not aware of the real draft, so it must reload instead of guessing a new version.
+        if (expectedVersion != 1) {
+            throw new SiteDraftConflictException();
         }
         String defaultJson = serialize(SiteDefaultDocument.defaultContent());
         int inserted =
@@ -164,7 +173,10 @@ public class SitePersistenceAdapter implements SiteRepository {
         try {
             return objectMapper.readValue(json, SiteContent.class);
         } catch (JacksonException exception) {
-            throw new IllegalStateException("No se pudo leer el sitio de la clínica.", exception);
+            // A stored document can be malformed (manual edit, older schema). Never break the
+            // public page: fall back to the default document and record the problem.
+            LOG.warn("No se pudo leer el sitio almacenado de la clínica; se usa el documento por defecto.", exception);
+            return null;
         }
     }
 }

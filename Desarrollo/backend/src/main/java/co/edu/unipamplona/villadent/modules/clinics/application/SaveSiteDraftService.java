@@ -10,15 +10,17 @@ import org.springframework.transaction.annotation.Transactional;
 public class SaveSiteDraftService implements SaveSiteDraftUseCase {
 
     private final SiteRepository siteRepository;
+    private final String cloudinaryCloudName;
 
-    public SaveSiteDraftService(SiteRepository siteRepository) {
+    public SaveSiteDraftService(SiteRepository siteRepository, String cloudinaryCloudName) {
         this.siteRepository = siteRepository;
+        this.cloudinaryCloudName = cloudinaryCloudName;
     }
 
     @Override
     @Transactional
     public SiteSnapshot save(long clinicId, SiteContent content, int draftVersion) {
-        SiteContentValidator.validate(content);
+        SiteContentValidator.validate(content, cloudinaryCloudName);
         siteRepository.saveDraft(clinicId, content, draftVersion);
         return siteRepository.findSnapshot(clinicId);
     }

@@ -7,6 +7,8 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.error.SiteContentInva
 import co.edu.unipamplona.villadent.modules.clinics.domain.error.SiteImageInvalidException;
 import co.edu.unipamplona.villadent.modules.clinics.domain.error.SiteLimitExceededException;
 import co.edu.unipamplona.villadent.modules.clinics.domain.error.SiteTargetInvalidException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +18,9 @@ import java.util.Set;
  * Validates the whole site document. Every rule maps to a stable S6 message so the editor can
  * show a precise error. The validator is pure domain code and defensively reads the untyped
  * block data, because block payloads vary per type.
+ *
+ * <p>The data of every block is whitelisted: unknown keys, wrong JSON types and unknown nested
+ * keys are rejected so an invalid document is never stored.
  */
 public final class SiteContentValidator {
 
@@ -60,11 +65,31 @@ public final class SiteContentValidator {
     private static final int MAX_FAQ_ITEMS = 20;
     private static final int MAX_FAQ_QUESTION = 200;
     private static final int MAX_FAQ_ANSWER = 2000;
+    private static final String ASSET_HERO = "asset:hero";
+    private static final String ASSET_CLINICA = "asset:clinica";
     private static final String CLOUDINARY_PREFIX = "https://res.cloudinary.com/";
+
+    private static final Set<String> HERO_KEYS =
+            Set.of("eyebrow", "title", "subtitle", "image", "primaryButton", "secondaryButton",
+                    "showOpenBadge");
+    private static final Set<String> QUICK_INFO_KEYS =
+            Set.of("showHours", "showPhone", "showAddress");
+    private static final Set<String> TITLE_SUBTITLE_KEYS = Set.of("title", "subtitle");
+    private static final Set<String> HOURS_LOCATION_KEYS = Set.of("title", "subtitle", "image");
+    private static final Set<String> TEXT_KEYS = Set.of("title", "body");
+    private static final Set<String> IMAGE_TEXT_KEYS =
+            Set.of("title", "body", "image", "imageSide", "button");
+    private static final Set<String> GALLERY_KEYS = Set.of("title", "images");
+    private static final Set<String> FAQ_KEYS = Set.of("title", "items");
+    private static final Set<String> CTA_KEYS = Set.of("title", "body", "button");
+    private static final Set<String> IMAGE_KEYS = Set.of("url", "alt");
+    private static final Set<String> BUTTON_KEYS = Set.of("label", "target");
+    private static final Set<String> TARGET_KEYS = Set.of("kind", "blockId", "url");
+    private static final Set<String> FAQ_ITEM_KEYS = Set.of("question", "answer");
 
     private SiteContentValidator() {}
 
-    public static void validate(SiteContent content) {
+    public static void validate(SiteContent content, String cloudinaryCloudName) {
         if (content == null || content.header() == null || content.footer() == null) {
             throw new SiteContentInvalidException();
         }
@@ -72,6 +97,11 @@ public final class SiteContentValidator {
         List<SiteBlock> blocks = content.blocks();
         if (blocks == null) {
             throw new SiteBookingRequiredException();
+        }
+        // S6: the global block limit is checked before any per-block rule so a document that is
+        // both oversized and invalid reports the limit, not the first invalid block.
+        if (blocks.size() > MAX_BLOCKS) {
+            throw new SiteLimitExceededException();
         }
 
         Set<String> blockIds = new HashSet<>();
@@ -96,18 +126,12 @@ public final class SiteContentValidator {
                 if (block.hidden()) {
                     throw new SiteBookingHiddenException();
                 }
-            } else if (block.hidden()) {
-                // Hidden blocks still exist for target resolution; nothing else to enforce here.
-                block.hidden();
             }
-            validateBlockData(block);
+            validateBlockData(block, cloudinaryCloudName);
         }
 
         if (bookings != 1) {
             throw new SiteBookingRequiredException();
-        }
-        if (blocks.size() > MAX_BLOCKS) {
-            throw new SiteLimitExceededException();
         }
 
         SiteHeader header = content.header();
@@ -133,63 +157,72 @@ public final class SiteContentValidator {
         validateAllBlockTargets(blocks, blockIds);
     }
 
-    private static void validateBlockData(SiteBlock block) {
+    private static void validateBlockData(SiteBlock block, String cloudinaryCloudName) {
         Map<String, Object> data = block.data();
         if (data == null) {
             throw new SiteLimitExceededException();
         }
         switch (block.type()) {
             case TYPE_HERO -> {
+                requireAllowedKeys(data, HERO_KEYS);
                 optionalText(data, "eyebrow", MAX_LABEL);
                 requireText(data, "title", 1, MAX_TITLE);
                 optionalText(data, "subtitle", MAX_BODY);
-                validateImageData(data.get("image"));
+                validateImageData(data.get("image"), cloudinaryCloudName);
                 validateButtonData(data.get("primaryButton"));
-                if (data.containsKey("secondaryButton") && data.get("secondaryButton") != null) {
+                if (data.get("secondaryButton") != null) {
                     validateButtonData(data.get("secondaryButton"));
                 }
+                requireBoolean(data, "showOpenBadge");
             }
             case TYPE_QUICK_INFO -> {
-                // Three booleans; anything missing is treated as false by the renderer.
-                data.get("showHours");
-                data.get("showPhone");
-                data.get("showAddress");
+                requireAllowedKeys(data, QUICK_INFO_KEYS);
+                requireBoolean(data, "showHours");
+                requireBoolean(data, "showPhone");
+                requireBoolean(data, "showAddress");
             }
             case TYPE_BOOKING, TYPE_SERVICES, TYPE_TEAM, TYPE_CONTACT -> {
+                requireAllowedKeys(data, TITLE_SUBTITLE_KEYS);
                 requireText(data, "title", 1, MAX_TITLE);
                 optionalText(data, "subtitle", MAX_BODY);
             }
             case TYPE_HOURS_LOCATION -> {
+                requireAllowedKeys(data, HOURS_LOCATION_KEYS);
                 requireText(data, "title", 1, MAX_TITLE);
                 optionalText(data, "subtitle", MAX_BODY);
-                validateImageData(data.get("image"));
+                validateImageData(data.get("image"), cloudinaryCloudName);
             }
             case TYPE_TEXT -> {
+                requireAllowedKeys(data, TEXT_KEYS);
                 optionalText(data, "title", MAX_TITLE);
                 requireText(data, "body", 0, MAX_BODY);
             }
             case TYPE_IMAGE_TEXT -> {
+                requireAllowedKeys(data, IMAGE_TEXT_KEYS);
                 requireText(data, "title", 1, MAX_TITLE);
                 requireText(data, "body", 0, MAX_BODY);
-                validateImageData(data.get("image"));
-                Object side = data.get("imageSide");
-                if (side == null
-                        || (!"left".equals(String.valueOf(side)) && !"right".equals(String.valueOf(side)))) {
+                validateImageData(data.get("image"), cloudinaryCloudName);
+                String side = text(data, "imageSide");
+                if (!"left".equals(side) && !"right".equals(side)) {
                     throw new SiteLimitExceededException();
                 }
-                if (data.containsKey("button") && data.get("button") != null) {
+                if (data.get("button") != null) {
                     validateButtonData(data.get("button"));
                 }
             }
             case TYPE_GALLERY -> {
+                requireAllowedKeys(data, GALLERY_KEYS);
                 optionalText(data, "title", MAX_TITLE);
                 List<Object> images = asList(data.get("images"));
                 if (images == null || images.isEmpty() || images.size() > MAX_GALLERY_IMAGES) {
                     throw new SiteLimitExceededException();
                 }
-                images.forEach(SiteContentValidator::validateImageData);
+                for (Object image : images) {
+                    validateImageData(image, cloudinaryCloudName);
+                }
             }
             case TYPE_FAQ -> {
+                requireAllowedKeys(data, FAQ_KEYS);
                 optionalText(data, "title", MAX_TITLE);
                 List<Object> items = asList(data.get("items"));
                 if (items == null || items.isEmpty() || items.size() > MAX_FAQ_ITEMS) {
@@ -200,11 +233,13 @@ public final class SiteContentValidator {
                     if (entry == null) {
                         throw new SiteLimitExceededException();
                     }
+                    requireAllowedKeys(entry, FAQ_ITEM_KEYS);
                     requireText(entry, "question", 1, MAX_FAQ_QUESTION);
                     requireText(entry, "answer", 1, MAX_FAQ_ANSWER);
                 }
             }
             case TYPE_CTA -> {
+                requireAllowedKeys(data, CTA_KEYS);
                 requireText(data, "title", 1, MAX_TITLE);
                 optionalText(data, "body", MAX_BODY);
                 validateButtonData(data.get("button"));
@@ -228,7 +263,7 @@ public final class SiteContentValidator {
     private static void validateButtonTargetIfPresent(
             Map<String, Object> data, String key, Set<String> blockIds) {
         Map<String, Object> button = asMap(data.get(key));
-        if (button != null) {
+        if (button != null && button.get("target") != null) {
             validateTargetData(button.get("target"), blockIds);
         }
     }
@@ -238,19 +273,21 @@ public final class SiteContentValidator {
         if (button == null) {
             throw new SiteTargetInvalidException();
         }
+        requireAllowedKeys(button, BUTTON_KEYS);
         requireText(button, "label", 1, MAX_LABEL);
         if (button.get("target") == null) {
             throw new SiteTargetInvalidException();
         }
     }
 
-    private static void validateImageData(Object value) {
+    private static void validateImageData(Object value, String cloudinaryCloudName) {
         Map<String, Object> image = asMap(value);
         if (image == null) {
             throw new SiteImageInvalidException();
         }
+        requireAllowedKeys(image, IMAGE_KEYS);
         String url = text(image, "url");
-        if (url == null || !isAllowedImageUrl(url)) {
+        if (url == null || !isAllowedImageUrl(url, cloudinaryCloudName)) {
             throw new SiteImageInvalidException();
         }
         String alt = text(image, "alt");
@@ -259,11 +296,14 @@ public final class SiteContentValidator {
         }
     }
 
-    private static boolean isAllowedImageUrl(String url) {
-        if ("asset:hero".equals(url) || "asset:clinica".equals(url)) {
+    private static boolean isAllowedImageUrl(String url, String cloudinaryCloudName) {
+        if (ASSET_HERO.equals(url) || ASSET_CLINICA.equals(url)) {
             return true;
         }
-        return url.startsWith(CLOUDINARY_PREFIX);
+        if (url.length() > MAX_URL || cloudinaryCloudName == null || cloudinaryCloudName.isBlank()) {
+            return false;
+        }
+        return url.startsWith(CLOUDINARY_PREFIX + cloudinaryCloudName + "/");
     }
 
     private static void validateTarget(SiteTarget target, Set<String> blockIds) {
@@ -271,21 +311,15 @@ public final class SiteContentValidator {
             throw new SiteTargetInvalidException();
         }
         if (SiteTarget.KIND_BLOCK.equals(target.kind())) {
-            if (target.blockId() == null || target.blockId().isBlank() || !blockIds.contains(target.blockId())) {
+            if (target.blockId() == null
+                    || target.blockId().isBlank()
+                    || !blockIds.contains(target.blockId())) {
                 throw new SiteTargetInvalidException();
             }
             return;
         }
         if (SiteTarget.KIND_URL.equals(target.kind())) {
-            String url = target.url();
-            if (url == null
-                    || url.isBlank()
-                    || url.length() > MAX_URL
-                    || !(url.startsWith("https://")
-                            || url.startsWith("tel:")
-                            || url.startsWith("mailto:")
-                            || url.startsWith("wa.me")
-                            || url.startsWith("https://wa.me"))) {
+            if (!isAllowedTargetUrl(target.url())) {
                 throw new SiteTargetInvalidException();
             }
             return;
@@ -293,14 +327,55 @@ public final class SiteContentValidator {
         throw new SiteTargetInvalidException();
     }
 
+    private static boolean isAllowedTargetUrl(String url) {
+        if (url == null || url.isBlank() || url.length() > MAX_URL) {
+            return false;
+        }
+        if (url.startsWith("https://")) {
+            return hasHost(url);
+        }
+        if (url.startsWith("tel:")) {
+            return url.length() > "tel:".length();
+        }
+        if (url.startsWith("mailto:")) {
+            String address = url.substring("mailto:".length());
+            return !address.isBlank() && address.contains("@");
+        }
+        return false;
+    }
+
+    private static boolean hasHost(String url) {
+        try {
+            String host = new URI(url).getHost();
+            return host != null && !host.isBlank();
+        } catch (URISyntaxException exception) {
+            return false;
+        }
+    }
+
     private static void validateTargetData(Object value, Set<String> blockIds) {
         Map<String, Object> target = asMap(value);
         if (target == null) {
             throw new SiteTargetInvalidException();
         }
+        requireAllowedKeys(target, TARGET_KEYS);
         validateTarget(
                 new SiteTarget(text(target, "kind"), text(target, "blockId"), text(target, "url")),
                 blockIds);
+    }
+
+    private static void requireAllowedKeys(Map<String, Object> data, Set<String> allowed) {
+        for (String key : data.keySet()) {
+            if (!allowed.contains(key)) {
+                throw new SiteLimitExceededException();
+            }
+        }
+    }
+
+    private static void requireBoolean(Map<String, Object> data, String key) {
+        if (!(data.get(key) instanceof Boolean)) {
+            throw new SiteLimitExceededException();
+        }
     }
 
     private static void requireText(Map<String, Object> data, String key, int min, int max) {
@@ -320,9 +395,19 @@ public final class SiteContentValidator {
         }
     }
 
+    /**
+     * Reads a JSON string field. A present value of another JSON type is a validation error, not
+     * a silent string conversion.
+     */
     private static String text(Map<String, Object> data, String key) {
         Object value = data.get(key);
-        return value == null ? null : String.valueOf(value);
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof String string) {
+            return string;
+        }
+        throw new SiteLimitExceededException();
     }
 
     @SuppressWarnings("unchecked")
