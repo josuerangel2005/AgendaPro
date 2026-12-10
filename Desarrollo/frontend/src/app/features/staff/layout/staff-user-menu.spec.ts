@@ -126,16 +126,13 @@ describe('StaffUserMenu', () => {
     expect(label).toContain('Auxiliar administrativa');
   });
 
-  it('opens the three actions of the auxiliary from the avatar and moves the focus inside', async () => {
+  it('opens the account actions of the auxiliary from the avatar and moves the focus inside', async () => {
     const { fixture, el } = mount(ASSISTANT_SESSION);
     openMenu(el, fixture);
     await settle();
 
-    expect(items(el)).toEqual([
-      'Mi perfil',
-      'Configuración de la clínica',
-      'Cerrar sesión',
-    ]);
+    // On a desktop «Configuración de la clínica» lives in the sidebar, not here.
+    expect(items(el)).toEqual(['Mi perfil', 'Cerrar sesión']);
     expect(trigger(el).getAttribute('aria-expanded')).toBe('true');
     // The menu button pattern: opening moves the focus to the first action.
     expect(document.activeElement).toBe(el.querySelector('[role="menuitem"]'));
@@ -222,11 +219,11 @@ describe('StaffUserMenu', () => {
     expect(router.url).toBe('/ingreso');
   });
 
-  it('keeps «Auditoría» out of the account menu of a desktop, where the header bar owns it', () => {
+  it('keeps the working sections out of the account menu of a desktop, where the sidebar owns them', () => {
     const { fixture, el } = mount(AUDIT_ADMIN_SESSION);
     openMenu(el, fixture);
 
-    expect(items(el)).toEqual(['Mi perfil', 'Configuración de la clínica', 'Cerrar sesión']);
+    expect(items(el)).toEqual(['Mi perfil', 'Cerrar sesión']);
   });
 
   /**

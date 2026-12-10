@@ -84,7 +84,8 @@ test('CP-RF20-02: edita el hero, guarda el borrador y publica; el sitio público
     // 1. Configuración → «Sitio web».
     await loginAsAdmin(page);
     await page.goto('/panel/configuracion');
-    await page.getByRole('link', { name: 'Sitio web' }).click();
+    // The sidebar also links here; this journey follows the card inside the settings page.
+    await page.getByRole('main').getByRole('link', { name: 'Sitio web' }).click();
     await expect(page.getByRole('heading', { name: 'Sitio web' })).toBeVisible();
 
     // The hero is the first block; select it explicitly so the editor form edits it.

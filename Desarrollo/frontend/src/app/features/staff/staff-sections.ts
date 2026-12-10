@@ -8,7 +8,29 @@ export type StaffSectionId =
   | 'procedimientos'
   | 'personal'
   | 'configuracion'
+  | 'sitio'
   | 'mi-perfil';
+
+export type StaffSectionGroupId = 'operacion' | 'analisis' | 'clinica';
+
+export interface StaffSectionGroup {
+  id: StaffSectionGroupId;
+  label: string;
+}
+
+/**
+ * Desktop sidebar groups, painted in this order. A group with no permitted section is
+ * omitted, so a role only ever sees the headings it can work from.
+ */
+export const STAFF_SECTION_GROUPS: readonly StaffSectionGroup[] = [
+  { id: 'operacion', label: 'Operación' },
+  { id: 'analisis', label: 'Análisis' },
+  { id: 'clinica', label: 'Clínica' },
+];
+
+export interface StaffSidebarGroup extends StaffSectionGroup {
+  sections: StaffSection[];
+}
 
 /**
  * Where the header paints a section: the bar of working sections, or the account menu
@@ -22,7 +44,13 @@ export interface StaffSection {
   href: string;
   label: string;
   area: StaffSectionArea;
+  group?: StaffSectionGroupId;
   permissions: readonly Permission[];
+  /**
+   * Lives only in the desktop sidebar: the phone keeps its bar for the sections the day
+   * is worked from, and this screen stays reachable by URL or by following another one.
+   */
+  desktopOnly?: boolean;
   /**
    * Position inside the account menu, smaller first. The menu is painted by rank, not by
    * the array order that lays out the bar, so an entry can sit where it belongs in one
@@ -39,14 +67,36 @@ export interface StaffSection {
 
 /** Staff panel screens and the permissions allowed in each. */
 export const STAFF_SECTIONS: readonly StaffSection[] = [
-  { id: 'agenda', href: '/panel/agenda', label: 'Agenda', area: 'nav', permissions: ['agenda:ver_todas'] },
-  { id: 'mi-agenda', href: '/panel/mi-agenda', label: 'Mi agenda', area: 'nav', permissions: ['agenda:ver_propia'] },
-  { id: 'reportes', href: '/panel/reportes', label: 'Reportes', area: 'nav', permissions: ['reportes:ver'] },
+  {
+    id: 'agenda',
+    href: '/panel/agenda',
+    label: 'Agenda',
+    area: 'nav',
+    group: 'operacion',
+    permissions: ['agenda:ver_todas'],
+  },
+  {
+    id: 'mi-agenda',
+    href: '/panel/mi-agenda',
+    label: 'Mi agenda',
+    area: 'nav',
+    group: 'operacion',
+    permissions: ['agenda:ver_propia'],
+  },
+  {
+    id: 'reportes',
+    href: '/panel/reportes',
+    label: 'Reportes',
+    area: 'nav',
+    group: 'analisis',
+    permissions: ['reportes:ver'],
+  },
   {
     id: 'auditoria',
     href: '/panel/auditoria',
     label: 'Auditoría',
     area: 'nav',
+    group: 'analisis',
     permissions: ['auditoria:ver'],
     menuOrder: 2,
     phoneMenu: true,
@@ -56,9 +106,17 @@ export const STAFF_SECTIONS: readonly StaffSection[] = [
     href: '/panel/procedimientos',
     label: 'Procedimientos',
     area: 'nav',
+    group: 'operacion',
     permissions: ['servicios:gestionar'],
   },
-  { id: 'personal', href: '/panel/personal', label: 'Personal', area: 'nav', permissions: ['personal:crear'] },
+  {
+    id: 'personal',
+    href: '/panel/personal',
+    label: 'Personal',
+    area: 'nav',
+    group: 'operacion',
+    permissions: ['personal:crear'],
+  },
   // RF11: every clinic role owns a profile; the route dispatches to the one it has.
   {
     id: 'mi-perfil',
@@ -68,14 +126,28 @@ export const STAFF_SECTIONS: readonly StaffSection[] = [
     permissions: ['perfil:editar'],
     menuOrder: 1,
   },
-  // S8: the clinic's own screen lives in the account menu, not only at its URL.
+  // S8: the clinic's own screen now lives in the sidebar on a desktop. On a phone it
+  // keeps a second door in the account menu, where it does not fight for the bar row.
   {
     id: 'configuracion',
     href: '/panel/configuracion',
     label: 'Configuración de la clínica',
-    area: 'menu',
+    area: 'nav',
+    group: 'clinica',
     permissions: ['clinica:configurar'],
     menuOrder: 3,
+    phoneMenu: true,
+  },
+  // The site editor is a desktop workspace: its wide form never fits a phone bar, so it
+  // stays out of the phone bar and the phone menu, reachable from the settings screen.
+  {
+    id: 'sitio',
+    href: '/panel/configuracion/sitio',
+    label: 'Sitio web',
+    area: 'nav',
+    group: 'clinica',
+    permissions: ['clinica:configurar'],
+    desktopOnly: true,
   },
 ];
 
@@ -101,8 +173,21 @@ export function barSectionsFor(
   phone: boolean,
 ): StaffSection[] {
   return sectionsFor(permissions, 'nav').filter(
-    (section) => !(phone && section.phoneMenu === true),
+    (section) => !(phone && (section.phoneMenu === true || section.desktopOnly === true)),
   );
+}
+
+/**
+ * Desktop sidebar: the permitted working sections, grouped and in paint order. A group
+ * with no section is dropped, so a role never sees an empty heading. Permissions are
+ * still read from `STAFF_SECTIONS`; this only arranges what `sectionsFor` already allowed.
+ */
+export function sidebarGroupsFor(permissions: readonly Permission[]): StaffSidebarGroup[] {
+  const nav = sectionsFor(permissions, 'nav');
+  return STAFF_SECTION_GROUPS.map((group) => ({
+    ...group,
+    sections: nav.filter((section) => section.group === group.id),
+  })).filter((group) => group.sections.length > 0);
 }
 
 /**
