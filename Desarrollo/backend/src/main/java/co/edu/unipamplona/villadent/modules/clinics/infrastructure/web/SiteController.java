@@ -40,6 +40,7 @@ public class SiteController {
     private final ListSiteVersionsUseCase listVersions;
     private final RestoreSiteVersionUseCase restoreVersion;
     private final CurrentUser currentUser;
+    private final SiteDocumentParser documentParser;
 
     public SiteController(
             GetSiteUseCase getSite,
@@ -49,7 +50,8 @@ public class SiteController {
             UploadSiteImageUseCase uploadImage,
             ListSiteVersionsUseCase listVersions,
             RestoreSiteVersionUseCase restoreVersion,
-            CurrentUser currentUser) {
+            CurrentUser currentUser,
+            SiteDocumentParser documentParser) {
         this.getSite = getSite;
         this.saveDraft = saveDraft;
         this.publishSite = publishSite;
@@ -58,6 +60,7 @@ public class SiteController {
         this.listVersions = listVersions;
         this.restoreVersion = restoreVersion;
         this.currentUser = currentUser;
+        this.documentParser = documentParser;
     }
 
     @GetMapping
@@ -68,7 +71,7 @@ public class SiteController {
     @PutMapping("/draft")
     public SiteResponse saveDraft(@Valid @RequestBody SaveSiteDraftRequest request) {
         return toResponse(saveDraft.save(
-                TenantContext.requireClinicId(), request.content(), request.draftVersion()));
+                TenantContext.requireClinicId(), documentParser.parse(request.content()), request.draftVersion()));
     }
 
     @PostMapping("/publish")

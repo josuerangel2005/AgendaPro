@@ -13,7 +13,7 @@ CREATE TABLE sitio_clinica_version (
     CONSTRAINT sitio_clinica_version_clinica_fk FOREIGN KEY (id_clinica)
         REFERENCES clinicas (id_clinica) ON DELETE RESTRICT,
     CONSTRAINT sitio_clinica_version_publicado_por_fk FOREIGN KEY (publicado_por)
-        REFERENCES usuarios (id_usuario) ON DELETE RESTRICT
+        REFERENCES usuarios (id_usuario) ON DELETE SET NULL
 );
 
 CREATE INDEX sitio_clinica_version_clinica_fecha_idx

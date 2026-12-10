@@ -71,6 +71,7 @@ public final class SiteContentValidator {
     private static final int MAX_HERO_EYEBROW = 60;
     private static final int MAX_HERO_TITLE = 80;
     private static final int MAX_HERO_SUBTITLE = 200;
+    private static final int MAX_TESTIMONIALS_SUBTITLE = 200;
     private static final int MAX_TESTIMONIALS_ITEMS = 12;
     private static final int MAX_TESTIMONIAL_QUOTE = 300;
     private static final int MAX_TESTIMONIAL_AUTHOR = 80;
@@ -247,7 +248,7 @@ public final class SiteContentValidator {
             case TYPE_TESTIMONIALS -> {
                 requireAllowedKeys(data, TESTIMONIALS_KEYS);
                 requireText(data, "title", 1, MAX_TITLE);
-                optionalText(data, "subtitle", MAX_HERO_SUBTITLE);
+                optionalText(data, "subtitle", MAX_TESTIMONIALS_SUBTITLE);
                 List<Object> items = asList(data.get("items"));
                 if (items == null || items.isEmpty() || items.size() > MAX_TESTIMONIALS_ITEMS) {
                     throw new SiteLimitExceededException();
