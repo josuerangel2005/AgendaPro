@@ -62,9 +62,10 @@ const ICON_LINK = 'justify-center px-0';
       <div class="flex min-w-0 items-center gap-2 px-2">
         @if (collapsed()) {
           <a
+            data-testid="sidebar-brand-link"
             [routerLink]="home()"
             class="flex min-w-0 items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-            [attr.aria-label]="clinicBrandLabel()"
+            [attr.aria-label]="collapsedBrandLabel()"
           >
             <span
               data-testid="sidebar-clinic-mark"
@@ -79,9 +80,9 @@ const ICON_LINK = 'justify-center px-0';
           </a>
         } @else {
           <a
+            data-testid="sidebar-brand-link"
             [routerLink]="home()"
             class="flex min-w-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-            [attr.aria-label]="clinicBrandLabel()"
           >
             <span
               data-testid="sidebar-clinic-mark"
@@ -99,6 +100,7 @@ const ICON_LINK = 'justify-center px-0';
               }
               <span class="text-xs text-muted-foreground">Panel del personal</span>
             </span>
+            <span class="sr-only">Ir al inicio</span>
           </a>
         }
       </div>
@@ -214,6 +216,16 @@ export class StaffSidebar {
   });
   protected readonly clinicBrandLabel = computed(
     () => `${this.clinicName() || 'AgendaPro'}, ir al inicio`,
+  );
+  /**
+   * Name of the collapsed brand link. The initials inside the mark are painted as text, so
+   * the accessible name repeats them first: axe `label-content-name-mismatch` compares the
+   * visible text against the name. With a logo the mark shows no text and the name stays.
+   */
+  protected readonly collapsedBrandLabel = computed(() =>
+    this.clinicLogo()
+      ? this.clinicBrandLabel()
+      : `${this.clinicInitials()}, ${this.clinicBrandLabel()}`,
   );
   protected readonly permissions = computed(() => this.store.session()?.permissions ?? []);
   protected readonly groups = computed(() => sidebarGroupsFor(this.permissions()));

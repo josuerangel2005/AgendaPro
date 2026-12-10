@@ -33,6 +33,20 @@ const PUBLIC_CLINIC: ClinicConfig = {
   privacyPolicy: 'Tus datos se usan solo para gestionar la cita.',
 };
 
+/**
+ * Approximates axe's `label-content-name-mismatch` check: an element's accessible name must
+ * contain the text a sighted user reads. Text hidden with `aria-hidden` still paints, so it
+ * counts as visible; only screen-reader-only text is excluded from both sides.
+ */
+function accessibleNameAndVisibleText(el: HTMLElement): { name: string; visible: string } {
+  const ariaLabel = el.getAttribute('aria-label')?.trim();
+  const full = el.cloneNode(true) as HTMLElement;
+  const painted = el.cloneNode(true) as HTMLElement;
+  painted.querySelectorAll('.sr-only').forEach((node) => node.remove());
+  const visible = text(painted);
+  return { name: ariaLabel ? ariaLabel : text(full), visible };
+}
+
 describe('StaffSidebar', () => {
   let config: WritableSignal<ClinicConfig | null>;
 
@@ -98,5 +112,40 @@ describe('StaffSidebar', () => {
     expect(text(el)).toContain('Panel del personal');
     expect(mark().querySelector('img')).toBeNull();
     expect(text(mark()).length).toBeGreaterThan(0);
+  });
+
+  it('CP-RNF02-02: the expanded brand link names itself with the text it shows', () => {
+    const fixture = mount();
+    const el = fixture.nativeElement as HTMLElement;
+    const brand = el.querySelector('[data-testid="sidebar-brand-link"]') as HTMLAnchorElement;
+
+    expect(brand).not.toBeNull();
+    const { name, visible } = accessibleNameAndVisibleText(brand);
+    expect(visible).toContain('Villadent');
+    expect(visible).toContain('Panel del personal');
+    expect(name).toContain(visible);
+  });
+
+  it('CP-RNF02-02: the collapsed brand link names the initials it shows', () => {
+    const fixture = mount(true);
+    const el = fixture.nativeElement as HTMLElement;
+    const brand = el.querySelector('[data-testid="sidebar-brand-link"]') as HTMLAnchorElement;
+    const mark = () => el.querySelector('[data-testid="sidebar-clinic-mark"]') as HTMLElement;
+
+    expect(brand).not.toBeNull();
+    // With a logo the mark paints no text, so the plain name stands.
+    expect(accessibleNameAndVisibleText(brand)).toEqual({
+      name: 'Villadent, ir al inicio',
+      visible: '',
+    });
+
+    // The initials fallback paints text, so the name must repeat it.
+    config.set({ ...PUBLIC_CLINIC, branding: { ...PUBLIC_CLINIC.branding, logoUrl: null } });
+    fixture.detectChanges();
+
+    const { name, visible } = accessibleNameAndVisibleText(brand);
+    expect(text(mark())).toBe('V');
+    expect(visible).toBe('V');
+    expect(name).toContain(visible);
   });
 });

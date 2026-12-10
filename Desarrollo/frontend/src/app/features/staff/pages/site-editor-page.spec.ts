@@ -588,8 +588,15 @@ describe('SiteEditorPage', () => {
     fixture.detectChanges();
     clickButton(root, 'Publicar');
     fixture.detectChanges();
-    expect(root.querySelector<HTMLInputElement>('#publish-note')).not.toBeNull();
-    typeInto(root.querySelector<HTMLInputElement>('#publish-note') as HTMLInputElement, 'Nota de diciembre');
+    const note = root.querySelector<HTMLInputElement>('#publish-note');
+    expect(note).not.toBeNull();
+    // S8: the label is «Nota de la versión» and the note matches the backend's 0..120 limit.
+    expect(text(root)).toContain('Nota de la versión');
+    expect((note as HTMLInputElement).maxLength).toBe(120);
+    expect(text(root)).toContain('0/120');
+    typeInto(note as HTMLInputElement, 'Nota de diciembre');
+    fixture.detectChanges();
+    expect(text(root)).toContain('17/120');
     clickButton(root, 'Publicar ahora');
     await settle();
     expect(api.publish).toHaveBeenCalledWith('Nota de diciembre');

@@ -500,14 +500,20 @@ type ZoomLevel = 'fit' | 50 | 75 | 100;
       (closed)="publishOpen.set(false)"
     >
       <div class="flex flex-col gap-3">
-        <app-text-field
-          fieldId="publish-note"
-          label="Nota de la versión (opcional)"
-          placeholder="Ej. Actualizamos precios de diciembre"
-          [maxLength]="200"
-          [value]="publishNote()"
-          (valueChange)="publishNote.set($event)"
-        />
+        <div class="flex flex-col gap-1">
+          <app-text-field
+            fieldId="publish-note"
+            label="Nota de la versión"
+            hint="Opcional. Escribe un recordatorio de lo que cambia; máximo 120 caracteres."
+            placeholder="Ej. Actualizamos precios de diciembre"
+            [maxLength]="120"
+            [value]="publishNote()"
+            (valueChange)="publishNote.set($event)"
+          />
+          <p class="text-right font-mono text-xs" [class.text-destructive]="publishNoteLength() > 120">
+            {{ publishNoteLength() }}/120
+          </p>
+        </div>
         <div class="flex justify-end gap-2">
           <button type="button" appBigButton variant="outline" size="md" (click)="publishOpen.set(false)">
             Cancelar
@@ -575,6 +581,7 @@ export class SiteEditorPage implements CanLeaveSiteEditor, OnInit {
 
   protected readonly publishOpen = signal(false);
   protected readonly publishNote = signal('');
+  protected readonly publishNoteLength = computed(() => this.publishNote().length);
 
   protected readonly versions = signal<readonly SiteVersionDto[]>([]);
   protected readonly versionsLoading = signal(false);

@@ -192,9 +192,9 @@ describe('StaffShell', () => {
     const active = sidebar(el).querySelector('a[aria-current="page"]');
     expect(active?.getAttribute('href')).toBe('/panel/agenda');
     // No clinic loaded here: the link and the mark are the neutral brand of the app.
-    expect(el.querySelector('aside a[aria-label="AgendaPro, ir al inicio"]')?.getAttribute('href')).toBe(
-      '/panel/agenda',
-    );
+    const brand = el.querySelector('aside [data-testid="sidebar-brand-link"]') as HTMLAnchorElement;
+    expect(brand.getAttribute('href')).toBe('/panel/agenda');
+    expect(text(brand.querySelector('[data-testid="sidebar-clinic-mark"]') as HTMLElement)).toBe('A');
   });
 
   // S8: the auxiliary reaches her own screen from the sidebar, not only by URL.
