@@ -1,0 +1,170 @@
+package co.edu.unipamplona.villadent.modules.clinics.infrastructure.persistence;
+
+import co.edu.unipamplona.villadent.modules.clinics.domain.error.SiteDraftConflictException;
+import co.edu.unipamplona.villadent.modules.clinics.domain.model.site.SiteContent;
+import co.edu.unipamplona.villadent.modules.clinics.domain.model.site.SiteDefaultDocument;
+import co.edu.unipamplona.villadent.modules.clinics.domain.model.site.SiteSnapshot;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.SiteRepository;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+/**
+ * Stores the site document as two jsonb columns. The draft update carries the expected version in
+ * its WHERE clause, so concurrent saves are resolved by the database instead of by the API.
+ */
+@Repository
+public class SitePersistenceAdapter implements SiteRepository {
+
+    private final JdbcTemplate jdbcTemplate;
+    private final ObjectMapper objectMapper;
+
+    public SitePersistenceAdapter(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper) {
+        this.jdbcTemplate = jdbcTemplate;
+        this.objectMapper = objectMapper;
+    }
+
+    @Override
+    public SiteSnapshot findSnapshot(long clinicId) {
+        List<SiteSnapshot> snapshots =
+                jdbcTemplate.query(
+                        """
+                        SELECT borrador, publicado, version_borrador, publicado_en
+                        FROM sitio_clinica
+                        WHERE id_clinica = ?
+                        """,
+                        (resultSet, rowNum) -> toSnapshot(resultSet),
+                        clinicId);
+        if (snapshots.isEmpty()) {
+            SiteContent defaultContent = SiteDefaultDocument.defaultContent();
+            return new SiteSnapshot(defaultContent, defaultContent, 1, false, null);
+        }
+        return snapshots.get(0);
+    }
+
+    @Override
+    public SiteContent findPublishedOrDefault(long clinicId) {
+        return findSnapshot(clinicId).published();
+    }
+
+    @Override
+    public void saveDraft(long clinicId, SiteContent content, int expectedVersion) {
+        String draftJson = serialize(content);
+        int updated =
+                jdbcTemplate.update(
+                        """
+                        UPDATE sitio_clinica
+                        SET borrador = CAST(? AS jsonb),
+                            version_borrador = version_borrador + 1,
+                            actualizado_en = now()
+                        WHERE id_clinica = ? AND version_borrador = ?
+                        """,
+                        draftJson,
+                        clinicId,
+                        expectedVersion);
+        if (updated > 0) {
+            return;
+        }
+        String defaultJson = serialize(SiteDefaultDocument.defaultContent());
+        int inserted =
+                jdbcTemplate.update(
+                        """
+                        INSERT INTO sitio_clinica
+                            (id_clinica, borrador, publicado, version_borrador, actualizado_en)
+                        VALUES (?, CAST(? AS jsonb), CAST(? AS jsonb), ?, now())
+                        ON CONFLICT (id_clinica) DO NOTHING
+                        """,
+                        clinicId,
+                        draftJson,
+                        defaultJson,
+                        expectedVersion + 1);
+        if (inserted == 0) {
+            throw new SiteDraftConflictException();
+        }
+    }
+
+    @Override
+    public void publish(long clinicId, SiteContent draft) {
+        String draftJson = serialize(draft);
+        int updated =
+                jdbcTemplate.update(
+                        """
+                        UPDATE sitio_clinica
+                        SET publicado = CAST(? AS jsonb),
+                            publicado_en = now(),
+                            actualizado_en = now()
+                        WHERE id_clinica = ?
+                        """,
+                        draftJson,
+                        clinicId);
+        if (updated > 0) {
+            return;
+        }
+        String defaultJson = serialize(SiteDefaultDocument.defaultContent());
+        jdbcTemplate.update(
+                """
+                INSERT INTO sitio_clinica
+                    (id_clinica, borrador, publicado, version_borrador, publicado_en, actualizado_en)
+                VALUES (?, CAST(? AS jsonb), CAST(? AS jsonb), 1, now(), now())
+                ON CONFLICT (id_clinica) DO NOTHING
+                """,
+                clinicId,
+                defaultJson,
+                draftJson);
+    }
+
+    @Override
+    public void discardDraft(long clinicId) {
+        jdbcTemplate.update(
+                """
+                UPDATE sitio_clinica
+                SET borrador = publicado,
+                    version_borrador = version_borrador + 1,
+                    actualizado_en = now()
+                WHERE id_clinica = ?
+                """,
+                clinicId);
+    }
+
+    private SiteSnapshot toSnapshot(ResultSet resultSet) throws SQLException {
+        SiteContent draft = deserialize(resultSet.getString("borrador"));
+        SiteContent published = deserialize(resultSet.getString("publicado"));
+        SiteContent effectiveDraft = draft != null ? draft : SiteDefaultDocument.defaultContent();
+        SiteContent effectivePublished =
+                published != null ? published : SiteDefaultDocument.defaultContent();
+        Instant publishedAt = null;
+        java.sql.Timestamp timestamp = resultSet.getTimestamp("publicado_en");
+        if (timestamp != null) {
+            publishedAt = timestamp.toInstant();
+        }
+        int version = resultSet.getInt("version_borrador");
+        boolean hasUnpublishedChanges = !Objects.equals(effectiveDraft, effectivePublished);
+        return new SiteSnapshot(
+                effectiveDraft, effectivePublished, version, hasUnpublishedChanges, publishedAt);
+    }
+
+    private String serialize(SiteContent content) {
+        try {
+            return objectMapper.writeValueAsString(content);
+        } catch (JacksonException exception) {
+            throw new IllegalStateException("No se pudo serializar el sitio de la clínica.", exception);
+        }
+    }
+
+    private SiteContent deserialize(String json) {
+        if (json == null || json.isBlank()) {
+            return null;
+        }
+        try {
+            return objectMapper.readValue(json, SiteContent.class);
+        } catch (JacksonException exception) {
+            throw new IllegalStateException("No se pudo leer el sitio de la clínica.", exception);
+        }
+    }
+}

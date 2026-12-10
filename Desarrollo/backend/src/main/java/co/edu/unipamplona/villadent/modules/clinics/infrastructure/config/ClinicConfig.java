@@ -31,6 +31,19 @@ import co.edu.unipamplona.villadent.modules.clinics.application.SaveClinicWhatsA
 import co.edu.unipamplona.villadent.modules.clinics.application.UpdateClinicSettingsService;
 import co.edu.unipamplona.villadent.modules.clinics.application.UpdatePlatformClinicService;
 import co.edu.unipamplona.villadent.modules.clinics.application.GetPublicClinicProfileService;
+import co.edu.unipamplona.villadent.modules.clinics.application.DiscardSiteDraftService;
+import co.edu.unipamplona.villadent.modules.clinics.application.GetSiteService;
+import co.edu.unipamplona.villadent.modules.clinics.application.PublishSiteService;
+import co.edu.unipamplona.villadent.modules.clinics.application.SaveSiteDraftService;
+import co.edu.unipamplona.villadent.modules.clinics.application.UploadSiteImageService;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.DiscardSiteDraftUseCase;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetSiteUseCase;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.PublishSiteUseCase;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.SaveSiteDraftUseCase;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.UploadSiteImageUseCase;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.SiteImageStorage;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.SiteRepository;
+import co.edu.unipamplona.villadent.modules.clinics.infrastructure.cloudinary.SiteImageCloudinaryStorage;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ChangeClinicPlanUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetClinicMetricsUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetClinicPlanUseCase;
@@ -110,8 +123,39 @@ public class ClinicConfig {
 
     @Bean
     public GetPublicClinicProfileUseCase getPublicClinicProfileUseCase(
-            ClinicRepository clinics, ClinicGalleryRepository gallery) {
-        return new GetPublicClinicProfileService(clinics, gallery);
+            ClinicRepository clinics, ClinicGalleryRepository gallery, SiteRepository sites) {
+        return new GetPublicClinicProfileService(clinics, gallery, sites);
+    }
+
+    @Bean
+    public SiteImageStorage siteImageStorage(CloudinaryClient cloudinary) {
+        return new SiteImageCloudinaryStorage(cloudinary);
+    }
+
+    @Bean
+    public GetSiteUseCase getSiteUseCase(SiteRepository sites) {
+        return new GetSiteService(sites);
+    }
+
+    @Bean
+    public SaveSiteDraftUseCase saveSiteDraftUseCase(SiteRepository sites) {
+        return new SaveSiteDraftService(sites);
+    }
+
+    @Bean
+    public PublishSiteUseCase publishSiteUseCase(
+            SiteRepository sites, RecordAuditEntryUseCase audit) {
+        return new PublishSiteService(sites, audit);
+    }
+
+    @Bean
+    public DiscardSiteDraftUseCase discardSiteDraftUseCase(SiteRepository sites) {
+        return new DiscardSiteDraftService(sites);
+    }
+
+    @Bean
+    public UploadSiteImageUseCase uploadSiteImageUseCase(SiteImageStorage storage) {
+        return new UploadSiteImageService(storage);
     }
 
     @Bean

@@ -39,6 +39,7 @@ public interface ClinicWebMapper {
     @Mapping(target = "branding", source = "branding")
     @Mapping(target = "gallery", source = "gallery")
     @Mapping(target = "privacyPolicy", source = "privacyPolicy")
+    @Mapping(target = "site", source = "site")
     PublicClinicResponse toResponse(PublicClinicProfile profile);
 
     GalleryImageResponse toGalleryResponse(ClinicGalleryImage image);

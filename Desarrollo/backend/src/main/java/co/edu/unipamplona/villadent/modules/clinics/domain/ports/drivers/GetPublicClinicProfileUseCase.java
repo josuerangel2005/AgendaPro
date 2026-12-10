@@ -4,6 +4,7 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.model.Clinic;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicBranding;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicGalleryImage;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicSchedule;
+import co.edu.unipamplona.villadent.modules.clinics.domain.model.site.SiteContent;
 import java.util.List;
 
 public interface GetPublicClinicProfileUseCase {
@@ -17,6 +18,7 @@ public interface GetPublicClinicProfileUseCase {
             ClinicSchedule schedule,
             ClinicBranding branding,
             List<ClinicGalleryImage> gallery,
-            String privacyPolicy) {
+            String privacyPolicy,
+            SiteContent site) {
     }
 }
