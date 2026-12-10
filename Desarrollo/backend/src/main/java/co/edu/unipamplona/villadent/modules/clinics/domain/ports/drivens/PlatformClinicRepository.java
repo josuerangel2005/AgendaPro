@@ -136,6 +136,22 @@ public interface PlatformClinicRepository {
      */
     void purgeClinic(long clinicId, Instant deletedAt);
 
+    /**
+     * RF18: ids of the public signups that are still unconfirmed and were registered before
+     * {@code cutoff}. A tombstone and an already confirmed clinic are never listed.
+     */
+    List<Long> findExpiredPendingSignupIds(Instant cutoff);
+
+    /**
+     * RF18: hard deletes an expired, still unconfirmed public signup and every row it
+     * created, inside one transaction of the platform pool. Unlike
+     * {@link #purgeClinic(long, Instant)} it removes the {@code clinicas} row itself instead
+     * of leaving a tombstone, so both the slug and the administrator email become available
+     * again. Returns {@code false} and deletes nothing when the clinic disappeared or was
+     * confirmed after it was selected.
+     */
+    boolean purgePendingSignup(long clinicId);
+
     record ClinicImageAssets(
             List<String> galleryPublicIds,
             List<String> assistantPublicIds,

@@ -531,36 +531,7 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
                         "CLINIC_ACTIVE", "Suspende la clínica antes de eliminarla.");
             }
             String slug = String.valueOf(locked.get(0).get("slug"));
-            jdbc.update("delete from auditoria_clinica where id_clinica = ?", clinicId);
-            jdbc.update("delete from recordatorios where id_clinica = ?", clinicId);
-            jdbc.update("delete from autorizaciones_datos_personales where id_clinica = ?", clinicId);
-            jdbc.update("delete from citas where id_clinica = ?", clinicId);
-            jdbc.update("delete from reportes_generados where id_clinica = ?", clinicId);
-            jdbc.update("delete from procedimiento_odontologos where id_clinica = ?", clinicId);
-            jdbc.update("delete from horarios_odontologo where id_clinica = ?", clinicId);
-            jdbc.update("delete from odontologos where id_clinica = ?", clinicId);
-            jdbc.update("delete from codigos_recuperacion_mfa where id_clinica = ?", clinicId);
-            jdbc.update("delete from tokens_restablecimiento_password where id_clinica = ?", clinicId);
-            jdbc.update("delete from codigos_cambio_password where id_clinica = ?", clinicId);
-            jdbc.update("delete from tokens_registro_clinica where id_clinica = ?", clinicId);
-            jdbc.update("delete from tokens_verificacion_correo where id_clinica = ?", clinicId);
-            jdbc.update("delete from auxiliares where id_clinica = ?", clinicId);
-            jdbc.update("delete from intenciones_embedded_signup where id_clinica = ?", clinicId);
-            jdbc.update("delete from credenciales_whatsapp where id_clinica = ?", clinicId);
-            jdbc.update("delete from credenciales_correo where id_clinica = ?", clinicId);
-            jdbc.update("delete from dominios_clinica where id_clinica = ?", clinicId);
-            jdbc.update("""
-                    delete from usuario_roles
-                     where id_usuario in (select id_usuario from usuarios where id_clinica = ?)
-                    """, clinicId);
-            jdbc.update("delete from usuarios where id_clinica = ?", clinicId);
-            jdbc.update("delete from pacientes where id_clinica = ?", clinicId);
-            jdbc.update("delete from procedimientos where id_clinica = ?", clinicId);
-            jdbc.update("delete from codigos_verificacion where id_clinica = ?", clinicId);
-            jdbc.update("delete from tokens_verificacion where id_clinica = ?", clinicId);
-            jdbc.update("delete from imagenes_clinica where id_clinica = ?", clinicId);
-            jdbc.update("delete from horarios_clinica where id_clinica = ?", clinicId);
-            jdbc.update("delete from configuracion_clinica where id_clinica = ?", clinicId);
+            deleteClinicScopedRows(clinicId);
             jdbc.update("""
                     update clinicas
                        set activa = false,
@@ -581,6 +552,80 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
                     clinicId,
                     slug));
         });
+    }
+
+    @Override
+    public List<Long> findExpiredPendingSignupIds(Instant cutoff) {
+        return jdbc.queryForList("""
+                select c.id_clinica
+                  from clinicas c
+                 where c.confirmada_en is null
+                   and c.eliminada_en is null
+                   and c.creado_en < ?
+                   -- Only clinics born from the public signup expire; a clinic seeded or
+                   -- provisioned another way never has a signup token.
+                   and exists (select 1 from tokens_registro_clinica t
+                                where t.id_clinica = c.id_clinica)
+                 order by c.id_clinica
+                """, Long.class, Timestamp.from(cutoff));
+    }
+
+    @Override
+    public boolean purgePendingSignup(long clinicId) {
+        boolean[] purged = {false};
+        transactions.executeWithoutResult(status -> {
+            List<Map<String, Object>> locked = jdbc.queryForList(
+                    "select confirmada_en, eliminada_en from clinicas where id_clinica = ? for update",
+                    clinicId);
+            if (locked.isEmpty()
+                    || locked.get(0).get("eliminada_en") != null
+                    || locked.get(0).get("confirmada_en") != null) {
+                return;
+            }
+            deleteClinicScopedRows(clinicId);
+            jdbc.update("delete from clinicas where id_clinica = ?", clinicId);
+            purged[0] = true;
+        });
+        return purged[0];
+    }
+
+    /**
+     * Deletes every clinic-scoped row of one clinic, in foreign-key safe order. Shared by
+     * the RF16 offboarding tombstone and the RF18 expired-signup hard delete so both paths
+     * keep exactly the same shape. The caller owns the transaction and the {@code clinicas}
+     * step.
+     */
+    private void deleteClinicScopedRows(long clinicId) {
+        jdbc.update("delete from auditoria_clinica where id_clinica = ?", clinicId);
+        jdbc.update("delete from recordatorios where id_clinica = ?", clinicId);
+        jdbc.update("delete from autorizaciones_datos_personales where id_clinica = ?", clinicId);
+        jdbc.update("delete from citas where id_clinica = ?", clinicId);
+        jdbc.update("delete from reportes_generados where id_clinica = ?", clinicId);
+        jdbc.update("delete from procedimiento_odontologos where id_clinica = ?", clinicId);
+        jdbc.update("delete from horarios_odontologo where id_clinica = ?", clinicId);
+        jdbc.update("delete from odontologos where id_clinica = ?", clinicId);
+        jdbc.update("delete from codigos_recuperacion_mfa where id_clinica = ?", clinicId);
+        jdbc.update("delete from tokens_restablecimiento_password where id_clinica = ?", clinicId);
+        jdbc.update("delete from codigos_cambio_password where id_clinica = ?", clinicId);
+        jdbc.update("delete from tokens_registro_clinica where id_clinica = ?", clinicId);
+        jdbc.update("delete from tokens_verificacion_correo where id_clinica = ?", clinicId);
+        jdbc.update("delete from auxiliares where id_clinica = ?", clinicId);
+        jdbc.update("delete from intenciones_embedded_signup where id_clinica = ?", clinicId);
+        jdbc.update("delete from credenciales_whatsapp where id_clinica = ?", clinicId);
+        jdbc.update("delete from credenciales_correo where id_clinica = ?", clinicId);
+        jdbc.update("delete from dominios_clinica where id_clinica = ?", clinicId);
+        jdbc.update("""
+                delete from usuario_roles
+                 where id_usuario in (select id_usuario from usuarios where id_clinica = ?)
+                """, clinicId);
+        jdbc.update("delete from usuarios where id_clinica = ?", clinicId);
+        jdbc.update("delete from pacientes where id_clinica = ?", clinicId);
+        jdbc.update("delete from procedimientos where id_clinica = ?", clinicId);
+        jdbc.update("delete from codigos_verificacion where id_clinica = ?", clinicId);
+        jdbc.update("delete from tokens_verificacion where id_clinica = ?", clinicId);
+        jdbc.update("delete from imagenes_clinica where id_clinica = ?", clinicId);
+        jdbc.update("delete from horarios_clinica where id_clinica = ?", clinicId);
+        jdbc.update("delete from configuracion_clinica where id_clinica = ?", clinicId);
     }
 
     private ClinicDataExport.ClinicSettingsExport settingsOf(long clinicId) {
