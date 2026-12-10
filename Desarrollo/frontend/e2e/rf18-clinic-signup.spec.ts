@@ -47,7 +47,9 @@ test('CP-RF18-05: a clinic signs up, confirms its email and reaches the onboardi
   await expect(page.getByRole('heading', { name: '¡Cuenta confirmada!' })).toBeVisible();
   await page.getByRole('link', { name: 'Ingresar' }).click();
 
-  await expect(page).toHaveURL(/\/ingreso$/);
+  // The button leaves the product site: the login has to be the one of the clinic the
+  // token just activated, never the fallback clinic of a host that names none.
+  await expect(page).toHaveURL(`${origin}/ingreso`);
   await login(page, email, password, origin);
   await expect(page).toHaveURL(/\/panel\/agenda$/);
   await expect(page.getByRole('heading', { name: 'Primeros pasos' })).toBeVisible();

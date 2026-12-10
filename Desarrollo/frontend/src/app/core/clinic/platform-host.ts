@@ -94,6 +94,22 @@ export function isPlatformClinicSubdomain(hostname: string): boolean {
   });
 }
 
+/**
+ * Login of the site of clinic `slug` (S4, CP-RF18-02, CP-RF18-05): the platform domain
+ * with the slug as its first label, keeping the protocol and port of `baseOrigin`.
+ *
+ * The confirmation page lives on the product site, which names no clinic: a link or
+ * redirect that stays there reaches the fallback clinic (`app.tenancy.default-slug`),
+ * never the clinic that was just created. The page therefore links to
+ * `{slug}.{domain}/ingreso` — `http://{slug}.localhost:4200` on the local stack,
+ * `https://{slug}.{domain}` on a deployment.
+ */
+export function clinicLoginUrl(slug: string, baseOrigin: string): string {
+  const url = new URL(baseOrigin);
+  url.hostname = `${slug}.${published?.domain ?? FALLBACK_DOMAIN}`;
+  return `${url.origin}/ingreso`;
+}
+
 /** Same normalization as `ReservedHosts#normalize`: trim, lower case, no port, no blanks. */
 function normalizeHost(hostname: string): string | null {
   if (!hostname) return null;

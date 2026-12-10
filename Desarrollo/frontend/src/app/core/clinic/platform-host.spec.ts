@@ -1,4 +1,9 @@
-import { isPlatformHost, isProductSiteHost, setPlatformHosts } from './platform-host';
+import {
+  clinicLoginUrl,
+  isPlatformHost,
+  isProductSiteHost,
+  setPlatformHosts,
+} from './platform-host';
 
 /**
  * The rule mirrors `TenantResolutionFilter#isPlatformHost` of the API:
@@ -115,5 +120,36 @@ describe('isProductSiteHost', () => {
     expect(isProductSiteHost('agendapro.co')).toBe(true);
     expect(isProductSiteHost('www.agendapro.co')).toBe(true);
     expect(isProductSiteHost('localhost')).toBe(false);
+  });
+});
+
+describe('clinicLoginUrl', () => {
+  afterEach(() => setPlatformHosts(null));
+
+  // The defect this covers: the confirmation page lives on the product site, which names
+  // no clinic, so its link to `/ingreso` kept the visitor on the fallback clinic. The login
+  // of a clinic has to be the login of that clinic's own host (CP-RF18-02, CP-RF18-05).
+  it('builds the login of the clinic on the published platform domain', () => {
+    setPlatformHosts({ domain: 'clinica.example.com', adminDomain: 'admin.clinica.example.com' });
+
+    expect(clinicLoginUrl('nueva', 'https://clinica.example.com')).toBe(
+      'https://nueva.clinica.example.com/ingreso',
+    );
+  });
+
+  it('keeps the protocol and port of the local stack', () => {
+    setPlatformHosts({ domain: 'localhost', adminDomain: 'admin.localhost' });
+
+    expect(clinicLoginUrl('nueva', 'http://localhost:4200')).toBe(
+      'http://nueva.localhost:4200/ingreso',
+    );
+  });
+
+  it('falls back to the shipped domain while the API answer is unknown', () => {
+    setPlatformHosts(null);
+
+    expect(clinicLoginUrl('nueva', 'https://agendapro.co')).toBe(
+      'https://nueva.agendapro.co/ingreso',
+    );
   });
 });

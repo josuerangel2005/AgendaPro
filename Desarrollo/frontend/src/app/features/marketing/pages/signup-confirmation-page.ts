@@ -1,8 +1,17 @@
-import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { DOCUMENT } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { LucideCircleCheck, LucideCircleX } from '@lucide/angular';
 import { toApiError } from '../../../core/api/api-error';
 import { ClinicApi } from '../../../core/api/clinic-api';
+import { clinicLoginUrl } from '../../../core/clinic/platform-host';
 import { BigButton } from '../../../shared/ui/big-button';
 import { TextField } from '../../../shared/ui/field';
 import { ProductTopbar } from '../components/product-topbar';
@@ -12,13 +21,14 @@ const RATE_MESSAGE = 'Demasiados intentos. Intenta de nuevo más tarde.';
 
 /**
  * Public confirmation page (CP-RF18-02): burns the single-use token from the email link.
- * Success sends the new administrator to the staff login; an expired or used link offers
- * a resend, and both stay inside the product surface.
+ * Success sends the new administrator to the login of the clinic the token activated —
+ * its own host, `{slug}.{platform domain}` — because this product site names no clinic and
+ * would land the visitor on the fallback one. An expired or used link offers a resend, and
+ * both stay inside the product surface.
  */
 @Component({
   selector: 'app-signup-confirmation-page',
   imports: [
-    RouterLink,
     TextField,
     BigButton,
     ProductTopbar,
@@ -52,7 +62,7 @@ const RATE_MESSAGE = 'Demasiados intentos. Intenta de nuevo más tarde.';
             <p role="status" class="text-sm text-foreground text-pretty">
               Tu clínica ya está activa. Ingresa con tu correo y tu contraseña.
             </p>
-            <a routerLink="/ingreso" appBigButton size="lg" [full]="true">Ingresar</a>
+            <a [href]="loginUrl()" appBigButton size="lg" [full]="true">Ingresar</a>
           }
           @case ('error') {
             <span
@@ -95,7 +105,7 @@ const RATE_MESSAGE = 'Demasiados intentos. Intenta de nuevo más tarde.';
       </section>
 
       <p class="text-center text-sm text-muted-foreground">
-        <a routerLink="/ingreso" class="font-medium text-foreground underline-offset-4 hover:underline">
+        <a [href]="loginUrl()" class="font-medium text-foreground underline-offset-4 hover:underline">
           Volver al ingreso
         </a>
       </p>
@@ -104,6 +114,7 @@ const RATE_MESSAGE = 'Demasiados intentos. Intenta de nuevo más tarde.';
 })
 export class SignupConfirmationPage implements OnInit {
   private readonly api = inject(ClinicApi);
+  private readonly browserLocation = inject(DOCUMENT).location;
 
   /** The email link is `{publicBaseUrl}/registro/confirmar?token=...` (S3). */
   readonly token = input<string>();
@@ -115,6 +126,21 @@ export class SignupConfirmationPage implements OnInit {
   protected readonly resending = signal(false);
   protected readonly resendNotice = signal<string | null>(null);
   protected readonly resendError = signal<string | null>(null);
+
+  /** Slug of the activated clinic; `null` until the token names it. */
+  private readonly slug = signal<string | null>(null);
+
+  /**
+   * Login the page sends the new administrator to: the site of the clinic the token just
+   * activated, never this product host, which names no clinic and falls back to another
+   * one. Before the token answers, the product login stays as the reachable fallback.
+   */
+  protected readonly loginUrl = computed(() => {
+    const slug = this.slug();
+    return slug && this.browserLocation
+      ? clinicLoginUrl(slug, this.browserLocation.origin)
+      : '/ingreso';
+  });
 
   ngOnInit(): void {
     void this.confirm();
@@ -128,7 +154,8 @@ export class SignupConfirmationPage implements OnInit {
       return;
     }
     try {
-      await this.api.confirmSignup(token);
+      const { slug } = await this.api.confirmSignup(token);
+      this.slug.set(slug);
       this.view.set('success');
     } catch (error) {
       const failure = toApiError(error);

@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ApiError } from '../../../core/api/api-error';
 import { ClinicApi } from '../../../core/api/clinic-api';
+import { setPlatformHosts } from '../../../core/clinic/platform-host';
 import { clickButton, settle, text, typeInto } from '../../../shared/testing/dom';
 import { SignupConfirmationPage } from './signup-confirmation-page';
 
@@ -18,13 +19,17 @@ describe('SignupConfirmationPage', () => {
   let api: FakeClinicApi;
 
   beforeEach(() => {
+    setPlatformHosts({ domain: 'agendapro.co', adminDomain: 'admin.agendapro.co' });
     api = new FakeClinicApi();
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: ClinicApi, useValue: api }],
     });
   });
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    setPlatformHosts(null);
+  });
 
   async function open(token: string): Promise<void> {
     fixture = TestBed.createComponent(SignupConfirmationPage);
@@ -35,13 +40,18 @@ describe('SignupConfirmationPage', () => {
     el = fixture.nativeElement as HTMLElement;
   }
 
-  it('CP-RF18-02: confirms the account and links to the staff login', async () => {
+  it('CP-RF18-02: confirms the account and links to the login of the new clinic', async () => {
     await open('good-token');
 
     expect(api.confirmSignup).toHaveBeenCalledWith('good-token');
     expect(text(el)).toContain('¡Cuenta confirmada!');
-    const links = Array.from(el.querySelectorAll('a[href="/ingreso"]'));
-    expect(links.some((link) => link.textContent?.includes('Ingresar'))).toBe(true);
+    const login = Array.from(el.querySelectorAll<HTMLAnchorElement>('a[href]')).find(
+      (link) => link.textContent?.includes('Ingresar') && new URL(link.href).pathname === '/ingreso',
+    );
+    expect(login).toBeDefined();
+    const url = new URL(login!.href);
+    expect(url.hostname).toBe('demo.agendapro.co');
+    expect(url.pathname).toBe('/ingreso');
   });
 
   it('CP-RF18-02: shows the expired-link message and offers a resend', async () => {
