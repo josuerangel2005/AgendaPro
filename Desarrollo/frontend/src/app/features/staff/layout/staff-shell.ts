@@ -208,7 +208,9 @@ const TOP_OFFSET = 16;
         <div
           class="mx-auto flex w-full max-w-7xl flex-col gap-1 px-4 py-4 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6"
         >
-          <span>{{ clinic()?.name || clinicName() }}@if (clinic()?.address; as address) { · {{ address }} }</span>
+          <span class="min-w-0 break-words"
+            >{{ clinic()?.name || clinicName() }}@if (clinic()?.address; as address) { · {{ address }} }</span
+          >
         </div>
       </footer>
       <app-toast-host />

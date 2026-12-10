@@ -124,6 +124,26 @@ describe('AgendaPage', () => {
     expect(text(el)).toContain('4 citas activas');
   });
 
+  // CP-RNF01-02: the pills carry the dentist's real name. A long unbreakable token used to
+  // stretch a pill past the 360px viewport and pushed the whole document sideways (measured
+  // in Chromium: scrollWidth 1283 > innerWidth 360). jsdom has no layout, so this pins the
+  // contract that keeps the row inside the viewport: the group and its pills may shrink and
+  // wrap long words instead of widening the page.
+  it('CP-RNF01-02: el filtro por odontólogo encoge y parte nombres largos', () => {
+    const filter = el.querySelector('[aria-label="Filtrar por odontólogo"]') as HTMLElement;
+    expect(filter.className).toContain('flex-wrap');
+    expect(filter.className).toContain('min-w-0');
+    expect(filter.className).toContain('max-w-full');
+
+    const pills = Array.from(filter.querySelectorAll('button'));
+    expect(pills.length).toBeGreaterThan(1);
+    for (const pill of pills) {
+      expect(pill.className).toContain('max-w-full');
+      expect(pill.className).toContain('min-w-0');
+      expect(pill.className).toContain('break-words');
+    }
+  });
+
   it('renders the day appointments on the board', () => {
     expect(el.querySelector('button[aria-label^="Rosa Elvira Jaimes,"]')).not.toBeNull();
     expect(el.querySelector('button[aria-label^="Sebastián Gómez,"]')).not.toBeNull();

@@ -2,12 +2,11 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
   ApplicationConfig,
   ErrorHandler,
-  inject,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter, Router, TitleStrategy, withComponentInputBinding } from '@angular/router';
-import * as Sentry from '@sentry/angular';
+import { provideRouter, TitleStrategy, withComponentInputBinding } from '@angular/router';
+import { SentryErrorHandler } from './core/monitoring/sentry-error-handler';
 import { passwordChangeInterceptor } from './core/api/password-change.interceptor';
 import { clinicSlugInterceptor } from './core/clinic/clinic-slug.interceptor';
 import { ClinicTitleStrategy } from './core/clinic/clinic-title-strategy';
@@ -29,12 +28,9 @@ export const appConfig: ApplicationConfig = {
     // needed before the first screen renders. Angular runs initializers concurrently,
     // so both loads share one initializer that awaits the platform hosts first.
     provideAppInitializer(loadHostConfiguration),
-    // Sentry: report uncaught errors (it still logs them to the console) and name the
-    // page-load and navigation traces after the route.
-    { provide: ErrorHandler, useValue: Sentry.createErrorHandler() },
-    { provide: Sentry.TraceService, deps: [Router] },
-    provideAppInitializer(() => {
-      inject(Sentry.TraceService);
-    }),
+    // Sentry: report uncaught errors (it still logs them to the console). The SDK lives in a
+    // lazy chunk (see `core/monitoring/sentry.ts`), so this handler only queues and forwards;
+    // `main.ts` attaches the trace service once the router and the chunk exist.
+    { provide: ErrorHandler, useClass: SentryErrorHandler },
   ],
 };

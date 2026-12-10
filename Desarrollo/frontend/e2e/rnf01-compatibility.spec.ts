@@ -144,6 +144,11 @@ test('CP-RNF01-02: cada vista pública y de gestión no desborda', async ({ page
 });
 
 test('CP-RNF01-02: cada vista del panel no desborda', async ({ page }) => {
+  // The agenda draws a "now" marker only during clinic hours, so pin the clock inside them:
+  // otherwise the marker is measured only when the suite happens to run by day.
+  const midday = new Date();
+  midday.setHours(12, 14, 0, 0);
+  await page.clock.setFixedTime(midday);
   await loginAsAdmin(page);
   for (const view of [
     ['/panel/agenda', 'Agenda'],

@@ -327,6 +327,17 @@ describe('StaffShell', () => {
     ]);
   });
 
+  // CP-RNF01-02: the footer prints the clinic name and address returned by the API. Without
+  // min-w-0 the flex item cannot shrink below its content, so a long unbreakable address
+  // widened the page at 360px.
+  it('CP-RNF01-02: el pie parte el nombre y la dirección de la clínica', async () => {
+    const el = await open(ASSISTANT_SESSION, '/panel/agenda');
+    const footer = el.querySelector('footer') as HTMLElement;
+    const line = footer.querySelector('span') as HTMLElement;
+    expect(line.className).toContain('min-w-0');
+    expect(line.className).toContain('break-words');
+  });
+
   it('keeps the header shrinkable on narrow phones: the brand yields, the controls never do', async () => {
     const el = await open(ASSISTANT_SESSION, '/panel/agenda');
     const row = el.querySelector('header > div') as HTMLElement;

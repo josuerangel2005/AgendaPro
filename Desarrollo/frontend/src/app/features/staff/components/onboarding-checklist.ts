@@ -32,10 +32,10 @@ import { Icon } from '../../../shared/ui/icon';
         </div>
         <ul role="list" class="m-0 grid list-none gap-2 p-0 sm:grid-cols-2">
           @for (item of items(); track item.key) {
-            <li class="m-0">
+            <li class="m-0 min-w-0">
               <a
                 [routerLink]="item.route"
-                class="flex min-h-11 items-center gap-3 rounded-md border border-border px-4 py-3 text-sm"
+                class="flex min-h-11 min-w-0 items-center gap-3 rounded-md border border-border px-4 py-3 text-sm"
                 [class.text-muted-foreground]="item.done"
               >
                 <span
@@ -52,7 +52,7 @@ import { Icon } from '../../../shared/ui/icon';
                     <span class="size-1.5 rounded-full bg-muted-foreground"></span>
                   }
                 </span>
-                <span [class.line-through]="item.done">{{ item.label }}</span>
+                <span class="min-w-0 break-words" [class.line-through]="item.done">{{ item.label }}</span>
                 <span class="sr-only">{{ item.done ? 'Completado' : 'Pendiente' }}</span>
                 <app-icon name="chevron-right" class="ml-auto size-4 shrink-0" />
               </a>

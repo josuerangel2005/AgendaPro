@@ -54,6 +54,25 @@ describe('OnboardingChecklist', () => {
     expect(text(el).match(/Pendiente/g)?.length).toBe(3);
   });
 
+  // CP-RNF01-02: the step labels come from the API and can arrive after the first paint. A
+  // long unbreakable token used to widen the card past the 360px viewport, so every flex and
+  // grid level of the row must be able to shrink and wrap its text.
+  it('CP-RNF01-02: los pasos encogen y parten etiquetas largas', async () => {
+    const { el } = await open({ items: ITEMS });
+
+    const rows = Array.from(el.querySelectorAll('ul[role="list"] > li')) as HTMLElement[];
+    expect(rows).toHaveLength(ITEMS.length);
+    rows.forEach((row, index) => {
+      expect(row.className).toContain('min-w-0');
+      const link = row.querySelector('a') as HTMLElement;
+      expect(link.className).toContain('min-w-0');
+      const label = link.querySelector('span.break-words') as HTMLElement;
+      expect(label).not.toBeNull();
+      expect(label.className).toContain('min-w-0');
+      expect(text(label)).toBe(ITEMS[index].label);
+    });
+  });
+
   it('CP-RF18-05: hides itself once every step is done', async () => {
     const { el } = await open({ items: ITEMS.map((item) => ({ ...item, done: true })) });
 

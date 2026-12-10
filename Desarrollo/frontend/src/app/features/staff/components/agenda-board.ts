@@ -126,7 +126,7 @@ interface ClosedBand {
                 >
                   @for (band of closedBands(); track band.top) {
                     <div
-                      class="closed absolute inset-x-0 flex items-center justify-center"
+                      class="closed absolute inset-x-0 flex items-center justify-center overflow-hidden"
                       [style.top.px]="band.top"
                       [style.height.px]="band.height"
                     >
@@ -164,9 +164,10 @@ interface ClosedBand {
                   }
 
                   @if (nowTop() !== null) {
-                    <div class="pointer-events-none absolute inset-x-0 z-[5]" [style.top.px]="nowTop()">
+                    <!-- Clipped to its column: on a phone four columns are narrower than the time badge. -->
+                    <div class="pointer-events-none absolute inset-x-0 z-[5] overflow-hidden" [style.top.px]="nowTop()">
                       <div class="flex items-center gap-1">
-                        <span class="rounded-full bg-agenda-cancelada px-1.5 py-0.5 text-[10px] font-semibold text-white">{{
+                        <span class="shrink-0 rounded-full bg-agenda-cancelada px-1.5 py-0.5 text-[10px] font-semibold text-white">{{
                           nowLabel()
                         }}</span>
                         <span class="h-px flex-1 bg-agenda-cancelada"></span>
