@@ -71,8 +71,8 @@ public class DemoClinicSeeder implements ApplicationRunner {
     private long ensureClinic() {
         platformJdbc.update("""
                 INSERT INTO clinicas (slug, nombre, nombre_corto, direccion, telefono, whatsapp,
-                                      zona_horaria, codigo_pais, prefijo_cita, activa)
-                VALUES (?, ?, ?, ?, ?, ?, 'America/Bogota', '57', ?, TRUE)
+                                      zona_horaria, codigo_pais, prefijo_cita, activa, confirmada_en)
+                VALUES (?, ?, ?, ?, ?, ?, 'America/Bogota', '57', ?, TRUE, now())
                 ON CONFLICT (slug) DO NOTHING
                 """, SLUG, NAME, SHORT_NAME,
                 "Calle 5 #6-7, Villa Del Rosario, Norte de Santander, Colombia",

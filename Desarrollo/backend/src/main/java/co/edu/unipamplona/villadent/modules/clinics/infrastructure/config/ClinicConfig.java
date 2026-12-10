@@ -22,6 +22,7 @@ import co.edu.unipamplona.villadent.modules.clinics.application.GetClinicSetting
 import co.edu.unipamplona.villadent.modules.clinics.application.ExportClinicDataService;
 import co.edu.unipamplona.villadent.modules.clinics.application.ListPlatformClinicsService;
 import co.edu.unipamplona.villadent.modules.clinics.application.PurgeClinicService;
+import co.edu.unipamplona.villadent.modules.clinics.application.PurgeExpiredSignupService;
 import co.edu.unipamplona.villadent.modules.clinics.application.ProvisionClinicService;
 import co.edu.unipamplona.villadent.modules.clinics.application.ReplaceClinicFaviconService;
 import co.edu.unipamplona.villadent.modules.clinics.application.ReplaceClinicLogoService;
@@ -51,6 +52,7 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetPubl
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ExportClinicDataUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ListPlatformClinicsUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.PurgeClinicUseCase;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.PurgeExpiredSignupUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ProvisionClinicUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ReplaceClinicFaviconUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ReplaceClinicLogoUseCase;
@@ -88,6 +90,7 @@ import co.edu.unipamplona.villadent.shared.cloudinary.CloudinaryClient;
 import co.edu.unipamplona.villadent.shared.tenancy.ReservedHosts;
 import co.edu.unipamplona.villadent.shared.tenancy.TenantContext;
 import java.time.Clock;
+import java.time.Duration;
 import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -204,6 +207,14 @@ public class ClinicConfig {
     public PurgeClinicUseCase purgeClinicUseCase(
             PlatformClinicRepository clinics, ClinicImagePurger imagePurger, Clock clock) {
         return new PurgeClinicService(clinics, imagePurger, clock);
+    }
+
+    @Bean
+    public PurgeExpiredSignupUseCase purgeExpiredSignupUseCase(
+            PlatformClinicRepository clinics,
+            Clock clock,
+            @Value("${app.signup.expiry.retention:P7D}") Duration retention) {
+        return new PurgeExpiredSignupService(clinics, clock, retention);
     }
 
     @Bean
