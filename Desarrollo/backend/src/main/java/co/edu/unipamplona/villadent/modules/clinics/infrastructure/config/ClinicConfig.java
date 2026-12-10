@@ -33,16 +33,21 @@ import co.edu.unipamplona.villadent.modules.clinics.application.UpdatePlatformCl
 import co.edu.unipamplona.villadent.modules.clinics.application.GetPublicClinicProfileService;
 import co.edu.unipamplona.villadent.modules.clinics.application.DiscardSiteDraftService;
 import co.edu.unipamplona.villadent.modules.clinics.application.GetSiteService;
+import co.edu.unipamplona.villadent.modules.clinics.application.ListSiteVersionsService;
 import co.edu.unipamplona.villadent.modules.clinics.application.PublishSiteService;
+import co.edu.unipamplona.villadent.modules.clinics.application.RestoreSiteVersionService;
 import co.edu.unipamplona.villadent.modules.clinics.application.SaveSiteDraftService;
 import co.edu.unipamplona.villadent.modules.clinics.application.UploadSiteImageService;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.DiscardSiteDraftUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetSiteUseCase;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ListSiteVersionsUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.PublishSiteUseCase;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.RestoreSiteVersionUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.SaveSiteDraftUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.UploadSiteImageUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.SiteImageStorage;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.SiteRepository;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.SiteVersionRepository;
 import co.edu.unipamplona.villadent.modules.clinics.infrastructure.cloudinary.SiteImageCloudinaryStorage;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ChangeClinicPlanUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetClinicMetricsUseCase;
@@ -145,8 +150,21 @@ public class ClinicConfig {
 
     @Bean
     public PublishSiteUseCase publishSiteUseCase(
-            SiteRepository sites, RecordAuditEntryUseCase audit) {
-        return new PublishSiteService(sites, audit);
+            SiteRepository sites,
+            SiteVersionRepository versions,
+            RecordAuditEntryUseCase audit) {
+        return new PublishSiteService(sites, versions, audit);
+    }
+
+    @Bean
+    public ListSiteVersionsUseCase listSiteVersionsUseCase(SiteVersionRepository versions) {
+        return new ListSiteVersionsService(versions);
+    }
+
+    @Bean
+    public RestoreSiteVersionUseCase restoreSiteVersionUseCase(
+            SiteRepository sites, SiteVersionRepository versions) {
+        return new RestoreSiteVersionService(sites, versions);
     }
 
     @Bean

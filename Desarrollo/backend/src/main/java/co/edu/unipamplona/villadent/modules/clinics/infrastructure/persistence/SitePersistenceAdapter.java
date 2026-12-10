@@ -4,7 +4,9 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.error.SiteDraftConfli
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.site.SiteContent;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.site.SiteDefaultDocument;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.site.SiteSnapshot;
+import co.edu.unipamplona.villadent.modules.clinics.domain.model.site.SiteVersion;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.SiteRepository;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.SiteVersionRepository;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import java.sql.ResultSet;
@@ -12,6 +14,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -20,9 +23,12 @@ import org.springframework.stereotype.Repository;
 /**
  * Stores the site document as two jsonb columns. The draft update carries the expected version in
  * its WHERE clause, so concurrent saves are resolved by the database instead of by the API.
+ *
+ * <p>Every publish also stores an immutable copy in {@code sitio_clinica_version}, inside the same
+ * transaction, so the public page and the history never diverge.
  */
 @Repository
-public class SitePersistenceAdapter implements SiteRepository {
+public class SitePersistenceAdapter implements SiteRepository, SiteVersionRepository {
 
     private static final Logger LOG = LoggerFactory.getLogger(SitePersistenceAdapter.class);
 
@@ -139,6 +145,67 @@ public class SitePersistenceAdapter implements SiteRepository {
                 WHERE id_clinica = ?
                 """,
                 clinicId);
+    }
+
+    @Override
+    public void restoreDraft(long clinicId, SiteContent content) {
+        jdbcTemplate.update(
+                """
+                UPDATE sitio_clinica
+                SET borrador = CAST(? AS jsonb),
+                    version_borrador = version_borrador + 1,
+                    actualizado_en = now()
+                WHERE id_clinica = ?
+                """,
+                serialize(content),
+                clinicId);
+    }
+
+    @Override
+    public List<SiteVersion> findVersions(long clinicId) {
+        return jdbcTemplate.query(
+                """
+                SELECT v.id, v.nota, v.publicado_en, u.nombre AS publicado_por
+                FROM sitio_clinica_version v
+                LEFT JOIN usuarios u ON u.id_usuario = v.publicado_por
+                WHERE v.id_clinica = ?
+                ORDER BY v.publicado_en DESC, v.id DESC
+                LIMIT 50
+                """,
+                (resultSet, rowNum) -> new SiteVersion(
+                        resultSet.getLong("id"),
+                        resultSet.getString("nota"),
+                        resultSet.getTimestamp("publicado_en").toInstant(),
+                        resultSet.getString("publicado_por")),
+                clinicId);
+    }
+
+    @Override
+    public Optional<SiteContent> findVersionContent(long clinicId, long versionId) {
+        List<String> contents =
+                jdbcTemplate.query(
+                        "SELECT contenido FROM sitio_clinica_version WHERE id_clinica = ? AND id = ?",
+                        (resultSet, rowNum) -> resultSet.getString("contenido"),
+                        clinicId,
+                        versionId);
+        if (contents.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(deserialize(contents.get(0)));
+    }
+
+    @Override
+    public void recordVersion(long clinicId, SiteContent content, String note, Long publishedBy) {
+        jdbcTemplate.update(
+                """
+                INSERT INTO sitio_clinica_version
+                    (id_clinica, contenido, nota, publicado_en, publicado_por)
+                VALUES (?, CAST(? AS jsonb), ?, now(), ?)
+                """,
+                clinicId,
+                serialize(content),
+                note,
+                publishedBy);
     }
 
     private SiteSnapshot toSnapshot(ResultSet resultSet) throws SQLException {

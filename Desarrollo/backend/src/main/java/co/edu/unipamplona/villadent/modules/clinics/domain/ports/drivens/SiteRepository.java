@@ -23,4 +23,7 @@ public interface SiteRepository {
 
     /** Copies the published document back into the draft. */
     void discardDraft(long clinicId);
+
+    /** Loads a stored version into the draft and increases its version counter. */
+    void restoreDraft(long clinicId, SiteContent content);
 }

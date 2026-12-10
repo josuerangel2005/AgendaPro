@@ -16,6 +16,7 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.model.site.SiteConten
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.site.SiteDefaultDocument;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.site.SiteHeader;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.site.SiteNavItem;
+import co.edu.unipamplona.villadent.modules.clinics.domain.model.site.SiteSeo;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.site.SiteTarget;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.SiteImageStorage;
 import co.edu.unipamplona.villadent.modules.users.domain.model.Role;
@@ -82,6 +83,7 @@ class SiteIntegrationTest {
     @Autowired ObjectMapper json;
 
     long clinicId;
+    long userId;
     String slug;
 
     @TestConfiguration(proxyBeanMethods = false)
@@ -98,6 +100,13 @@ class SiteIntegrationTest {
     void seedClinic() {
         slug = "sitio-" + UUID.randomUUID();
         clinicId = TenantTestSupport.createClinic(db, slug, "Clínica Sitio", true);
+        userId = TenantTestSupport.createUser(
+                db,
+                clinicId,
+                "Auxiliar Sitio",
+                "auxiliar-" + UUID.randomUUID() + "@example.test",
+                "$2a$10$0123456789012345678901234567890123456789012345678901",
+                "AUXILIAR");
     }
 
     RequestPostProcessor as(String role) {
@@ -110,7 +119,7 @@ class SiteIntegrationTest {
         RolePermissions.permissionsFor(Role.valueOf(role)).stream()
                 .map(permission -> new SimpleGrantedAuthority(permission.code()))
                 .forEach(authorities::add);
-        return jwt().jwt(token -> token.claim("userId", 1L).claim("role", role).claim("clinicId", tenantId))
+        return jwt().jwt(token -> token.claim("userId", userId).claim("role", role).claim("clinicId", tenantId))
                 .authorities(authorities.toArray(GrantedAuthority[]::new));
     }
 
@@ -431,6 +440,159 @@ class SiteIntegrationTest {
         mvc.perform(get(SITE).with(as("AUXILIAR")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.draft.blocks[0].data.title").value(SiteDefaultDocument.HERO_TITLE));
+    }
+
+    @Test
+    @DisplayName("CP-RF20-12: SEO is saved with the draft, limited and shown on the public site after publishing")
+    void savesAndPublishesSeo() throws Exception {
+        SiteSeo seo = new SiteSeo("Odontología en Cúcuta", "Reserva tu cita en línea.", null);
+        saveDraft(1, contentWithSeo(seo), 200)
+                .andExpect(jsonPath("$.draft.seo.title").value("Odontología en Cúcuta"))
+                .andExpect(jsonPath("$.draft.seo.description").value("Reserva tu cita en línea."));
+
+        mvc.perform(get(PUBLIC_CLINIC).header(SLUG_HEADER, slug))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.site.seo").value((Object) null));
+
+        publish(null, 200);
+
+        mvc.perform(get(PUBLIC_CLINIC).header(SLUG_HEADER, slug))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.site.seo.title").value("Odontología en Cúcuta"))
+                .andExpect(jsonPath("$.site.seo.description").value("Reserva tu cita en línea."));
+
+        saveDraft(2, contentWithSeo(new SiteSeo("a".repeat(71), "", null)), 400)
+                .andExpect(jsonPath("$.code").value("SITE_LIMIT_EXCEEDED"))
+                .andExpect(jsonPath("$.detail").value(LIMIT_EXCEEDED));
+    }
+
+    @Test
+    @DisplayName("CP-RF20-13: every publish stores a version, newest first, with note, date and author")
+    void listsPublishedVersionsNewestFirst() throws Exception {
+        publish(null, 200);
+
+        saveDraft(1, contentWithHeroTitle("Precios de diciembre"), 200);
+        publish("Actualizamos precios de diciembre", 200);
+
+        mvc.perform(get(SITE + "/versions").with(as("AUXILIAR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].note").value("Actualizamos precios de diciembre"))
+                .andExpect(jsonPath("$[0].publishedBy").value("Auxiliar Sitio"))
+                .andExpect(jsonPath("$[0].publishedAt").isNotEmpty())
+                .andExpect(jsonPath("$[1].note").value((Object) null))
+                .andExpect(jsonPath("$[1].publishedBy").value("Auxiliar Sitio"));
+
+        String tooLong = "a".repeat(121);
+        mvc.perform(post(SITE + "/publish")
+                        .with(as("AUXILIAR"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("note", tooLong))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("SITE_LIMIT_EXCEEDED"))
+                .andExpect(jsonPath("$.detail").value(LIMIT_EXCEEDED));
+    }
+
+    @Test
+    @DisplayName("CP-RF20-14: restoring a version loads it as draft and keeps the published page untouched")
+    void restoresAVersionAsDraft() throws Exception {
+        publish(null, 200);
+        Long firstVersion =
+                db.queryForObject(
+                        "SELECT min(id) FROM sitio_clinica_version WHERE id_clinica = ?",
+                        Long.class,
+                        clinicId);
+
+        saveDraft(1, contentWithHeroTitle("Título nuevo"), 200);
+        publish("Publicación nueva", 200);
+
+        mvc.perform(post(SITE + "/versions/" + firstVersion + "/restore").with(as("AUXILIAR")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.draft.blocks[0].data.title").value(SiteDefaultDocument.HERO_TITLE))
+                .andExpect(jsonPath("$.published.blocks[0].data.title").value("Título nuevo"))
+                .andExpect(jsonPath("$.hasUnpublishedChanges").value(true))
+                .andExpect(jsonPath("$.draftVersion").value(3));
+
+        mvc.perform(post(SITE + "/versions/999999999/restore").with(as("AUXILIAR")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("No encontramos esa versión."));
+    }
+
+    @Test
+    @DisplayName("CP-RF20-14: a version of another clinic answers 404 and the endpoints keep RF20-09 security")
+    void isolatesVersionsPerClinic() throws Exception {
+        String otherSlug = "sitio-b-" + UUID.randomUUID();
+        long otherClinicId = TenantTestSupport.createClinic(db, otherSlug, "Clínica B", true);
+        mvc.perform(post(SITE + "/publish").with(asFor("AUXILIAR", otherClinicId)))
+                .andExpect(status().isOk());
+        Long otherVersion =
+                db.queryForObject(
+                        "SELECT min(id) FROM sitio_clinica_version WHERE id_clinica = ?",
+                        Long.class,
+                        otherClinicId);
+
+        mvc.perform(post(SITE + "/versions/" + otherVersion + "/restore").with(as("AUXILIAR")))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("No encontramos esa versión."));
+
+        mvc.perform(post(SITE + "/versions/" + otherVersion + "/restore").with(asFor("AUXILIAR", otherClinicId)))
+                .andExpect(status().isOk());
+
+        mvc.perform(get(SITE + "/versions")).andExpect(status().isUnauthorized());
+        mvc.perform(get(SITE + "/versions").with(as("ODONTOLOGO"))).andExpect(status().isForbidden());
+        mvc.perform(post(SITE + "/versions/" + otherVersion + "/restore").with(as("ODONTOLOGO")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("CP-RF20-15: testimonials are saved, validated and rendered on the public site")
+    void savesAndPublishesTestimonials() throws Exception {
+        Map<String, Object> testimonials = Map.of(
+                "title", "Testimonios",
+                "subtitle", "Lo que dicen nuestros pacientes.",
+                "items", List.of(
+                        Map.of("quote", "Excelente atención.", "author", "Ana"),
+                        Map.of("quote", "Muy puntuales.", "author", "Luis")));
+        List<SiteBlock> blocks = defaultBlocks();
+        blocks.add(new SiteBlock(
+                "testimonios", SiteContentValidator.TYPE_TESTIMONIALS, false, "testimonios", testimonials));
+
+        saveDraft(1, contentWithBlocks(blocks), 200)
+                .andExpect(jsonPath("$.draft.blocks[7].type").value("testimonials"))
+                .andExpect(jsonPath("$.draft.blocks[7].data.items[0].author").value("Ana"));
+
+        Map<String, Object> tooLong = Map.of(
+                "title", "Testimonios",
+                "items", List.of(Map.of("quote", "a".repeat(301), "author", "Ana")));
+        List<SiteBlock> invalid = defaultBlocks();
+        invalid.add(new SiteBlock(
+                "testimonios", SiteContentValidator.TYPE_TESTIMONIALS, false, "testimonios", tooLong));
+        saveDraft(2, contentWithBlocks(invalid), 400)
+                .andExpect(jsonPath("$.code").value("SITE_LIMIT_EXCEEDED"))
+                .andExpect(jsonPath("$.detail").value(LIMIT_EXCEEDED));
+
+        publish(null, 200);
+
+        mvc.perform(get(PUBLIC_CLINIC).header(SLUG_HEADER, slug))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.site.blocks[7].type").value("testimonials"))
+                .andExpect(jsonPath("$.site.blocks[7].data.items[1].author").value("Luis"));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions publish(String note, int expectedStatus)
+            throws Exception {
+        var request = post(SITE + "/publish").with(as("AUXILIAR"));
+        if (note != null) {
+            request = request.contentType(MediaType.APPLICATION_JSON)
+                    .content(json.writeValueAsString(Map.of("note", note)));
+        }
+        return mvc.perform(request).andExpect(status().is(expectedStatus));
+    }
+
+    private static SiteContent contentWithSeo(SiteSeo seo) {
+        SiteContent content = defaultContent();
+        return new SiteContent(
+                content.schemaVersion(), content.header(), content.blocks(), content.footer(), seo);
     }
 
     private void saveRawFirstDraft(Object draftVersion, SiteContent content, int expectedStatus)
