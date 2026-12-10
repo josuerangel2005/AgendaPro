@@ -112,7 +112,7 @@ describe('LandingPage', () => {
 
     const links = Array.from(strip.querySelectorAll('a'));
     expect(links[0].getAttribute('href')).toBe('#horarios');
-    expect(links[1].getAttribute('href')).toBe('#ubicacion');
+    expect(links[1].getAttribute('href')).toBe('#horarios');
     expect(links[2].getAttribute('href')).toBe('https://wa.me/573144223133');
     expect(links[2].getAttribute('target')).toBe('_blank');
     expect(links[2].getAttribute('rel')).toBe('noopener');

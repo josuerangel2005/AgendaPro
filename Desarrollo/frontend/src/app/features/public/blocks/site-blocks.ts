@@ -60,6 +60,7 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
         @case ('quickInfo') {
           <app-quick-info-block
             [block]="block"
+            [site]="site()"
             [todayHours]="todayHours()"
             [address]="address()"
             [whatsappNumber]="whatsappNumber()"
