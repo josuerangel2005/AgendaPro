@@ -43,6 +43,39 @@ class ClinicEmailVerificationUrlProviderTest {
                 .isEqualTo("http://villadent.localhost:4291/verificar-correo");
     }
 
+    // The defect: the default local override points at the platform domain itself, so the
+    // first mail of a clinic created from the platform panel opened the default clinic.
+    @Test
+    @DisplayName("An override of the platform host names the clinic that owns the account")
+    void scopesTheOverrideToTheClinicOnThePlatformDomain() {
+        when(clinics.findById(CLINIC_ID)).thenReturn(Optional.of(clinic("nueva")));
+        ClinicEmailVerificationUrlProvider provider =
+                provider("http://localhost:4200/verificar-correo", "localhost", false);
+
+        assertThat(provider.confirmationUrlFor(CLINIC_ID))
+                .isEqualTo("http://nueva.localhost:4200/verificar-correo");
+    }
+
+    @Test
+    @DisplayName("An override that is not the platform host is kept exactly as it is")
+    void keepsAnOverrideThatNamesAnotherHost() {
+        ClinicEmailVerificationUrlProvider provider =
+                provider("http://host.docker.internal:4200/verificar-correo", "localhost", false);
+
+        assertThat(provider.confirmationUrlFor(CLINIC_ID))
+                .isEqualTo("http://host.docker.internal:4200/verificar-correo");
+    }
+
+    @Test
+    @DisplayName("A platform account has no clinic to name: the override stays as it is")
+    void keepsTheOverrideForAPlatformAccount() {
+        ClinicEmailVerificationUrlProvider provider =
+                provider("http://localhost:4200/verificar-correo", "localhost", false);
+
+        assertThat(provider.confirmationUrlFor(null))
+                .isEqualTo("http://localhost:4200/verificar-correo");
+    }
+
     @Test
     @DisplayName("Production ignores the override and uses the verified domain of the clinic")
     void usesTheVerifiedDomainInProduction() {
