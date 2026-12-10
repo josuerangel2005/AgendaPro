@@ -190,10 +190,18 @@ describe('LandingPage', () => {
 
   it('S4: keeps the order hero, booking, services, team, hours and contact, then the footer', async () => {
     await render({ assistants: ASSISTANTS });
-    const ids = Array.from(el.querySelectorAll<HTMLElement>('main > section'))
-      .map((section) => section.id)
-      .filter(Boolean);
-    expect(ids).toEqual(['inicio', 'agendar', 'servicios', 'equipo', 'contacto']);
+    const ids = Array.from(el.querySelectorAll<HTMLElement>('main section[id]')).map(
+      (section) => section.id,
+    );
+    expect(ids).toEqual([
+      'inicio',
+      'informacion',
+      'agendar',
+      'servicios',
+      'equipo',
+      'horarios',
+      'contacto',
+    ]);
     expect(el.querySelector('footer')).not.toBeNull();
   });
 
