@@ -66,9 +66,11 @@ interface StatusChip {
 
     <app-onboarding-checklist />
 
-    <section class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Resumen del día">
+    <!-- grid-cols-1 (minmax(0, 1fr)) and min-w-0 let a long next-patient name truncate
+         instead of widening the column past a phone screen. -->
+    <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Resumen del día">
       @for (stat of stats(); track stat.label) {
-        <div class="card flex items-start gap-3 p-4">
+        <div class="card flex min-w-0 items-start gap-3 p-4">
           <span
             class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-mist text-brand"
             aria-hidden="true"
