@@ -77,8 +77,8 @@ interface StatusChip {
           </span>
           <div class="flex min-w-0 flex-col">
             <span class="text-xs text-ink/60">{{ stat.label }}</span>
-            <span class="tnum mt-0.5 text-xl font-semibold tracking-tight" [class]="stat.tone">{{ stat.value }}</span>
-            <span class="truncate text-[11px] text-ink/50">{{ stat.sub }}</span>
+            <span class="tnum mt-0.5 text-xl font-semibold tracking-tight break-words" [class]="stat.tone">{{ stat.value }}</span>
+            <span class="min-w-0 truncate text-[11px] text-ink/50">{{ stat.sub }}</span>
           </div>
         </div>
       }
@@ -87,10 +87,14 @@ interface StatusChip {
     <div class="card flex flex-col gap-4">
       <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <app-date-nav [date]="date()" [today]="today" (dateChange)="date.set($event)" />
-        <div class="flex flex-wrap items-center gap-1 rounded-full bg-mist p-1" role="group" aria-label="Filtrar por odontólogo">
+        <div
+          class="flex max-w-full min-w-0 flex-wrap items-center gap-1 rounded-full bg-mist p-1"
+          role="group"
+          aria-label="Filtrar por odontólogo"
+        >
           <button
             type="button"
-            class="rounded-full px-3 py-1.5 text-sm transition-colors"
+            class="max-w-full min-w-0 rounded-full px-3 py-1.5 text-sm transition-colors break-words"
             [class]="dentistId() === '' ? 'bg-white font-medium text-ink elev' : 'text-ink/60 hover:text-ink'"
             [attr.aria-pressed]="dentistId() === ''"
             (click)="dentistId.set('')"
@@ -100,7 +104,7 @@ interface StatusChip {
           @for (dentist of workingDentists(); track dentist.id) {
             <button
               type="button"
-              class="rounded-full px-3 py-1.5 text-sm transition-colors"
+              class="max-w-full min-w-0 rounded-full px-3 py-1.5 text-sm transition-colors break-words"
               [class]="dentistId() === dentist.id ? 'bg-white font-medium text-ink elev' : 'text-ink/60 hover:text-ink'"
               [attr.aria-pressed]="dentistId() === dentist.id"
               (click)="dentistId.set(dentist.id)"
