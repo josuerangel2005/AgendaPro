@@ -339,6 +339,260 @@ class SiteContentValidatorTest {
                         error -> assertThat(error.getDetail()).isEqualTo(TARGET_INVALID));
     }
 
+    @Test
+    @DisplayName("CP-RF20-12: accepts the default document unchanged")
+    void acceptsDefaultDocument() {
+        assertThatCode(() -> validate(SiteDefaultDocument.defaultContent()))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("CP-RF20-12: accepts SEO within limits")
+    void acceptsSeoWithinLimits() {
+        assertThatCode(
+                        () ->
+                                validate(
+                                        withSeo(
+                                                new SiteSeo(
+                                                        "a".repeat(70),
+                                                        "b".repeat(160),
+                                                        new SiteImage(
+                                                                "https://res.cloudinary.com/demo/image/upload/seo.png",
+                                                                "")))))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("CP-RF20-12: rejects SEO texts over their limits")
+    void rejectsSeoTextOverLimit() {
+        assertThatThrownBy(
+                        () ->
+                                validate(
+                                        withSeo(new SiteSeo("a".repeat(71), "", null))))
+                .isInstanceOfSatisfying(
+                        SiteLimitExceededException.class,
+                        error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
+        assertThatThrownBy(
+                        () ->
+                                validate(
+                                        withSeo(new SiteSeo("", "b".repeat(161), null))))
+                .isInstanceOfSatisfying(
+                        SiteLimitExceededException.class,
+                        error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
+    }
+
+    @Test
+    @DisplayName("CP-RF20-12: rejects a share image outside the editor")
+    void rejectsSeoImageOutsideEditor() {
+        assertThatThrownBy(
+                        () ->
+                                validate(
+                                        withSeo(
+                                                new SiteSeo(
+                                                        "",
+                                                        "",
+                                                        new SiteImage(
+                                                                "https://example.com/share.png",
+                                                                null)))))
+                .isInstanceOfSatisfying(
+                        SiteImageInvalidException.class,
+                        error -> assertThat(error.getDetail()).isEqualTo(IMAGE_INVALID));
+    }
+
+    @Test
+    @DisplayName("CP-RF20-12: hero texts use the shorter hero limits")
+    void rejectsHeroTextOverLimit() {
+        assertThatThrownBy(() -> validate(heroContentWithData(heroData("a".repeat(61), "Bienvenido", ""))))
+                .isInstanceOfSatisfying(
+                        SiteLimitExceededException.class,
+                        error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
+        assertThatThrownBy(() -> validate(heroContentWithData(heroData("", "a".repeat(81), ""))))
+                .isInstanceOfSatisfying(
+                        SiteLimitExceededException.class,
+                        error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
+        assertThatThrownBy(() -> validate(heroContentWithData(heroData("", "Bienvenido", "a".repeat(201)))))
+                .isInstanceOfSatisfying(
+                        SiteLimitExceededException.class,
+                        error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
+    }
+
+    @Test
+    @DisplayName("CP-RF20-12: accepts the optional header and block flags")
+    void acceptsOptionalFlags() {
+        SiteHeader header =
+                new SiteHeader(
+                        List.of(), "Agendar cita", SiteTarget.toBlock("agendar"), false, true);
+        assertThatCode(() -> validate(withHeaderAndBlocks(header, List.of(bookingBlock("agendar", "agendar", false)))))
+                .doesNotThrowAnyException();
+
+        Map<String, Object> teamData = new LinkedHashMap<>();
+        teamData.put("title", "Equipo");
+        teamData.put("subtitle", "");
+        teamData.put("showSpecialty", true);
+        Map<String, Object> contactData = new LinkedHashMap<>();
+        contactData.put("title", "Contacto");
+        contactData.put("subtitle", "");
+        contactData.put("showMessageForm", false);
+        Map<String, Object> hoursData = new LinkedHashMap<>();
+        hoursData.put("title", "Horarios");
+        hoursData.put("subtitle", "");
+        hoursData.put("image", image("asset:clinica"));
+        hoursData.put("showMapsButtons", true);
+        hoursData.put("showCallButton", false);
+        assertThatCode(
+                        () ->
+                                validate(
+                                        withBlocks(
+                                                List.of(
+                                                        bookingBlock("agendar", "agendar", false),
+                                                        new SiteBlock(
+                                                                "team",
+                                                                SiteContentValidator.TYPE_TEAM,
+                                                                false,
+                                                                "equipo",
+                                                                teamData),
+                                                        new SiteBlock(
+                                                                "contact",
+                                                                SiteContentValidator.TYPE_CONTACT,
+                                                                false,
+                                                                "contacto",
+                                                                contactData),
+                                                        new SiteBlock(
+                                                                "hours",
+                                                                SiteContentValidator.TYPE_HOURS_LOCATION,
+                                                                false,
+                                                                "horarios",
+                                                                hoursData)))))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("CP-RF20-12: rejects a non boolean block option")
+    void rejectsNonBooleanBlockOption() {
+        Map<String, Object> teamData = new LinkedHashMap<>();
+        teamData.put("title", "Equipo");
+        teamData.put("subtitle", "");
+        teamData.put("showSpecialty", "sí");
+        assertThatThrownBy(
+                        () ->
+                                validate(
+                                        withBlocks(
+                                                List.of(
+                                                        bookingBlock("agendar", "agendar", false),
+                                                        new SiteBlock(
+                                                                "team",
+                                                                SiteContentValidator.TYPE_TEAM,
+                                                                false,
+                                                                "equipo",
+                                                                teamData)))))
+                .isInstanceOfSatisfying(
+                        SiteLimitExceededException.class,
+                        error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
+    }
+
+    @Test
+    @DisplayName("CP-RF20-15: accepts a testimonials block within limits")
+    void acceptsTestimonials() {
+        assertThatCode(
+                        () ->
+                                validate(
+                                        withBlocks(
+                                                List.of(
+                                                        bookingBlock("agendar", "agendar", false),
+                                                        testimonialsBlock(
+                                                                testimonial("Excelente atención.", "Ana"),
+                                                                testimonial("Muy puntuales.", "Luis"))))))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("CP-RF20-15: rejects testimonials without items")
+    void rejectsTestimonialsWithoutItems() {
+        assertThatThrownBy(
+                        () ->
+                                validate(
+                                        withBlocks(
+                                                List.of(
+                                                        bookingBlock("agendar", "agendar", false),
+                                                        testimonialsBlock()))))
+                .isInstanceOfSatisfying(
+                        SiteLimitExceededException.class,
+                        error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
+    }
+
+    @Test
+    @DisplayName("CP-RF20-15: rejects testimonials over their limits")
+    void rejectsTestimonialsOverLimits() {
+        List<Map<String, Object>> thirteen = new ArrayList<>();
+        for (int index = 0; index < 13; index++) {
+            thirteen.add(testimonial("Buen servicio número " + index, "Paciente " + index));
+        }
+        assertThatThrownBy(
+                        () ->
+                                validate(
+                                        withBlocks(
+                                                List.of(
+                                                        bookingBlock("agendar", "agendar", false),
+                                                        testimonialsBlock(
+                                                                thirteen.toArray(
+                                                                        new Map[0]))))))
+                .isInstanceOfSatisfying(
+                        SiteLimitExceededException.class,
+                        error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
+
+        assertThatThrownBy(
+                        () ->
+                                validate(
+                                        withBlocks(
+                                                List.of(
+                                                        bookingBlock("agendar", "agendar", false),
+                                                        testimonialsBlock(
+                                                                testimonial("a".repeat(301), "Ana"))))))
+                .isInstanceOfSatisfying(
+                        SiteLimitExceededException.class,
+                        error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
+
+        assertThatThrownBy(
+                        () ->
+                                validate(
+                                        withBlocks(
+                                                List.of(
+                                                        bookingBlock("agendar", "agendar", false),
+                                                        testimonialsBlock(
+                                                                testimonial("Excelente.", "a".repeat(81)))))))
+                .isInstanceOfSatisfying(
+                        SiteLimitExceededException.class,
+                        error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
+
+        assertThatThrownBy(
+                        () ->
+                                validate(
+                                        withBlocks(
+                                                List.of(
+                                                        bookingBlock("agendar", "agendar", false),
+                                                        testimonialsBlock("T".repeat(121), "S", testimonial("Excelente.", "Ana"))))))
+                .isInstanceOfSatisfying(
+                        SiteLimitExceededException.class,
+                        error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
+    }
+
+    @Test
+    @DisplayName("CP-RF20-15: rejects unknown testimonial keys")
+    void rejectsUnknownTestimonialKeys() {
+        Map<String, Object> item = testimonial("Excelente.", "Ana");
+        item.put("rating", 5);
+        assertThatThrownBy(
+                        () ->
+                                validate(
+                                        withBlocks(
+                                                List.of(
+                                                        bookingBlock("agendar", "agendar", false),
+                                                        testimonialsBlock(item)))))
+                .isInstanceOfSatisfying(
+                        SiteLimitExceededException.class,
+                        error -> assertThat(error.getDetail()).isEqualTo(LIMIT));
+    }
+
     private static void validate(SiteContent content) {
         SiteContentValidator.validate(content, CLOUD_NAME);
     }
@@ -409,5 +663,50 @@ class SiteContentValidatorTest {
         target.put("kind", SiteTarget.KIND_BLOCK);
         target.put("blockId", blockId);
         return target;
+    }
+
+    private static SiteContent withSeo(SiteSeo seo) {
+        return new SiteContent(
+                SiteContent.CURRENT_SCHEMA_VERSION,
+                new SiteHeader(List.of(), "Agendar cita", SiteTarget.toBlock("agendar")),
+                List.of(bookingBlock("agendar", "agendar", false)),
+                new SiteFooter(""),
+                seo);
+    }
+
+    private static SiteContent withHeaderAndBlocks(SiteHeader header, List<SiteBlock> blocks) {
+        return new SiteContent(
+                SiteContent.CURRENT_SCHEMA_VERSION, header, blocks, new SiteFooter(""), null);
+    }
+
+    private static Map<String, Object> heroData(String eyebrow, String title, String subtitle) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("eyebrow", eyebrow);
+        data.put("title", title);
+        data.put("subtitle", subtitle);
+        data.put("image", image("asset:hero"));
+        data.put("primaryButton", button("Agendar cita", targetBlock("agendar")));
+        data.put("showOpenBadge", true);
+        return data;
+    }
+
+    private static SiteBlock testimonialsBlock(Map<String, Object>... items) {
+        return testimonialsBlock("Testimonios", "", items);
+    }
+
+    private static SiteBlock testimonialsBlock(String title, String subtitle, Map<String, Object>... items) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("title", title);
+        data.put("subtitle", subtitle);
+        data.put("items", List.of(items));
+        return new SiteBlock(
+                "testimonios", SiteContentValidator.TYPE_TESTIMONIALS, false, "testimonios", data);
+    }
+
+    private static Map<String, Object> testimonial(String quote, String author) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("quote", quote);
+        item.put("author", author);
+        return item;
     }
 }

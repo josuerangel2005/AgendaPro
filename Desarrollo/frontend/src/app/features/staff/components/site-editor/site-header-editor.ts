@@ -99,6 +99,14 @@ import { SiteTargetPicker } from './site-target-picker';
       [blocks]="blocks()"
       (targetChange)="updateCtaTarget($event)"
     />
+    <label class="flex items-center gap-2 text-sm font-medium text-foreground">
+      <input type="checkbox" [checked]="header().sticky !== false" (change)="toggleSticky($event)" />
+      Fijar el encabezado al hacer scroll
+    </label>
+    <label class="flex items-center gap-2 text-sm font-medium text-foreground">
+      <input type="checkbox" [checked]="header().whatsappShortcut === true" (change)="toggleWhatsappShortcut($event)" />
+      Mostrar acceso directo a WhatsApp
+    </label>
   `,
 })
 export class SiteHeaderEditor {
@@ -178,5 +186,13 @@ export class SiteHeaderEditor {
 
   protected updateCtaTarget(ctaTarget: SiteTarget): void {
     this.headerChange.emit({ ctaTarget });
+  }
+
+  protected toggleSticky(event: Event): void {
+    this.headerChange.emit({ sticky: (event.target as HTMLInputElement).checked });
+  }
+
+  protected toggleWhatsappShortcut(event: Event): void {
+    this.headerChange.emit({ whatsappShortcut: (event.target as HTMLInputElement).checked });
   }
 }

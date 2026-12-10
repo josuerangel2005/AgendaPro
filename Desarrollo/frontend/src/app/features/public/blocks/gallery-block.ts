@@ -5,19 +5,21 @@ import {
   fillClinic,
   resolveImageUrl,
 } from '../../../core/clinic/site-content';
+import { HighlightedText } from './highlighted-text';
 
 /** Gallery block (S3): up to twelve photos of the clinic. */
 @Component({
   selector: 'app-gallery-block',
+  imports: [HighlightedText],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section [id]="block().anchor" class="public-container py-16 sm:py-20">
+    <section [id]="block().anchor" class="public-container py-16 @min-[40rem]:py-20">
       @if (data().title) {
-        <h2 class="mb-8 text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl">
-          {{ text(data().title ?? '') }}
+        <h2 class="mb-8 text-3xl font-semibold tracking-tight text-balance text-foreground @min-[40rem]:text-4xl">
+          <app-highlighted-text [text]="text(data().title ?? '')" />
         </h2>
       }
-      <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul class="grid gap-4 @min-[40rem]:grid-cols-2 @min-[64rem]:grid-cols-3">
         @for (image of data().images; track $index) {
           <li>
             <img

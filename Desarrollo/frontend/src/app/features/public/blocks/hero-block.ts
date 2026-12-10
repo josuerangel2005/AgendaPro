@@ -14,6 +14,7 @@ import {
   resolveImageUrl,
   targetHref,
 } from '../../../core/clinic/site-content';
+import { HighlightedText } from './highlighted-text';
 
 /**
  * Hero block (S3): the promise, the live open state, the two calls to action and the
@@ -22,6 +23,7 @@ import {
 @Component({
   selector: 'app-hero-block',
   imports: [
+    HighlightedText,
     LucideArrowRight,
     LucideCalendarCheck,
     LucideClock,
@@ -32,7 +34,7 @@ import {
   template: `
     <section
       [id]="block().anchor"
-      class="public-container grid items-center gap-10 py-12 lg:grid-cols-2 lg:py-24"
+      class="public-container grid items-center gap-10 py-12 @min-[64rem]:grid-cols-2 @min-[64rem]:py-24"
       [attr.aria-labelledby]="block().anchor + '-title'"
     >
       <div class="flex flex-col gap-6">
@@ -55,12 +57,9 @@ import {
         }
         <h1
           [id]="block().anchor + '-title'"
-          class="max-w-[18ch] text-4xl font-semibold leading-[1.05] tracking-tight text-balance text-foreground sm:text-5xl"
+          class="max-w-[18ch] text-4xl font-semibold leading-[1.05] tracking-tight text-balance text-foreground @min-[40rem]:text-5xl"
         >
-          {{ titleLead() }}
-          @if (titleTail()) {
-            <span class="text-primary">{{ titleTail() }}</span>
-          }
+          <app-highlighted-text [text]="text(data().title)" />
         </h1>
         <p class="max-w-md text-lg leading-relaxed text-pretty text-muted-foreground">
           {{ text(data().subtitle) }}
@@ -104,10 +103,10 @@ import {
         <img
           [src]="imageUrl()"
           [alt]="data().image.alt"
-          class="aspect-[4/5] w-full rounded-xl object-cover md:aspect-[5/6]"
+          class="aspect-[4/5] w-full rounded-xl object-cover @min-[48rem]:aspect-[5/6]"
         />
         <div
-          class="absolute inset-x-4 bottom-4 flex items-center gap-3 rounded-xl bg-background/95 p-4 shadow-lg sm:inset-x-auto sm:w-72"
+          class="absolute inset-x-4 bottom-4 flex items-center gap-3 rounded-xl bg-background/95 p-4 shadow-lg @min-[40rem]:inset-x-auto @min-[40rem]:w-72"
         >
           <span
             class="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-deep"
@@ -138,17 +137,6 @@ export class HeroBlock {
     const button = this.data().secondaryButton;
     return button ? targetHref(button.target, this.site()) : '';
   });
-  readonly titleLead = computed(() => {
-    const title = this.text(this.data().title);
-    const comma = title.indexOf(',');
-    return comma < 0 ? title : title.slice(0, comma + 1);
-  });
-  readonly titleTail = computed(() => {
-    const title = this.text(this.data().title);
-    const comma = title.indexOf(',');
-    return comma < 0 ? '' : title.slice(comma + 1).trim();
-  });
-
   protected text(value: string): string {
     return fillClinic(value, this.clinicName());
   }

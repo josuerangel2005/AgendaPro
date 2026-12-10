@@ -7,7 +7,7 @@ import { AppointmentActions } from '../components/appointment-actions';
   selector: 'app-appointment-page',
   imports: [PublicHeader, PublicFooter, AppointmentActions],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-1 flex-col' },
+  host: { class: 'flex flex-1 flex-col @container' },
   template: `
     <header appPublicHeader></header>
     <!-- The body paints the canvas; the shell re-asserts it so the summary card sits on it. -->

@@ -15,6 +15,8 @@ import {
   SiteButton,
   SiteImage,
   TeamData,
+  TestimonialItem,
+  TestimonialsData,
   TextData,
 } from '../../../../core/clinic/site-content';
 import { SelectField, TextareaField, TextField } from '../../../../shared/ui/field';
@@ -46,22 +48,23 @@ export interface SiteImageUpload {
           <app-text-field
             fieldId="site-block-eyebrow"
             label="Frase corta superior"
-            [maxLength]="120"
+            [maxLength]="60"
             [value]="data.eyebrow ?? ''"
             (valueChange)="updateData({ eyebrow: $event })"
           />
           <app-text-field
             fieldId="site-block-title"
             label="Título"
+            hint="Escribe *entre asteriscos* la parte que quieres resaltar en color."
             [required]="true"
-            [maxLength]="120"
+            [maxLength]="80"
             [value]="data.title"
             (valueChange)="updateData({ title: $event })"
           />
           <app-textarea-field
             fieldId="site-block-subtitle"
             label="Subtítulo"
-            [maxLength]="2000"
+            [maxLength]="200"
             [value]="data.subtitle"
             (valueChange)="updateData({ subtitle: $event })"
           />
@@ -149,6 +152,10 @@ export interface SiteImageUpload {
         @if (team(); as data) {
           <app-text-field fieldId="site-block-title" label="Título" [required]="true" [maxLength]="120" [value]="data.title" (valueChange)="updateData({ title: $event })" />
           <app-textarea-field fieldId="site-block-subtitle" label="Subtítulo" [maxLength]="2000" [value]="data.subtitle" (valueChange)="updateData({ subtitle: $event })" />
+          <label class="flex items-center gap-2 text-sm font-medium text-foreground">
+            <input type="checkbox" [checked]="data.showSpecialty !== false" (change)="updateData({ showSpecialty: checked($event) })" />
+            Mostrar especialidad
+          </label>
         }
       }
       @case ('hoursLocation') {
@@ -163,12 +170,24 @@ export interface SiteImageUpload {
             (file)="emitImage('image', $event)"
             (imageChange)="onImageChange('image', $event)"
           />
+          <label class="flex items-center gap-2 text-sm font-medium text-foreground">
+            <input type="checkbox" [checked]="data.showMapsButtons !== false" (change)="updateData({ showMapsButtons: checked($event) })" />
+            Abrir en Google Maps y Waze
+          </label>
+          <label class="flex items-center gap-2 text-sm font-medium text-foreground">
+            <input type="checkbox" [checked]="data.showCallButton !== false" (change)="updateData({ showCallButton: checked($event) })" />
+            Llamar a la clínica
+          </label>
         }
       }
       @case ('contact') {
         @if (contact(); as data) {
           <app-text-field fieldId="site-block-title" label="Título" [required]="true" [maxLength]="120" [value]="data.title" (valueChange)="updateData({ title: $event })" />
           <app-textarea-field fieldId="site-block-subtitle" label="Subtítulo" [maxLength]="2000" [value]="data.subtitle" (valueChange)="updateData({ subtitle: $event })" />
+          <label class="flex items-center gap-2 text-sm font-medium text-foreground">
+            <input type="checkbox" [checked]="data.showMessageForm !== false" (change)="updateData({ showMessageForm: checked($event) })" />
+            Mostrar formulario de mensaje
+          </label>
         }
       }
       @case ('text') {
@@ -317,6 +336,58 @@ export interface SiteImageUpload {
           />
         }
       }
+      @case ('testimonials') {
+        @if (testimonials(); as data) {
+          <app-text-field fieldId="site-block-title" label="Título" [required]="true" [maxLength]="120" [value]="data.title" (valueChange)="updateData({ title: $event })" />
+          <app-textarea-field fieldId="site-block-subtitle" label="Subtítulo" [maxLength]="200" [value]="data.subtitle ?? ''" (valueChange)="updateData({ subtitle: $event })" />
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-semibold text-foreground">Testimonios</h3>
+              <span class="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{{ data.items.length }}/12</span>
+            </div>
+            <ol class="flex flex-col gap-3">
+              @for (item of data.items; track $index; let i = $index) {
+                <li class="flex flex-col gap-2 rounded-md border border-border p-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <h4 class="text-sm font-medium text-foreground">Testimonio {{ i + 1 }}</h4>
+                    <div class="flex items-center gap-2">
+                      <button type="button" class="text-sm font-medium text-primary disabled:opacity-40" [disabled]="i === 0" (click)="moveTestimonialItem(i, -1)">Subir</button>
+                      <button type="button" class="text-sm font-medium text-primary disabled:opacity-40" [disabled]="i === data.items.length - 1" (click)="moveTestimonialItem(i, 1)">Bajar</button>
+                      <button type="button" class="text-sm font-medium text-destructive disabled:opacity-40" [disabled]="data.items.length <= 1" (click)="removeTestimonialItem(i)">Eliminar</button>
+                    </div>
+                  </div>
+                  <app-textarea-field
+                    [fieldId]="'site-testimonial-' + i + '-quote'"
+                    label="Opinión"
+                    [required]="true"
+                    [maxLength]="300"
+                    [rows]="3"
+                    [value]="item.quote"
+                    (valueChange)="updateTestimonialItem(i, { quote: $event })"
+                  />
+                  <app-text-field
+                    [fieldId]="'site-testimonial-' + i + '-author'"
+                    label="Autor"
+                    [required]="true"
+                    [maxLength]="80"
+                    [value]="item.author"
+                    (valueChange)="updateTestimonialItem(i, { author: $event })"
+                  />
+                </li>
+              }
+            </ol>
+            <button
+              type="button"
+              class="inline-flex items-center gap-2 self-start text-sm font-medium text-primary disabled:opacity-40"
+              [disabled]="data.items.length >= 12"
+              (click)="addTestimonialItem()"
+            >
+              <svg lucidePlus class="size-4" aria-hidden="true"></svg>
+              Agregar testimonio
+            </button>
+          </div>
+        }
+      }
     }
   `,
 })
@@ -368,6 +439,9 @@ export class SiteBlockForm {
   );
   protected readonly cta = computed<CtaData | null>(() =>
     this.block().type === 'cta' ? (this.block().data as CtaData) : null,
+  );
+  protected readonly testimonials = computed<TestimonialsData | null>(() =>
+    this.block().type === 'testimonials' ? (this.block().data as TestimonialsData) : null,
   );
 
   protected updateData(patch: Record<string, unknown>): void {
@@ -443,6 +517,48 @@ export class SiteBlockForm {
 
   protected removeFaqItem(index: number): void {
     const data = this.faq();
+    if (!data || data.items.length <= 1) {
+      return;
+    }
+    this.updateData({ items: data.items.filter((_, itemIndex) => itemIndex !== index) });
+  }
+
+  protected addTestimonialItem(): void {
+    const data = this.testimonials();
+    if (!data || data.items.length >= 12) {
+      return;
+    }
+    const item: TestimonialItem = { quote: '', author: '' };
+    this.updateData({ items: [...data.items, item] });
+  }
+
+  protected updateTestimonialItem(index: number, patch: Partial<TestimonialItem>): void {
+    const data = this.testimonials();
+    if (!data) {
+      return;
+    }
+    this.updateData({
+      items: data.items.map((item, itemIndex) => (itemIndex === index ? { ...item, ...patch } : item)),
+    });
+  }
+
+  protected moveTestimonialItem(index: number, delta: number): void {
+    const data = this.testimonials();
+    if (!data) {
+      return;
+    }
+    const target = index + delta;
+    if (target < 0 || target >= data.items.length) {
+      return;
+    }
+    const items = [...data.items];
+    const [moved] = items.splice(index, 1);
+    items.splice(target, 0, moved);
+    this.updateData({ items });
+  }
+
+  protected removeTestimonialItem(index: number): void {
+    const data = this.testimonials();
     if (!data || data.items.length <= 1) {
       return;
     }

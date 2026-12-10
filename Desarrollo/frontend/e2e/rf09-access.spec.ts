@@ -12,7 +12,7 @@ import {
 test('CP-RF09-01: shows only the functions allowed by the permissions', async ({ page }) => {
   await loginAsAuxiliar(page);
   const receptionNav = page.getByRole('navigation', {
-    name: 'Secciones del panel',
+    name: 'Panel',
     exact: true,
   });
   await expect(receptionNav.getByRole('link', { name: 'Agenda', exact: true })).toBeVisible();
@@ -29,7 +29,7 @@ test('CP-RF09-01: shows only the functions allowed by the permissions', async ({
   await page.goto('/ingreso');
   await loginAsAdmin(page);
   const adminNav = page.getByRole('navigation', {
-    name: 'Secciones del panel',
+    name: 'Panel',
     exact: true,
   });
   await expect(adminNav.getByRole('link', { name: 'Reportes', exact: true })).toBeVisible();
@@ -41,7 +41,7 @@ test('CP-RF09-01: shows only the functions allowed by the permissions', async ({
   await loginAsOdontologa(page);
 
   const dentistNav = page.getByRole('navigation', {
-    name: 'Secciones del panel',
+    name: 'Panel',
     exact: true,
   });
   await expect(dentistNav.getByRole('link', { name: 'Mi agenda', exact: true })).toBeVisible();

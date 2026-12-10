@@ -5,7 +5,7 @@ import { ClinicConfigService } from '../../../core/clinic/clinic-config.service'
 @Component({
   selector: 'app-privacy-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-1 flex-col' },
+  host: { class: 'flex flex-1 flex-col @container' },
   template: `
     <main class="flex flex-1 items-center">
       <div class="public-container py-16 sm:py-20">

@@ -4,14 +4,16 @@ import {
   ElementRef,
   computed,
   inject,
+  input,
   signal,
   viewChild,
 } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { LucideLockKeyhole, LucideMenu, LucideX } from '@lucide/angular';
+import { LucideLockKeyhole, LucideMenu, LucideMessageCircle, LucideX } from '@lucide/angular';
 import { ClinicConfigService } from '../../core/clinic/clinic-config.service';
 import {
   DEFAULT_SITE,
+  SiteContent,
   fillClinic,
   headerCta,
   headerNavItems,
@@ -26,10 +28,12 @@ function digitsOnly(value: string): string {
 
 @Component({
   selector: 'header[appPublicHeader]',
-  imports: [RouterLink, RouterLinkActive, LucideLockKeyhole, LucideMenu, LucideX],
+  imports: [RouterLink, RouterLinkActive, LucideLockKeyhole, LucideMenu, LucideMessageCircle, LucideX],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur',
+    class: 'z-40 border-b border-border bg-background/90 backdrop-blur',
+    '[class.sticky]': 'stickyHeader()',
+    '[class.top-0]': 'stickyHeader()',
     '(document:keydown.escape)': 'onEscape()',
   },
   template: `
@@ -45,7 +49,7 @@ function digitsOnly(value: string): string {
           alt=""
           class="h-9 w-auto max-w-[9rem] shrink-0 object-contain"
         />
-        <span class="hidden min-w-0 flex-col leading-tight sm:flex">
+        <span class="hidden min-w-0 flex-col leading-tight @min-[40rem]:flex">
           <span class="truncate text-base font-semibold tracking-tight text-foreground">{{
             clinicName()
           }}</span>
@@ -58,7 +62,7 @@ function digitsOnly(value: string): string {
 
       <!-- The sections of the landing. On another route the plain href loads the landing at
            the fragment; on the landing jump only scrolls. -->
-      <nav aria-label="Principal" class="hidden items-center gap-1 lg:flex">
+      <nav aria-label="Principal" class="hidden items-center gap-1 @min-[64rem]:flex">
         @for (link of links(); track $index) {
           <a
             [href]="link.href"
@@ -72,13 +76,13 @@ function digitsOnly(value: string): string {
 
       <div class="flex shrink-0 items-center gap-2">
         <!-- Hidden on /ingreso: the login page already states it in its h1. -->
-        <span class="hidden md:block">
+        <span class="hidden @min-[48rem]:block">
           <a
             routerLink="/ingreso"
             routerLinkActive
             #staffLink="routerLinkActive"
             [class.hidden]="staffLink.isActive"
-            class="flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-input bg-background px-3 text-sm font-medium text-foreground outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:px-4"
+            class="flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-input bg-background px-3 text-sm font-medium text-foreground outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background @min-[40rem]:px-4"
           >
             <svg lucideLockKeyhole class="size-4 shrink-0" aria-hidden="true"></svg>
             <span>Personal</span>
@@ -98,7 +102,7 @@ function digitsOnly(value: string): string {
         <button
           #menuButton
           type="button"
-          class="flex size-11 items-center justify-center rounded-full border border-input bg-background text-foreground outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background lg:hidden"
+          class="flex size-11 items-center justify-center rounded-full border border-input bg-background text-foreground outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background @min-[64rem]:hidden"
           aria-controls="public-mobile-nav"
           [attr.aria-expanded]="menuOpen()"
           [attr.aria-label]="menuOpen() ? 'Cerrar menú' : 'Abrir menú'"
@@ -113,11 +117,23 @@ function digitsOnly(value: string): string {
       </div>
     </div>
 
+    @if (whatsappShortcut()) {
+      <a
+        [href]="waShortcutUrl()"
+        target="_blank"
+        rel="noopener"
+        aria-label="Escríbenos por WhatsApp"
+        class="fixed bottom-5 right-5 z-50 flex size-12 items-center justify-center rounded-full bg-success text-white shadow-lg outline-none transition-transform hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      >
+        <svg lucideMessageCircle class="size-6" aria-hidden="true"></svg>
+      </a>
+    }
+
     @if (menuOpen()) {
       <nav
         id="public-mobile-nav"
         aria-label="Menú"
-        class="border-t border-border bg-background lg:hidden"
+        class="border-t border-border bg-background @min-[64rem]:hidden"
       >
         <ul class="public-container flex flex-col py-2 text-sm">
           @for (link of links(); track $index) {
@@ -175,8 +191,25 @@ export class PublicHeader {
     })),
   );
 
+  /** Draft document supplied by the site editor preview (S4). */
+  readonly siteOverride = input<SiteContent | null>(null);
+
   /** The document of this host, or the default copy when an older backend sends none. */
-  protected readonly site = computed(() => this.clinic()?.site ?? DEFAULT_SITE);
+  protected readonly site = computed(
+    () => this.siteOverride() ?? this.clinic()?.site ?? DEFAULT_SITE,
+  );
+
+  /** Whether the header stays fixed while scrolling (S6, default true). */
+  protected readonly stickyHeader = computed(() => this.site().header.sticky ?? true);
+
+  /** Floating WhatsApp shortcut (S6, default false) shown only when the clinic has a number. */
+  protected readonly whatsappShortcut = computed(
+    () => this.site().header.whatsappShortcut === true && (this.clinic()?.whatsapp ?? '').length > 0,
+  );
+  protected readonly waShortcutUrl = computed(() => {
+    const whatsapp = this.clinic()?.whatsapp ?? '';
+    return whatsapp ? whatsappLink(whatsapp) : '';
+  });
 
   /** Header call to action, or nothing when its target is a hidden or missing block. */
   protected readonly cta = computed(() => {
@@ -238,10 +271,10 @@ export class PublicHeader {
   host: { class: 'mt-auto rounded-t-[var(--r-lg)] bg-brand-deep text-white/80' },
   template: `
     <div
-      class="public-container flex flex-col gap-8 py-10 text-sm md:flex-row md:items-start md:justify-between md:gap-12"
+      class="public-container flex flex-col gap-8 py-10 text-sm @min-[48rem]:flex-row @min-[48rem]:items-start @min-[48rem]:justify-between @min-[48rem]:gap-12"
     >
       <!-- Left: who the clinic is, then the invitation that closes the page. -->
-      <div class="md:max-w-sm">
+      <div class="@min-[48rem]:max-w-sm">
         <!-- The mark sits on a white plate: the clinic uploads a dark wordmark that would
              disappear on this field. Decorative: the clinic name is printed right below. -->
         <span class="inline-flex rounded-lg bg-white px-2.5 py-2">
@@ -252,7 +285,7 @@ export class PublicHeader {
       </div>
 
       <!-- Right: the two groups a visitor needs to reach the clinic or know when it opens. -->
-      <div class="flex flex-col gap-8 sm:flex-row md:justify-end md:gap-16">
+      <div class="flex flex-col gap-8 @min-[40rem]:flex-row @min-[48rem]:justify-end @min-[48rem]:gap-16">
         <div>
           <p class="font-semibold text-white">Contacto</p>
           <ul class="mt-3 flex flex-col gap-2">
@@ -298,7 +331,7 @@ export class PublicHeader {
          in the strip the reference site shows underneath. -->
     <div class="public-container">
       <div
-        class="flex flex-col items-center gap-2 border-t border-white/15 py-5 text-xs sm:flex-row sm:justify-between"
+        class="flex flex-col items-center gap-2 border-t border-white/15 py-5 text-xs @min-[40rem]:flex-row @min-[40rem]:justify-between"
       >
         <p class="flex items-center gap-2">
           Desarrollado por
@@ -312,7 +345,7 @@ export class PublicHeader {
           />
           <span class="font-semibold text-white">AgendaPro</span>
         </p>
-        <p class="text-center sm:text-right">© 2026 AgendaPro. Todos los derechos reservados.</p>
+        <p class="text-center @min-[40rem]:text-right">© 2026 AgendaPro. Todos los derechos reservados.</p>
       </div>
     </div>
   `,
@@ -320,8 +353,12 @@ export class PublicHeader {
 export class PublicFooter {
   /** Contact data of the clinic this host serves (S1), never a hardcoded one. */
   protected readonly clinic = inject(ClinicConfigService).clinic;
+  /** Draft document supplied by the site editor preview (S4). */
+  readonly siteOverride = input<SiteContent | null>(null);
   /** Site document of this clinic, with the packaged default when it publishes none yet. */
-  private readonly footerSite = computed(() => this.clinic()?.site ?? DEFAULT_SITE);
+  private readonly footerSite = computed(
+    () => this.siteOverride() ?? this.clinic()?.site ?? DEFAULT_SITE,
+  );
   /** Name the `{clinica}` token of the closing invitation resolves to. */
   private readonly footerClinicName = computed(
     () => this.clinic()?.shortName || this.clinic()?.name || '',

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Assistant, Dentist, Procedure } from '../../../core/models';
 import { ClinicConfig } from '../../../core/clinic/clinic-config.service';
+import { DEFAULT_SITE, SiteContent } from '../../../core/clinic/site-content';
 import {
   ASSISTANTS,
   createFakeStore,
@@ -348,6 +349,13 @@ describe('LandingPage', () => {
     expect(text(contact)).toContain('mínimo 10 caracteres');
   });
 
+  it('CP-RF20-18: hides the contact form only when showMessageForm is false', async () => {
+    const site = editBlock(DEFAULT_SITE, 'b-contact', { showMessageForm: false });
+    await render({ clinic: { ...VILLADENT, site } });
+
+    expect(byId('contacto').querySelector('form')).toBeNull();
+  });
+
   it('S7: names the clinic of the host in the heading', async () => {
     const SONRISA: ClinicConfig = {
       ...VILLADENT,
@@ -518,5 +526,178 @@ describe('LandingPage', () => {
   it('omits the team section when neither dentists nor assistants are available', async () => {
     await render({ dentists: [], assistants: [] });
     expect(el.querySelector('#equipo')).toBeNull();
+  });
+
+  /** Shallow-merges new keys into one block's data (S6 options). */
+  function editBlock(site: SiteContent, id: string, patch: Record<string, unknown>): SiteContent {
+    return {
+      ...site,
+      blocks: site.blocks.map((block) =>
+        block.id === id ? ({ ...block, data: { ...block.data, ...patch } } as typeof block) : block,
+      ),
+    };
+  }
+
+  it('CP-RF20-15: renders the testimonials block with its quotes and authors', async () => {
+    const site: SiteContent = {
+      ...DEFAULT_SITE,
+      blocks: [
+        ...DEFAULT_SITE.blocks,
+        {
+          id: 'b-testimonials',
+          type: 'testimonials',
+          hidden: false,
+          anchor: 'testimonios',
+          data: {
+            title: 'Lo que dicen nuestros pacientes',
+            items: [
+              { quote: 'Agendé en un minuto.', author: 'María Fernanda' },
+              { quote: 'Precios claros.', author: 'Jorge Ramírez' },
+            ],
+          },
+        },
+      ],
+    };
+    await render({ clinic: { ...VILLADENT, site } });
+
+    const section = byId('testimonios');
+    expect(section).not.toBeNull();
+    expect(section.querySelectorAll('figure')).toHaveLength(2);
+    expect(text(section)).toContain('Agendé en un minuto.');
+    expect(text(section)).toContain('María Fernanda');
+    expect(text(section)).toContain('Precios claros.');
+    expect(text(section)).toContain('Jorge Ramírez');
+  });
+
+  it('CP-RF20-16: highlights *text* in a block title and drops the asterisks', async () => {
+    const site = editBlock(DEFAULT_SITE, 'b-services', {
+      title: 'Precios *claros* desde el inicio',
+    });
+    await render({ clinic: { ...VILLADENT, site } });
+
+    const heading = byId('servicios').querySelector('h2') as HTMLElement;
+    expect(text(heading)).toBe('Precios claros desde el inicio');
+    expect(text(heading)).not.toContain('*');
+    expect(heading.querySelector('span.text-primary')?.textContent?.trim()).toBe('claros');
+  });
+
+  it('CP-RF20-18: keeps the header sticky by default and releases it when disabled', async () => {
+    const site = { ...DEFAULT_SITE, header: { ...DEFAULT_SITE.header, sticky: false } };
+    await render({ clinic: { ...VILLADENT, site } });
+
+    const header = el.querySelector('header[appPublicHeader]') as HTMLElement;
+    expect(header.className).not.toContain('sticky');
+    expect(header.className).not.toContain('top-0');
+  });
+
+  it('CP-RF20-18: shows the floating WhatsApp shortcut when enabled', async () => {
+    const site = {
+      ...DEFAULT_SITE,
+      header: { ...DEFAULT_SITE.header, whatsappShortcut: true },
+    };
+    await render({ clinic: { ...VILLADENT, site } });
+
+    const shortcut = el.querySelector('a[aria-label="Escríbenos por WhatsApp"]');
+    expect(shortcut).not.toBeNull();
+    expect(shortcut?.getAttribute('href')).toBe('https://wa.me/573144223133');
+    expect(shortcut?.getAttribute('target')).toBe('_blank');
+  });
+
+  it('CP-RF20-18: hides the WhatsApp shortcut when the clinic has no number', async () => {
+    const site = {
+      ...DEFAULT_SITE,
+      header: { ...DEFAULT_SITE.header, whatsappShortcut: true },
+    };
+    await render({ clinic: { ...VILLADENT, whatsapp: '', site } });
+
+    expect(el.querySelector('a[aria-label="Escríbenos por WhatsApp"]')).toBeNull();
+  });
+
+  it('CP-RF20-18: shows the maps and call buttons by default', async () => {
+    await render();
+
+    const location = byId('ubicacion');
+    expect(location.querySelector('a[href^="https://www.google.com/maps"]')).not.toBeNull();
+    expect(location.querySelector('a[href^="https://waze.com"]')).not.toBeNull();
+    expect(location.querySelector('a[href^="tel:"]')).not.toBeNull();
+    expect(text(location)).toContain('Llamar a la clínica');
+  });
+
+  it('CP-RF20-18: hides the maps and call buttons when disabled', async () => {
+    const site = editBlock(DEFAULT_SITE, 'b-hours', {
+      showMapsButtons: false,
+      showCallButton: false,
+    });
+    await render({ clinic: { ...VILLADENT, site } });
+
+    const location = byId('ubicacion');
+    expect(location.querySelector('a[href^="https://www.google.com/maps"]')).toBeNull();
+    expect(location.querySelector('a[href^="https://waze.com"]')).toBeNull();
+    expect(location.querySelector('a[href^="tel:"]')).toBeNull();
+    expect(text(location)).not.toContain('Llamar a la clínica');
+  });
+
+  it('CP-RF20-18: shows the member specialty by default and hides it when disabled', async () => {
+    await render();
+    expect(byId('equipo').querySelectorAll('p.text-sm.text-primary').length).toBeGreaterThan(0);
+  });
+
+  it('CP-RF20-18: hides the member specialty when team.showSpecialty is false', async () => {
+    const site = editBlock(DEFAULT_SITE, 'b-team', { showSpecialty: false });
+    await render({ clinic: { ...VILLADENT, site } });
+
+    expect(byId('equipo').querySelectorAll('p.text-sm.text-primary')).toHaveLength(0);
+  });
+
+  it('CP-RF20-18: a document without the new fields renders as today', async () => {
+    await render();
+
+    const header = el.querySelector('header[appPublicHeader]') as HTMLElement;
+    expect(header.className).toContain('sticky');
+    expect(el.querySelector('a[aria-label="Escríbenos por WhatsApp"]')).toBeNull();
+    expect(byId('ubicacion').querySelector('a[href^="https://www.google.com/maps"]')).not.toBeNull();
+    // The contact form already exists on every clinic site, so it stays visible.
+    expect(byId('contacto').querySelector('form')).not.toBeNull();
+    expect(byId('testimonios')).toBeNull();
+  });
+
+  it('S7: applies the published SEO metadata to the document', async () => {
+    const site = {
+      ...DEFAULT_SITE,
+      seo: {
+        title: 'Villadent · Odontología familiar',
+        description: 'Cuidamos tu sonrisa con precios claros.',
+        image: { url: 'asset:hero', alt: 'Compartir Villadent' },
+      },
+    };
+    await render({ clinic: { ...VILLADENT, site } });
+
+    expect(document.title).toBe('Villadent · Odontología familiar');
+    expect(document.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
+      'Cuidamos tu sonrisa con precios claros.',
+    );
+    expect(document.querySelector('meta[property="og:title"]')?.getAttribute('content')).toBe(
+      'Villadent · Odontología familiar',
+    );
+    expect(document.querySelector('meta[property="og:description"]')?.getAttribute('content')).toBe(
+      'Cuidamos tu sonrisa con precios claros.',
+    );
+    expect(document.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe(
+      'marketing/hero.webp',
+    );
+  });
+
+  it('S7: a document without SEO leaves no share metadata behind', async () => {
+    await render();
+
+    expect(document.querySelector('meta[property="og:title"]')).toBeNull();
+    expect(document.querySelector('meta[property="og:description"]')).toBeNull();
+    expect(document.querySelector('meta[property="og:image"]')).toBeNull();
+  });
+
+  it('S4: the landing root is a size container so preview blocks respond to their frame', async () => {
+    await render();
+
+    expect(el.classList.contains('@container')).toBe(true);
   });
 });

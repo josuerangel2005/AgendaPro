@@ -7,16 +7,18 @@ import {
   paragraphs,
   targetHref,
 } from '../../../core/clinic/site-content';
+import { HighlightedText } from './highlighted-text';
 
 /** Call to action block (S3): a closing invitation with one button. */
 @Component({
   selector: 'app-cta-block',
+  imports: [HighlightedText],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section [id]="block().anchor" class="public-container py-16 sm:py-20">
-      <div class="flex flex-col items-center gap-4 rounded-xl bg-brand-deep p-8 text-center text-white sm:p-12">
-        <h2 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-          {{ text(data().title) }}
+    <section [id]="block().anchor" class="public-container py-16 @min-[40rem]:py-20">
+      <div class="flex flex-col items-center gap-4 rounded-xl bg-brand-deep p-8 text-center text-white @min-[40rem]:p-12">
+        <h2 class="text-3xl font-semibold tracking-tight text-balance @min-[40rem]:text-4xl">
+          <app-highlighted-text [text]="text(data().title)" />
         </h2>
         @for (line of body(); track $index) {
           <p class="max-w-2xl leading-relaxed text-white/70">{{ line }}</p>

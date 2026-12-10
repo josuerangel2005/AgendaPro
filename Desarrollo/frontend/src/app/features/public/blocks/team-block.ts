@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { LucideArrowRight, LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
+import { HighlightedText } from './highlighted-text';
 import { Assistant, Dentist } from '../../../core/models';
 import { SiteBlock, TeamData, fillClinic } from '../../../core/clinic/site-content';
 import { AssistantDetailDialog } from '../components/assistant-detail-dialog';
@@ -43,6 +44,7 @@ type TeamMember = {
   imports: [
     AssistantDetailDialog,
     DentistDetailDialog,
+    HighlightedText,
     LucideArrowRight,
     LucideChevronLeft,
     LucideChevronRight,
@@ -62,9 +64,9 @@ type TeamMember = {
             </p>
             <h2
               [id]="block().anchor + '-title'"
-              class="text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl"
+              class="text-3xl font-semibold tracking-tight text-balance text-foreground @min-[40rem]:text-4xl"
             >
-              {{ text(data().title) }}
+              <app-highlighted-text [text]="text(data().title)" />
             </h2>
             @if (data().subtitle) {
               <p class="max-w-xl leading-relaxed text-muted-foreground">
@@ -73,13 +75,13 @@ type TeamMember = {
             }
           </div>
 
-          <div class="relative mt-8 sm:px-14 lg:mt-12">
+          <div class="relative mt-8 @min-[40rem]:px-14 @min-[64rem]:mt-12">
             @if (team().length > 1) {
               <button
                 type="button"
                 (click)="scrollTeam(-1)"
                 aria-label="Ver el personal anterior"
-                class="absolute left-0 top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card shadow-sm outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring sm:flex"
+                class="absolute left-0 top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card shadow-sm outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring @min-[40rem]:flex"
               >
                 <svg lucideChevronLeft class="size-5" aria-hidden="true"></svg>
               </button>
@@ -87,7 +89,7 @@ type TeamMember = {
                 type="button"
                 (click)="scrollTeam(1)"
                 aria-label="Ver más personal"
-                class="absolute right-0 top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card shadow-sm outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring sm:flex"
+                class="absolute right-0 top-1/2 z-10 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card shadow-sm outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring @min-[40rem]:flex"
               >
                 <svg lucideChevronRight class="size-5" aria-hidden="true"></svg>
               </button>
@@ -118,7 +120,9 @@ type TeamMember = {
                     <p class="text-lg font-semibold leading-tight text-foreground">
                       {{ member.name }}
                     </p>
-                    <p class="text-sm text-primary">{{ member.role }}</p>
+                    @if (data().showSpecialty ?? true) {
+                      <p class="text-sm text-primary">{{ member.role }}</p>
+                    }
                   </div>
                   <p class="text-sm leading-relaxed text-muted-foreground">
                     {{ member.description }}

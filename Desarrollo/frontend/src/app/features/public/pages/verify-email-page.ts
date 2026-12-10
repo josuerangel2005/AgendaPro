@@ -26,7 +26,7 @@ const MISSING_TOKEN =
   selector: 'app-verify-email-page',
   imports: [RouterLink, BigButton, PublicHeader, PublicFooter, ResultPanel, LucideCircleCheck, LucideCircleX],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-1 flex-col' },
+  host: { class: 'flex flex-1 flex-col @container' },
   template: `
     <header appPublicHeader></header>
     <main class="canvas flex-1 pb-12 sm:pb-16">

@@ -18,6 +18,7 @@ import { ImageTextBlock } from './image-text-block';
 import { QuickInfoBlock } from './quick-info-block';
 import { ServicesBlock } from './services-block';
 import { TeamBlock } from './team-block';
+import { TestimonialsBlock } from './testimonials-block';
 import { TextBlock } from './text-block';
 
 const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '', time: '' };
@@ -41,6 +42,7 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
     QuickInfoBlock,
     ServicesBlock,
     TeamBlock,
+    TestimonialsBlock,
     TextBlock,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -108,6 +110,7 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
             [today]="todayNumber()"
             [mapsUrl]="mapsUrl()"
             [wazeUrl]="wazeUrl()"
+            [telUrl]="telUrl()"
           />
         }
         @case ('contact') {
@@ -138,6 +141,9 @@ const EMPTY_SELECTION: SlotSelection = { dentistId: '', procedureId: '', date: '
         }
         @case ('cta') {
           <app-cta-block [block]="block" [site]="site()" [clinicName]="clinicName()" />
+        }
+        @case ('testimonials') {
+          <app-testimonials-block [block]="block" [clinicName]="clinicName()" />
         }
       }
     }

@@ -75,12 +75,12 @@ describe('staff surface contract', () => {
    * ink. These are class assertions only; the behaviour is covered elsewhere.
    */
 
-  it('draws the current section with the brand underline on the header bar', () => {
-    const shell = file('layout/staff-shell.ts');
-    const active = /const DESKTOP_ACTIVE = '[^']*\bborder-primary\b[^']*\btext-primary\b[^']*'/g;
-    expect(shell.match(active)).toHaveLength(1);
+  it('draws the current section in the brand ink on both navigation surfaces', () => {
+    const sidebar = file('layout/staff-sidebar.ts');
+    expect(sidebar).toMatch(/const ACTIVE = '[^']*\btext-primary\b[^']*'/);
     // The phone bar spends no width on a fill: the current section is the brand ink
     // plus its underline, which is what keeps four labels inside 360 px.
+    const shell = file('layout/staff-shell.ts');
     expect(shell).toMatch(/const MOBILE_ACTIVE = 'text-primary'/);
     expect(shell).not.toMatch(/const MOBILE_ACTIVE = '[^']*bg-primary/);
   });

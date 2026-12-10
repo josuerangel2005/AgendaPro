@@ -64,6 +64,14 @@ export interface ClinicConfig extends Clinic {
 }
 
 /**
+ * Fields the settings screen saves in place. `branding` is merged key by key, so an
+ * omitted key keeps the value the clinic already had.
+ */
+export type ClinicPatch = Partial<Omit<ClinicConfig, 'branding'>> & {
+  branding?: Partial<ClinicBranding>;
+};
+
+/**
  * Clinic configuration of the current host (S1). The app initializer awaits
  * `load()` before the first screen renders; the whole site then reads `clinic()`.
  * The schedule is for display only: which slots exist is still decided by the API (S3).
@@ -107,6 +115,25 @@ export class ClinicConfigService {
     if (this.productLanding()) return Promise.resolve(null);
     this.pending ??= this.fetch();
     return this.pending;
+  }
+
+  /**
+   * Updates the shared clinic with what the settings screen just saved, so the sidebar,
+   * the header, the tab icon and the colours follow without a reload. It is a no-op
+   * before the first `load()`: the public configuration is still the source of truth.
+   */
+  patch(changes: ClinicPatch): void {
+    const current = this.config();
+    if (!current) return;
+    const { branding, ...rest } = changes;
+    const changedBranding = Object.fromEntries(
+      Object.entries(branding ?? {}).filter(([, value]) => value !== undefined),
+    ) as Partial<ClinicBranding>;
+    this.config.set({
+      ...current,
+      ...rest,
+      branding: { ...current.branding, ...changedBranding },
+    });
   }
 
   private async fetch(): Promise<ClinicConfig | null> {

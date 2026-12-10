@@ -14,7 +14,7 @@ import {
 import { Session } from '../../../core/models';
 import { makeAppointment } from '../../../core/testing/appointment.fixture';
 import { CLOCK } from '../../../core/services/tokens';
-import { provideFakeClinicConfig } from '../../../shared/testing/clinic-config.fixture';
+import { createFakeClinicConfig } from '../../../shared/testing/clinic-config.fixture';
 import { clickButton, getByText, settle, text, typeInto } from '../../../shared/testing/dom';
 import { createFakeStore, FakeStore, provideFakeStore } from '../../../shared/testing/fake-store';
 import { ASSISTANT_SESSION, DENTIST_SESSION } from '../../../shared/testing/session';
@@ -98,6 +98,17 @@ describe('staff pages', () => {
     },
   ];
 
+  /** The settings screen updates the shared brand after a save, so its double needs `patch`. */
+  function patchableClinicConfig(): Provider {
+    return {
+      provide: ClinicConfigService,
+      useValue: {
+        ...createFakeClinicConfig(),
+        patch: vi.fn(),
+      } as unknown as ClinicConfigService,
+    };
+  }
+
   async function open(
     url: string,
     session?: Session,
@@ -110,7 +121,7 @@ describe('staff pages', () => {
         provideRouter(routes, withComponentInputBinding()),
         { provide: CLOCK, useValue: () => new Date(NOW) },
         provideFakeStore(store),
-        provideFakeClinicConfig(),
+        patchableClinicConfig(),
         ...extraProviders,
         { provide: ClinicApi, useValue: CLINIC_API },
       ],
@@ -121,9 +132,11 @@ describe('staff pages', () => {
     return harness.fixture.nativeElement as HTMLElement;
   }
 
-  /** Opens the account menu of the header, where «Mi perfil» and the clinic settings live. */
+  /** Opens the account menu at the bottom of the sidebar (desktop) or in the header (phone). */
   function openAccountMenu(el: HTMLElement): void {
-    (el.querySelector('header button[aria-haspopup="menu"]') as HTMLButtonElement).click();
+    const trigger = (el.querySelector('aside button[aria-haspopup="menu"]') ??
+      el.querySelector('header button[aria-haspopup="menu"]')) as HTMLButtonElement;
+    trigger.click();
     harness.detectChanges();
   }
 
@@ -294,10 +307,10 @@ describe('staff pages', () => {
   // S8: «Configuración de la clínica» is the auxiliary's own screen, at its own route.
   it('S8: opens «Configuración de la clínica» for the assistant', async () => {
     const el = await open('/panel/configuracion', ASSISTANT_SESSION);
-    openAccountMenu(el);
-    expect(text(getByText(el, '[role="menuitem"]', 'Configuración de la clínica'))).toBe(
-      'Configuración de la clínica',
-    );
+    const link = Array.from(
+      el.querySelectorAll('nav[aria-label="Panel"] a'),
+    ).find((a) => text(a) === 'Configuración de la clínica') as HTMLElement;
+    expect(link.getAttribute('href')).toBe('/panel/configuracion');
     expect(text(el)).toContain('Configuración de la clínica');
     expect(text(el)).toContain('Identificador público: villadent');
     // E1/#2: the six sections are one tab each, so the screen opens on the first one and

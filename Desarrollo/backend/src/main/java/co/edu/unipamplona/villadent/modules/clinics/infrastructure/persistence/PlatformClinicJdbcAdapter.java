@@ -597,6 +597,7 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
      */
     private void deleteClinicScopedRows(long clinicId) {
         jdbc.update("delete from auditoria_clinica where id_clinica = ?", clinicId);
+        jdbc.update("delete from sitio_clinica_version where id_clinica = ?", clinicId);
         jdbc.update("delete from sitio_clinica where id_clinica = ?", clinicId);
         jdbc.update("delete from recordatorios where id_clinica = ?", clinicId);
         jdbc.update("delete from autorizaciones_datos_personales where id_clinica = ?", clinicId);

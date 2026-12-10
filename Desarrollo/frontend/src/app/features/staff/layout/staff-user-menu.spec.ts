@@ -112,13 +112,10 @@ describe('StaffUserMenu', () => {
     expect((el.querySelector('img') as HTMLImageElement).src).toBe('https://cdn.test/laura.jpg');
   });
 
-  it('shows the name and the role of the signed-in person on the avatar tooltip', () => {
+  it('keeps the avatar free of a hover tooltip and names the person on the trigger', () => {
     const { el } = mount(ASSISTANT_SESSION);
-    const tooltip = el.querySelector('[role="tooltip"]') as HTMLElement;
 
-    expect(tooltip).not.toBeNull();
-    expect(text(tooltip)).toContain('Ana María Rueda');
-    expect(text(tooltip)).toContain('Auxiliar administrativa');
+    expect(el.querySelector('[role="tooltip"]')).toBeNull();
     // WCAG 2.5.3: the initials painted in the circle travel inside the accessible name.
     const label = trigger(el).getAttribute('aria-label') ?? '';
     expect(label).toContain('AM');
@@ -126,16 +123,13 @@ describe('StaffUserMenu', () => {
     expect(label).toContain('Auxiliar administrativa');
   });
 
-  it('opens the three actions of the auxiliary from the avatar and moves the focus inside', async () => {
+  it('opens the account actions of the auxiliary from the avatar and moves the focus inside', async () => {
     const { fixture, el } = mount(ASSISTANT_SESSION);
     openMenu(el, fixture);
     await settle();
 
-    expect(items(el)).toEqual([
-      'Mi perfil',
-      'Configuración de la clínica',
-      'Cerrar sesión',
-    ]);
+    // On a desktop «Configuración de la clínica» lives in the sidebar, not here.
+    expect(items(el)).toEqual(['Mi perfil', 'Cerrar sesión']);
     expect(trigger(el).getAttribute('aria-expanded')).toBe('true');
     // The menu button pattern: opening moves the focus to the first action.
     expect(document.activeElement).toBe(el.querySelector('[role="menuitem"]'));
@@ -222,11 +216,11 @@ describe('StaffUserMenu', () => {
     expect(router.url).toBe('/ingreso');
   });
 
-  it('keeps «Auditoría» out of the account menu of a desktop, where the header bar owns it', () => {
+  it('keeps the working sections out of the account menu of a desktop, where the sidebar owns them', () => {
     const { fixture, el } = mount(AUDIT_ADMIN_SESSION);
     openMenu(el, fixture);
 
-    expect(items(el)).toEqual(['Mi perfil', 'Configuración de la clínica', 'Cerrar sesión']);
+    expect(items(el)).toEqual(['Mi perfil', 'Cerrar sesión']);
   });
 
   /**

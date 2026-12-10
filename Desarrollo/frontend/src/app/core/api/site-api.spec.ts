@@ -105,6 +105,64 @@ describe('SiteApi', () => {
     });
   });
 
+  it('CP-RF20-13: publishes the draft with an optional version note', async () => {
+    const promise = api.publish('Actualizamos precios de diciembre');
+
+    const request = http.expectOne('/api/v1/clinic/site/publish');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ note: 'Actualizamos precios de diciembre' });
+    request.flush(EMPTY_DOCUMENT);
+
+    await expect(promise).resolves.toEqual(EMPTY_DOCUMENT);
+  });
+
+  it('CP-RF20-13: publishes without a note when it is blank', async () => {
+    const promise = api.publish('  ');
+
+    const request = http.expectOne('/api/v1/clinic/site/publish');
+    expect(request.request.body).toEqual({});
+    request.flush(EMPTY_DOCUMENT);
+
+    await expect(promise).resolves.toEqual(EMPTY_DOCUMENT);
+  });
+
+  it('CP-RF20-14: lists the published versions', async () => {
+    const versions = [
+      { id: 7, note: 'Diciembre', publishedAt: '2026-10-14T09:10:00Z', publishedBy: 'Ana' },
+      { id: 6, note: null, publishedAt: '2026-10-01T09:10:00Z', publishedBy: 'Luis' },
+    ];
+    const promise = api.versions();
+
+    const request = http.expectOne('/api/v1/clinic/site/versions');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer jwt-staff');
+    request.flush(versions);
+
+    await expect(promise).resolves.toEqual(versions);
+  });
+
+  it('CP-RF20-14: restores a version as a draft', async () => {
+    const promise = api.restoreVersion(7);
+
+    const request = http.expectOne('/api/v1/clinic/site/versions/7/restore');
+    expect(request.request.method).toBe('POST');
+    request.flush({ ...EMPTY_DOCUMENT, hasUnpublishedChanges: true });
+
+    await expect(promise).resolves.toEqual({ ...EMPTY_DOCUMENT, hasUnpublishedChanges: true });
+  });
+
+  it('CP-RF20-14: propagates the missing version message verbatim', async () => {
+    const promise = api.restoreVersion(99);
+
+    const request = http.expectOne('/api/v1/clinic/site/versions/99/restore');
+    request.flush(
+      { code: 'VERSION_NOT_FOUND', detail: 'No encontramos esa versión.' },
+      { status: 404, statusText: 'Not Found' },
+    );
+
+    await expect(promise).rejects.toEqual(new ApiError(404, 'VERSION_NOT_FOUND', 'No encontramos esa versión.'));
+  });
+
   it('CP-RF20-03: discards the draft with its published version', async () => {
     const promise = api.discard();
 

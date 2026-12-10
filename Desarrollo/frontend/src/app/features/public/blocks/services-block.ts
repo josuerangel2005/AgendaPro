@@ -9,6 +9,7 @@ import {
 } from '@lucide/angular';
 import { Procedure } from '../../../core/models';
 import { ServicesData, SiteBlock, fillClinic } from '../../../core/clinic/site-content';
+import { HighlightedText } from './highlighted-text';
 
 /** Prices are reference values: a whole number of Colombian pesos, never a hardcoded one. */
 const COP = new Intl.NumberFormat('es-CO', {
@@ -21,6 +22,7 @@ const COP = new Intl.NumberFormat('es-CO', {
 @Component({
   selector: 'app-services-block',
   imports: [
+    HighlightedText,
     LucideBadgeCheck,
     LucideCreditCard,
     LucideInfo,
@@ -42,9 +44,9 @@ const COP = new Intl.NumberFormat('es-CO', {
           </p>
           <h2
             [id]="block().anchor + '-title'"
-            class="text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl"
+            class="text-3xl font-semibold tracking-tight text-balance text-foreground @min-[40rem]:text-4xl"
           >
-            {{ text(data().title) }}
+            <app-highlighted-text [text]="text(data().title)" />
           </h2>
           @if (data().subtitle) {
             <p class="max-w-xl leading-relaxed text-muted-foreground">{{ text(data().subtitle) }}</p>
@@ -54,7 +56,7 @@ const COP = new Intl.NumberFormat('es-CO', {
         <ul class="divide-y divide-border border-y border-border">
           @for (procedure of procedures(); track procedure.id; let i = $index) {
             <li
-              class="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 py-5 sm:grid-cols-[auto_1fr_auto_auto] sm:gap-x-6"
+              class="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 py-5 @min-[40rem]:grid-cols-[auto_1fr_auto_auto] @min-[40rem]:gap-x-6"
             >
               <span
                 class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
@@ -87,7 +89,7 @@ const COP = new Intl.NumberFormat('es-CO', {
               <button
                 type="button"
                 (click)="book.emit(procedure.id)"
-                class="col-start-2 w-fit rounded-full border border-input px-4 py-2 text-sm font-medium text-foreground outline-none transition-colors hover:border-primary hover:text-primary focus-visible:ring-2 focus-visible:ring-ring sm:col-start-auto"
+                class="col-start-2 w-fit rounded-full border border-input px-4 py-2 text-sm font-medium text-foreground outline-none transition-colors hover:border-primary hover:text-primary focus-visible:ring-2 focus-visible:ring-ring @min-[40rem]:col-start-auto"
               >
                 Agendar
               </button>
@@ -95,7 +97,7 @@ const COP = new Intl.NumberFormat('es-CO', {
           }
         </ul>
 
-        <div class="mt-6 grid gap-3 sm:grid-cols-2">
+        <div class="mt-6 grid gap-3 @min-[40rem]:grid-cols-2">
           <p
             class="flex items-start gap-3 rounded-xl bg-brand-soft/60 p-4 text-sm text-muted-foreground"
           >

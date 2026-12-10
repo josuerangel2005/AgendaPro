@@ -36,6 +36,7 @@ public final class SiteContentValidator {
     public static final String TYPE_GALLERY = "gallery";
     public static final String TYPE_FAQ = "faq";
     public static final String TYPE_CTA = "cta";
+    public static final String TYPE_TESTIMONIALS = "testimonials";
 
     public static final Set<String> BLOCK_TYPES =
             Set.of(
@@ -50,7 +51,8 @@ public final class SiteContentValidator {
                     TYPE_IMAGE_TEXT,
                     TYPE_GALLERY,
                     TYPE_FAQ,
-                    TYPE_CTA);
+                    TYPE_CTA,
+                    TYPE_TESTIMONIALS);
 
     private static final int MAX_BLOCKS = 30;
     private static final int MAX_NAV_ITEMS = 8;
@@ -65,6 +67,16 @@ public final class SiteContentValidator {
     private static final int MAX_FAQ_ITEMS = 20;
     private static final int MAX_FAQ_QUESTION = 200;
     private static final int MAX_FAQ_ANSWER = 2000;
+    // S6: the hero uses its own, shorter limits than the rest of the block titles.
+    private static final int MAX_HERO_EYEBROW = 60;
+    private static final int MAX_HERO_TITLE = 80;
+    private static final int MAX_HERO_SUBTITLE = 200;
+    private static final int MAX_TESTIMONIALS_SUBTITLE = 200;
+    private static final int MAX_TESTIMONIALS_ITEMS = 12;
+    private static final int MAX_TESTIMONIAL_QUOTE = 300;
+    private static final int MAX_TESTIMONIAL_AUTHOR = 80;
+    private static final int MAX_SEO_TITLE = 70;
+    private static final int MAX_SEO_DESCRIPTION = 160;
     private static final String ASSET_HERO = "asset:hero";
     private static final String ASSET_CLINICA = "asset:clinica";
     private static final String CLOUDINARY_PREFIX = "https://res.cloudinary.com/";
@@ -75,13 +87,18 @@ public final class SiteContentValidator {
     private static final Set<String> QUICK_INFO_KEYS =
             Set.of("showHours", "showPhone", "showAddress");
     private static final Set<String> TITLE_SUBTITLE_KEYS = Set.of("title", "subtitle");
-    private static final Set<String> HOURS_LOCATION_KEYS = Set.of("title", "subtitle", "image");
+    private static final Set<String> TEAM_KEYS = Set.of("title", "subtitle", "showSpecialty");
+    private static final Set<String> CONTACT_KEYS = Set.of("title", "subtitle", "showMessageForm");
+    private static final Set<String> HOURS_LOCATION_KEYS =
+            Set.of("title", "subtitle", "image", "showMapsButtons", "showCallButton");
     private static final Set<String> TEXT_KEYS = Set.of("title", "body");
     private static final Set<String> IMAGE_TEXT_KEYS =
             Set.of("title", "body", "image", "imageSide", "button");
     private static final Set<String> GALLERY_KEYS = Set.of("title", "images");
     private static final Set<String> FAQ_KEYS = Set.of("title", "items");
     private static final Set<String> CTA_KEYS = Set.of("title", "body", "button");
+    private static final Set<String> TESTIMONIALS_KEYS = Set.of("title", "subtitle", "items");
+    private static final Set<String> TESTIMONIAL_ITEM_KEYS = Set.of("quote", "author");
     private static final Set<String> IMAGE_KEYS = Set.of("url", "alt");
     private static final Set<String> BUTTON_KEYS = Set.of("label", "target");
     private static final Set<String> TARGET_KEYS = Set.of("kind", "blockId", "url");
@@ -154,7 +171,29 @@ public final class SiteContentValidator {
             throw new SiteLimitExceededException();
         }
 
+        validateSeo(content.seo(), cloudinaryCloudName);
         validateAllBlockTargets(blocks, blockIds);
+    }
+
+    private static void validateSeo(SiteSeo seo, String cloudinaryCloudName) {
+        if (seo == null) {
+            return;
+        }
+        if (seo.title() != null && seo.title().length() > MAX_SEO_TITLE) {
+            throw new SiteLimitExceededException();
+        }
+        if (seo.description() != null && seo.description().length() > MAX_SEO_DESCRIPTION) {
+            throw new SiteLimitExceededException();
+        }
+        if (seo.image() != null) {
+            validateImageData(
+                    Map.of(
+                            "url",
+                            seo.image().url() == null ? "" : seo.image().url(),
+                            "alt",
+                            seo.image().alt() == null ? "" : seo.image().alt()),
+                    cloudinaryCloudName);
+        }
     }
 
     private static void validateBlockData(SiteBlock block, String cloudinaryCloudName) {
@@ -165,9 +204,9 @@ public final class SiteContentValidator {
         switch (block.type()) {
             case TYPE_HERO -> {
                 requireAllowedKeys(data, HERO_KEYS);
-                optionalText(data, "eyebrow", MAX_LABEL);
-                requireText(data, "title", 1, MAX_TITLE);
-                optionalText(data, "subtitle", MAX_BODY);
+                optionalText(data, "eyebrow", MAX_HERO_EYEBROW);
+                requireText(data, "title", 1, MAX_HERO_TITLE);
+                optionalText(data, "subtitle", MAX_HERO_SUBTITLE);
                 validateImageData(data.get("image"), cloudinaryCloudName);
                 validateButtonData(data.get("primaryButton"));
                 if (data.get("secondaryButton") != null) {
@@ -181,16 +220,48 @@ public final class SiteContentValidator {
                 requireBoolean(data, "showPhone");
                 requireBoolean(data, "showAddress");
             }
-            case TYPE_BOOKING, TYPE_SERVICES, TYPE_TEAM, TYPE_CONTACT -> {
+            case TYPE_BOOKING, TYPE_SERVICES -> {
                 requireAllowedKeys(data, TITLE_SUBTITLE_KEYS);
                 requireText(data, "title", 1, MAX_TITLE);
                 optionalText(data, "subtitle", MAX_BODY);
+            }
+            case TYPE_TEAM -> {
+                requireAllowedKeys(data, TEAM_KEYS);
+                requireText(data, "title", 1, MAX_TITLE);
+                optionalText(data, "subtitle", MAX_BODY);
+                optionalBoolean(data, "showSpecialty");
+            }
+            case TYPE_CONTACT -> {
+                requireAllowedKeys(data, CONTACT_KEYS);
+                requireText(data, "title", 1, MAX_TITLE);
+                optionalText(data, "subtitle", MAX_BODY);
+                optionalBoolean(data, "showMessageForm");
             }
             case TYPE_HOURS_LOCATION -> {
                 requireAllowedKeys(data, HOURS_LOCATION_KEYS);
                 requireText(data, "title", 1, MAX_TITLE);
                 optionalText(data, "subtitle", MAX_BODY);
                 validateImageData(data.get("image"), cloudinaryCloudName);
+                optionalBoolean(data, "showMapsButtons");
+                optionalBoolean(data, "showCallButton");
+            }
+            case TYPE_TESTIMONIALS -> {
+                requireAllowedKeys(data, TESTIMONIALS_KEYS);
+                requireText(data, "title", 1, MAX_TITLE);
+                optionalText(data, "subtitle", MAX_TESTIMONIALS_SUBTITLE);
+                List<Object> items = asList(data.get("items"));
+                if (items == null || items.isEmpty() || items.size() > MAX_TESTIMONIALS_ITEMS) {
+                    throw new SiteLimitExceededException();
+                }
+                for (Object item : items) {
+                    Map<String, Object> entry = asMap(item);
+                    if (entry == null) {
+                        throw new SiteLimitExceededException();
+                    }
+                    requireAllowedKeys(entry, TESTIMONIAL_ITEM_KEYS);
+                    requireText(entry, "quote", 1, MAX_TESTIMONIAL_QUOTE);
+                    requireText(entry, "author", 1, MAX_TESTIMONIAL_AUTHOR);
+                }
             }
             case TYPE_TEXT -> {
                 requireAllowedKeys(data, TEXT_KEYS);
@@ -374,6 +445,13 @@ public final class SiteContentValidator {
 
     private static void requireBoolean(Map<String, Object> data, String key) {
         if (!(data.get(key) instanceof Boolean)) {
+            throw new SiteLimitExceededException();
+        }
+    }
+
+    private static void optionalBoolean(Map<String, Object> data, String key) {
+        Object value = data.get(key);
+        if (value != null && !(value instanceof Boolean)) {
             throw new SiteLimitExceededException();
         }
     }
