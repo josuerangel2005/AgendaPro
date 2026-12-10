@@ -1,3 +1,4 @@
+import { moveItemInArray } from '@angular/cdk/drag-drop';
 import {
   SiteBlock,
   SiteBlockType,
@@ -5,6 +6,26 @@ import {
 } from '../../../../core/clinic/site-content';
 
 export type BlockData = SiteBlock['data'];
+
+/**
+ * Returns a reordered copy of `items`, or a copy in the same order when the
+ * move is out of bounds. Drag and drop, the move buttons and the keyboard
+ * shortcuts all go through this single code path.
+ */
+export function moveItem<T>(items: readonly T[], fromIndex: number, toIndex: number): T[] {
+  const next = [...items];
+  if (
+    fromIndex === toIndex ||
+    fromIndex < 0 ||
+    toIndex < 0 ||
+    fromIndex >= next.length ||
+    toIndex >= next.length
+  ) {
+    return next;
+  }
+  moveItemInArray(next, fromIndex, toIndex);
+  return next;
+}
 
 export const BLOCK_TYPE_LABELS: Record<SiteBlockType, string> = {
   hero: 'Portada',

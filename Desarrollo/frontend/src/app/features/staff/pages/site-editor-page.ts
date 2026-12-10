@@ -18,6 +18,7 @@ import {
   BLOCK_TYPE_LABELS,
   createBlock,
   duplicateBlock as cloneBlock,
+  moveItem,
 } from '../components/site-editor/site-editor-model';
 import { CanLeaveSiteEditor } from '../site-editor.guard';
 
@@ -98,6 +99,7 @@ import { CanLeaveSiteEditor } from '../site-editor.guard';
               (duplicate)="duplicateBlock($event)"
               (toggleHidden)="toggleBlockVisibility($event)"
               (remove)="removeBlock($event)"
+              (reorder)="reorderBlock($event.id, $event.toIndex)"
             />
           </section>
 
@@ -238,16 +240,20 @@ export class SiteEditorPage implements CanLeaveSiteEditor, OnInit {
   }
 
   protected moveBlock(id: string, delta: number): void {
+    const index = this.blocks().findIndex((block) => block.id === id);
+    if (index < 0) {
+      return;
+    }
+    this.reorderBlock(id, index + delta);
+  }
+
+  protected reorderBlock(id: string, toIndex: number): void {
     this.updateForm((site) => {
-      const index = site.blocks.findIndex((block) => block.id === id);
-      const target = index + delta;
-      if (index < 0 || target < 0 || target >= site.blocks.length) {
+      const fromIndex = site.blocks.findIndex((block) => block.id === id);
+      if (fromIndex === toIndex || toIndex < 0 || toIndex >= site.blocks.length) {
         return site;
       }
-      const blocks = [...site.blocks];
-      const [block] = blocks.splice(index, 1);
-      blocks.splice(target, 0, block);
-      return { ...site, blocks };
+      return { ...site, blocks: moveItem(site.blocks, fromIndex, toIndex) };
     });
   }
 

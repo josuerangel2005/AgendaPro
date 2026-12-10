@@ -1,13 +1,17 @@
+import { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { ApiError } from '../../../core/api/api-error';
 import { SiteApi, SiteDocumentDto } from '../../../core/api/site-api';
-import { DEFAULT_SITE, SiteBlock, SiteContent } from '../../../core/clinic/site-content';
+import { DEFAULT_SITE, SiteBlock, SiteContent, SiteNavItem } from '../../../core/clinic/site-content';
 import { provideFakeClinicConfig } from '../../../shared/testing/clinic-config.fixture';
 import { clickButton, chooseFile, settle, text, typeInto } from '../../../shared/testing/dom';
 import { createFakeStore, provideFakeStore } from '../../../shared/testing/fake-store';
 import { ToastService } from '../../../shared/ui';
+import { SiteBlockList } from '../components/site-editor/site-block-list';
+import { SiteHeaderEditor } from '../components/site-editor/site-header-editor';
 import { SiteEditorPage } from './site-editor-page';
 
 function documentOf(): SiteDocumentDto {
@@ -171,6 +175,43 @@ describe('SiteEditorPage', () => {
 
     expect(blockOrder().indexOf('b-team')).toBeLessThan(blockOrder().indexOf('b-services'));
     expect(previewIds().indexOf('equipo')).toBeLessThan(previewIds().indexOf('servicios'));
+  });
+
+  it('CP-RF20-04: reorders blocks by drag and drop, and the preview follows', () => {
+    const list = fixture.debugElement.query(By.directive(SiteBlockList))
+      .componentInstance as SiteBlockList;
+    const from = DEFAULT_SITE.blocks.findIndex((block) => block.id === 'b-team');
+    const to = DEFAULT_SITE.blocks.findIndex((block) => block.id === 'b-services');
+    expect(from).toBeGreaterThan(-1);
+    expect(to).toBeGreaterThan(-1);
+
+    list.onDrop({
+      previousIndex: from,
+      currentIndex: to,
+      item: { data: DEFAULT_SITE.blocks[from] },
+    } as unknown as CdkDragDrop<readonly SiteBlock[]>);
+    fixture.detectChanges();
+
+    expect(blockOrder().indexOf('b-team')).toBeLessThan(blockOrder().indexOf('b-services'));
+    expect(previewIds().indexOf('equipo')).toBeLessThan(previewIds().indexOf('servicios'));
+  });
+
+  it('CP-RF20-05: reorders header nav items by drag and drop', () => {
+    const editor = fixture.debugElement.query(By.directive(SiteHeaderEditor))
+      .componentInstance as SiteHeaderEditor;
+    const items = DEFAULT_SITE.header.navItems;
+
+    editor.onNavDrop({
+      previousIndex: 0,
+      currentIndex: 2,
+      item: { data: items[0] },
+    } as unknown as CdkDragDrop<readonly SiteNavItem[]>);
+    fixture.detectChanges();
+
+    const labels = Array.from(
+      root.querySelectorAll<HTMLInputElement>('input[id^="site-nav-"][id$="-label"]'),
+    ).map((input) => input.value);
+    expect(labels).toEqual([items[1].label, items[2].label, items[0].label, items[3].label, items[4].label]);
   });
 
   it('CP-RF20-05: edits the header and saves it in the draft', async () => {

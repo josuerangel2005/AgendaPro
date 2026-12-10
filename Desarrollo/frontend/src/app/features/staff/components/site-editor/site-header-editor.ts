@@ -1,12 +1,19 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
+import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { LucidePlus } from '@lucide/angular';
-import { SiteBlock, SiteHeaderContent, SiteTarget } from '../../../../core/clinic/site-content';
+import {
+  SiteBlock,
+  SiteHeaderContent,
+  SiteNavItem,
+  SiteTarget,
+} from '../../../../core/clinic/site-content';
 import { TextField } from '../../../../shared/ui/field';
+import { moveItem } from './site-editor-model';
 import { SiteTargetPicker } from './site-target-picker';
 
 @Component({
   selector: 'app-site-header-editor',
-  imports: [TextField, SiteTargetPicker, LucidePlus],
+  imports: [TextField, SiteTargetPicker, LucidePlus, CdkDropList, CdkDrag, CdkDragHandle],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-3' },
   template: `
@@ -22,9 +29,9 @@ import { SiteTargetPicker } from './site-target-picker';
         Agregar enlace
       </button>
     </div>
-    <ol class="flex flex-col gap-3">
+    <ol cdkDropList (cdkDropListDropped)="onNavDrop($event)" class="flex flex-col gap-3">
       @for (item of header().navItems; track $index; let i = $index) {
-        <li class="flex flex-col gap-2 rounded-md border border-border p-3">
+        <li cdkDrag [cdkDragData]="item" class="flex flex-col gap-2 rounded-md border border-border p-3">
           <app-text-field
             [fieldId]="'site-nav-' + i + '-label'"
             label="Texto del enlace"
@@ -41,6 +48,14 @@ import { SiteTargetPicker } from './site-target-picker';
             (targetChange)="updateNavTarget(i, $event)"
           />
           <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              cdkDragHandle
+              class="cursor-grab rounded px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+              [attr.aria-label]="'Arrastrar para mover ' + navLabel(item, i)"
+            >
+              <span aria-hidden="true">⠿</span>
+            </button>
             <button
               type="button"
               class="rounded px-2 py-1 text-xs font-medium text-foreground hover:bg-secondary disabled:opacity-40"
@@ -68,6 +83,7 @@ import { SiteTargetPicker } from './site-target-picker';
         </li>
       }
     </ol>
+    <p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
     <app-text-field
       fieldId="site-header-cta-label"
       label="Texto del botón principal"
@@ -90,6 +106,12 @@ export class SiteHeaderEditor {
   readonly blocks = input.required<readonly SiteBlock[]>();
 
   readonly headerChange = output<Partial<SiteHeaderContent>>();
+
+  protected readonly announcement = signal('');
+
+  protected navLabel(item: SiteNavItem, index: number): string {
+    return item.label.trim() || `el enlace ${index + 1}`;
+  }
 
   protected addNavItem(): void {
     const header = this.header();
@@ -118,15 +140,29 @@ export class SiteHeaderEditor {
   }
 
   protected moveNavItem(index: number, delta: number): void {
-    const header = this.header();
-    const target = index + delta;
-    if (target < 0 || target >= header.navItems.length) {
+    this.reorderNav(index, index + delta);
+  }
+
+  onNavDrop(event: CdkDragDrop<readonly SiteNavItem[]>): void {
+    this.reorderNav(event.previousIndex, event.currentIndex);
+  }
+
+  private reorderNav(fromIndex: number, toIndex: number): void {
+    const navItems = this.header().navItems;
+    if (
+      fromIndex === toIndex ||
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= navItems.length ||
+      toIndex >= navItems.length
+    ) {
       return;
     }
-    const navItems = [...header.navItems];
-    const [item] = navItems.splice(index, 1);
-    navItems.splice(target, 0, item);
-    this.headerChange.emit({ navItems });
+    const item = navItems[fromIndex];
+    this.headerChange.emit({ navItems: moveItem(navItems, fromIndex, toIndex) });
+    this.announcement.set(
+      `Se movió ${this.navLabel(item, fromIndex)} a la posición ${toIndex + 1}.`,
+    );
   }
 
   protected removeNavItem(index: number): void {
