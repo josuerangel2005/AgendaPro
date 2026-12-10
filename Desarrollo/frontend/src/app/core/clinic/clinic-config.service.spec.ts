@@ -84,6 +84,36 @@ describe('ClinicConfigService', () => {
     http.verify();
   });
 
+  // #2: the settings screen changes the brand in place, so the whole site follows without a reload.
+  it('patches the loaded clinic and keeps the fields it was not given', async () => {
+    const { clinic, http } = setup();
+    const pending = clinic.load();
+    http.expectOne('/api/v1/public/clinic').flush(CONFIG);
+    await pending;
+
+    clinic.patch({ shortName: 'Clínica Nueva', branding: { logoUrl: null } });
+
+    expect(clinic.clinic()?.shortName).toBe('Clínica Nueva');
+    expect(clinic.clinic()?.branding.logoUrl).toBeNull();
+    expect(clinic.clinic()?.name).toBe('Centro Odontológico Villadent');
+    expect(clinic.clinic()?.branding.primaryColor).toBe('#0f766e');
+
+    clinic.patch({ branding: { primaryColor: '#123456' } });
+
+    expect(clinic.clinic()?.branding.primaryColor).toBe('#123456');
+    expect(clinic.clinic()?.branding.logoUrl).toBeNull();
+    http.verify();
+  });
+
+  it('ignores a patch before the clinic configuration is loaded', () => {
+    const { clinic } = setup();
+
+    clinic.patch({ shortName: 'Clínica Nueva' });
+
+    expect(clinic.clinic()).toBeNull();
+    expect(clinic.status()).toBe('loading');
+  });
+
   it('requests the clinic once and shares the result between callers', async () => {
     const { clinic, http } = setup();
     const first = clinic.load();

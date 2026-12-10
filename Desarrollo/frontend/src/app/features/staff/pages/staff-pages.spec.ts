@@ -14,7 +14,7 @@ import {
 import { Session } from '../../../core/models';
 import { makeAppointment } from '../../../core/testing/appointment.fixture';
 import { CLOCK } from '../../../core/services/tokens';
-import { provideFakeClinicConfig } from '../../../shared/testing/clinic-config.fixture';
+import { createFakeClinicConfig } from '../../../shared/testing/clinic-config.fixture';
 import { clickButton, getByText, settle, text, typeInto } from '../../../shared/testing/dom';
 import { createFakeStore, FakeStore, provideFakeStore } from '../../../shared/testing/fake-store';
 import { ASSISTANT_SESSION, DENTIST_SESSION } from '../../../shared/testing/session';
@@ -98,6 +98,17 @@ describe('staff pages', () => {
     },
   ];
 
+  /** The settings screen updates the shared brand after a save, so its double needs `patch`. */
+  function patchableClinicConfig(): Provider {
+    return {
+      provide: ClinicConfigService,
+      useValue: {
+        ...createFakeClinicConfig(),
+        patch: vi.fn(),
+      } as unknown as ClinicConfigService,
+    };
+  }
+
   async function open(
     url: string,
     session?: Session,
@@ -110,7 +121,7 @@ describe('staff pages', () => {
         provideRouter(routes, withComponentInputBinding()),
         { provide: CLOCK, useValue: () => new Date(NOW) },
         provideFakeStore(store),
-        provideFakeClinicConfig(),
+        patchableClinicConfig(),
         ...extraProviders,
         { provide: ClinicApi, useValue: CLINIC_API },
       ],

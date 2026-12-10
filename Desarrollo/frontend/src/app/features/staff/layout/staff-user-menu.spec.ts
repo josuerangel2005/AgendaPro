@@ -112,13 +112,10 @@ describe('StaffUserMenu', () => {
     expect((el.querySelector('img') as HTMLImageElement).src).toBe('https://cdn.test/laura.jpg');
   });
 
-  it('shows the name and the role of the signed-in person on the avatar tooltip', () => {
+  it('keeps the avatar free of a hover tooltip and names the person on the trigger', () => {
     const { el } = mount(ASSISTANT_SESSION);
-    const tooltip = el.querySelector('[role="tooltip"]') as HTMLElement;
 
-    expect(tooltip).not.toBeNull();
-    expect(text(tooltip)).toContain('Ana María Rueda');
-    expect(text(tooltip)).toContain('Auxiliar administrativa');
+    expect(el.querySelector('[role="tooltip"]')).toBeNull();
     // WCAG 2.5.3: the initials painted in the circle travel inside the accessible name.
     const label = trigger(el).getAttribute('aria-label') ?? '';
     expect(label).toContain('AM');

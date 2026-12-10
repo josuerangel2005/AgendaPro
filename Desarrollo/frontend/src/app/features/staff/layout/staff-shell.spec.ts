@@ -173,7 +173,7 @@ describe('StaffShell', () => {
     const header = el.querySelector('header') as HTMLElement;
     const profile = el.querySelector('aside app-staff-user-menu') as HTMLElement;
     // The profile moved from the header to the bottom of the sidebar: the name and the
-    // role reach the screen through the avatar tooltip and the trigger's accessible name.
+    // role are painted inside the expanded trigger and repeated in its accessible name.
     expect(profile).not.toBeNull();
     expect(text(profile)).toContain('Ana María Rueda');
     expect(text(profile)).toContain('Auxiliar administrativa');

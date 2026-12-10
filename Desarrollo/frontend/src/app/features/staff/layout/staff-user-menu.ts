@@ -32,15 +32,15 @@ const MENU_ITEM_DANGER = `${MENU_ITEM_BASE} text-destructive hover:bg-destructiv
 /**
  * Account menu of the staff header: the avatar opens the actions that belong to the
  * person instead of to a section (profile, clinic settings for the auxiliary, the audit
- * log on a phone, and logout). Name and role are announced through the tooltip and
- * reachable on hover, so the header keeps one control where it used to stack four.
+ * log on a phone, and logout). The button names the person and her role, so the header
+ * keeps one control where it used to stack four without painting a hover tooltip.
  */
 @Component({
   selector: 'app-staff-user-menu',
   imports: [RouterLink, LucideHistory, LucideLogOut, LucideSettings, LucideUserRound],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'group relative flex items-center',
+    class: 'relative flex items-center',
     '(document:pointerdown)': 'onDocumentPointerDown($event)',
     '(document:keydown.escape)': 'onEscape()',
     '(window:resize)': 'onWindowResize()',
@@ -71,17 +71,6 @@ const MENU_ITEM_DANGER = `${MENU_ITEM_BASE} text-destructive hover:bg-destructiv
           </span>
         }
       </button>
-
-      <!-- The tooltip repeats what the button already names, so it is a visual hint only. -->
-      @if (!open()) {
-        <span
-          role="tooltip"
-          [class]="tooltipClass()"
-        >
-          <span class="text-sm font-semibold text-foreground">{{ user.name }}</span>
-          <span class="mt-0.5 text-xs text-muted-foreground">{{ user.role }}</span>
-        </span>
-      }
 
       @if (open()) {
         <div
@@ -138,7 +127,7 @@ export class StaffUserMenu {
    * the right; the bottom of the sidebar lifts it upwards so it never leaves the screen.
    */
   readonly placement = input<'header' | 'sidebar'>('header');
-  /** The collapsed rail asks for an avatar-only trigger, with its name on the tooltip. */
+  /** The collapsed rail asks for an avatar-only trigger; its accessible name keeps the person. */
   readonly compact = input(false);
   protected readonly triggerClass = computed(() => {
     const sidebar = this.placement() === 'sidebar';
@@ -151,10 +140,6 @@ export class StaffUserMenu {
       .filter(Boolean)
       .join(' ');
   });
-  protected readonly tooltipClass = computed(
-    () =>
-      `${this.placement() === 'sidebar' ? 'bottom-full left-0 mb-2' : 'right-0 top-full'} pointer-events-none absolute z-30 hidden w-max max-w-60 flex-col rounded-md border border-border bg-popover px-3 py-2 text-left group-hover:flex group-focus-within:flex`,
-  );
   protected readonly menuClass = computed(
     () =>
       `${this.placement() === 'sidebar' ? 'bottom-full left-0 mb-2' : 'right-0 top-full mt-2'} absolute z-30 w-64 rounded-xl border border-border bg-popover p-1`,

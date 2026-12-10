@@ -1,3 +1,6 @@
+import { DOCUMENT } from '@angular/common';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
@@ -10,6 +13,7 @@ import {
   OnboardingChecklistItemDto,
   UpdateClinicSettingsPayload,
 } from '../../../core/api/api.types';
+import { ClinicConfig, ClinicConfigService } from '../../../core/clinic/clinic-config.service';
 import { chooseFile, clickButton, settle, text, typeInto } from '../../../shared/testing/dom';
 import { createFakeStore, provideFakeStore } from '../../../shared/testing/fake-store';
 import { ASSISTANT_SESSION } from '../../../shared/testing/session';
@@ -52,6 +56,67 @@ const ONBOARDING_ITEMS: OnboardingChecklistItemDto[] = [
   { key: 'dentists', label: 'Registra a tus odontólogos', done: false, route: '/panel/personal' },
   { key: 'whatsapp', label: 'Conecta tu WhatsApp', done: false, route: '/panel/configuracion' },
 ];
+
+/** GET /api/v1/public/clinic: the shared brand the whole site reads (S7). */
+const PUBLIC_CLINIC: ClinicConfig = {
+  slug: 'villadent',
+  name: SETTINGS.name,
+  shortName: SETTINGS.shortName,
+  address: SETTINGS.address ?? '',
+  phone: SETTINGS.phone ?? '',
+  whatsapp: SETTINGS.whatsapp ?? '',
+  timeZone: SETTINGS.timeZone,
+  countryCode: SETTINGS.countryCode,
+  schedule: SETTINGS.schedule,
+  branding: {
+    logoUrl: SETTINGS.branding?.logoUrl ?? null,
+    primaryColor: '#0f766e',
+    accentColor: '#0f766e',
+    siteDescription: 'Odontología familiar en Villa del Rosario.',
+  },
+  gallery: [],
+  privacyPolicy: SETTINGS.privacyPolicy ?? '',
+};
+
+/**
+ * The real document with the hostname of a clinic, so the shared brand loads from the API
+ * instead of deciding this is the product site. Every other member delegates to the real one.
+ */
+function clinicDocument(): Document {
+  const location = {
+    hostname: 'villadent.localhost',
+    pathname: '/panel/configuracion',
+  } as Location;
+  return new Proxy(document, {
+    get(target, property) {
+      if (property === 'location') return location;
+      const value = Reflect.get(target, property, target);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  }) as Document;
+}
+
+/** Providers shared by the page spec: the settings API, the store and the public brand. */
+function pageProviders(api: FakeClinicApi) {
+  return [
+    provideRouter([]),
+    provideFakeStore(createFakeStore({ session: ASSISTANT_SESSION })),
+    { provide: ClinicApi, useValue: api },
+    provideHttpClient(),
+    provideHttpClientTesting(),
+    { provide: DOCUMENT, useValue: clinicDocument() },
+  ];
+}
+
+/** Loads the public brand the page updates in place; call it right after configuring the module. */
+function seedSharedBrand(): ClinicConfigService {
+  const clinic = TestBed.inject(ClinicConfigService);
+  void clinic.load('/panel/configuracion');
+  TestBed.inject(HttpTestingController)
+    .expectOne('/api/v1/public/clinic')
+    .flush(PUBLIC_CLINIC);
+  return clinic;
+}
 
 /** Double of `ClinicApi`: plays the two endpoints and keeps the calls of the spec. */
 class FakeClinicApi {
@@ -134,13 +199,8 @@ describe('ClinicSettingsPage', () => {
 
   beforeEach(() => {
     api = new FakeClinicApi();
-    TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        provideFakeStore(createFakeStore({ session: ASSISTANT_SESSION })),
-        { provide: ClinicApi, useValue: api },
-      ],
-    });
+    TestBed.configureTestingModule({ providers: pageProviders(api) });
+    seedSharedBrand();
   });
 
   async function open() {
@@ -332,6 +392,21 @@ describe('ClinicSettingsPage', () => {
     expect(text(el)).toContain('Guardaste la configuración de la clínica.');
   });
 
+  it('#2: the saved short name reaches the shared brand without a reload', async () => {
+    const shared = TestBed.inject(ClinicConfigService);
+    const fixture = await open();
+    const el = fixture.nativeElement as HTMLElement;
+
+    typeInto(field(fixture, 'config-nombre-corto'), 'Clínica Nueva');
+    fixture.detectChanges();
+    clickButton(el, 'Guardar cambios');
+    fixture.detectChanges();
+    await settle();
+    fixture.detectChanges();
+
+    expect(shared.clinic()?.shortName).toBe('Clínica Nueva');
+  });
+
   /*
    * E2/#1: the logo is stored by its own endpoint, so the screen reconciles the URL it gets
    * back instead of waiting for the settings save. The other unsaved edits must survive that
@@ -356,6 +431,10 @@ describe('ClinicSettingsPage', () => {
     expect(api.uploadClinicLogo).toHaveBeenCalledOnce();
     // The stored URL replaces the old one in the preview…
     expect(el.querySelector('#config-logo-vista-previa')?.getAttribute('src')).toBe(
+      'https://res.cloudinary.com/agendapro/nuevo-logo.png',
+    );
+    // …and the shared brand follows at once, so the sidebar and the header repaint.
+    expect(TestBed.inject(ClinicConfigService).clinic()?.branding.logoUrl).toBe(
       'https://res.cloudinary.com/agendapro/nuevo-logo.png',
     );
     // …and the edit of another tab is still unsaved, so the screen keeps saying so.
@@ -412,6 +491,9 @@ describe('ClinicSettingsPage', () => {
     expect(el.querySelector('#config-favicon-vista-previa')?.getAttribute('src')).toBe(
       'https://res.cloudinary.com/agendapro/nuevo-favicon.png',
     );
+    expect(TestBed.inject(ClinicConfigService).clinic()?.branding.faviconUrl).toBe(
+      'https://res.cloudinary.com/agendapro/nuevo-favicon.png',
+    );
   });
 
   it('#1: removes the stored logo, clears its preview and never restores it on save', async () => {
@@ -428,6 +510,8 @@ describe('ClinicSettingsPage', () => {
 
     expect(api.removeClinicLogo).toHaveBeenCalledOnce();
     expect(el.querySelector('#config-logo-vista-previa')).toBeNull();
+    // The collapsed sidebar and the header fall back to the neutral mark without a reload.
+    expect(TestBed.inject(ClinicConfigService).clinic()?.branding.logoUrl).toBeNull();
 
     clickButton(el, 'Guardar cambios');
     fixture.detectChanges();
@@ -502,13 +586,8 @@ describe('ClinicSettingsPage gallery', () => {
       ],
     };
     api.gallery = api.settings.gallery;
-    TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        provideFakeStore(createFakeStore({ session: ASSISTANT_SESSION })),
-        { provide: ClinicApi, useValue: api },
-      ],
-    });
+    TestBed.configureTestingModule({ providers: pageProviders(api) });
+    seedSharedBrand();
   });
 
   async function openMarca() {

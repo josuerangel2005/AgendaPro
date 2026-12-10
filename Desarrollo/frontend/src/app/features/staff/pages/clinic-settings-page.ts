@@ -11,6 +11,7 @@ import { RouterLink } from '@angular/router';
 import { ApiError } from '../../../core/api/api-error';
 import { ClinicApi } from '../../../core/api/clinic-api';
 import { ClinicBrandingDto, ClinicGalleryImageDto, ClinicPlanDto, ClinicSettingsDto } from '../../../core/api/api.types';
+import { ClinicConfigService, ClinicPatch } from '../../../core/clinic/clinic-config.service';
 import { OnboardingChecklistService } from '../../../core/services/onboarding-checklist.service';
 import { formatDate } from '../../../core/domain/dates';
 import { AlertMessage } from '../../../shared/ui/alert-message';
@@ -155,6 +156,7 @@ const SAVED_NOTICE = 'Guardaste la configuración de la clínica.';
 export class ClinicSettingsPage implements OnInit {
   private readonly api = inject(ClinicApi);
   private readonly checklist = inject(OnboardingChecklistService);
+  private readonly sharedClinic = inject(ClinicConfigService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly loading = signal(true);
@@ -282,6 +284,27 @@ export class ClinicSettingsPage implements OnInit {
     this.faviconError.set(null);
     this.galleryError.set(null);
     this.gallery.set(settings.gallery ?? []);
+    this.syncSharedClinic(settings);
+  }
+
+  /**
+   * Copies the saved profile into the shared configuration, so the sidebar, the header
+   * and the tab icon follow the edit without a reload. A branding value the clinic left
+   * empty keeps the one already painted, because those keys are not nullable there.
+   */
+  private syncSharedClinic(settings: ClinicSettingsDto): void {
+    const branding = settings.branding;
+    const patch: ClinicPatch = { name: settings.name, shortName: settings.shortName };
+    if (branding) {
+      patch.branding = {
+        logoUrl: branding.logoUrl,
+        faviconUrl: branding.faviconUrl ?? null,
+        ...(branding.primaryColor ? { primaryColor: branding.primaryColor } : {}),
+        ...(branding.accentColor ? { accentColor: branding.accentColor } : {}),
+        ...(branding.siteDescription ? { siteDescription: branding.siteDescription } : {}),
+      };
+    }
+    this.sharedClinic.patch(patch);
   }
 
   /**
@@ -476,6 +499,7 @@ export class ClinicSettingsPage implements OnInit {
       logoUrl: field === 'logoUrl' ? (url ?? '') : form.logoUrl,
       faviconUrl: field === 'faviconUrl' ? (url ?? '') : form.faviconUrl,
     });
+    this.syncSharedClinic(stored);
   }
 
   private focusFirstInvalid(): void {
