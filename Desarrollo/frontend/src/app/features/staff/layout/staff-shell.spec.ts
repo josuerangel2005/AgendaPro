@@ -92,7 +92,8 @@ describe('StaffShell', () => {
 
   it('renders the sidebar brand linking to the first staff section', async () => {
     const el = await open(ASSISTANT_SESSION, '/panel/reportes');
-    expect(el.querySelector('aside app-logo a')?.getAttribute('href')).toBe('/panel/agenda');
+    const mark = el.querySelector('aside [data-testid="sidebar-clinic-mark"]') as HTMLElement;
+    expect(mark.closest('a')?.getAttribute('href')).toBe('/panel/agenda');
   });
 
   // A10: «Procedimientos» and «Personal» used to fall through the icon switch with no

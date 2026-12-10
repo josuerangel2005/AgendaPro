@@ -86,7 +86,7 @@ test('CP-RF20-02: edita el hero, guarda el borrador y publica; el sitio público
     await page.goto('/panel/configuracion');
     // The sidebar also links here; this journey follows the card inside the settings page.
     await page.getByRole('main').getByRole('link', { name: 'Sitio web' }).click();
-    await expect(page.getByRole('heading', { name: 'Sitio web' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Página de inicio' })).toBeVisible();
 
     // The hero is the first block; select it explicitly so the editor form edits it.
     await expect(page.locator('#site-block-title')).toBeVisible();
@@ -139,6 +139,7 @@ test('CP-RF20-02: edita el hero, guarda el borrador y publica; el sitio público
         response.url().endsWith('/api/v1/clinic/site/publish'),
     );
     await page.getByRole('button', { name: 'Publicar' }).click();
+    await page.getByRole('button', { name: 'Publicar ahora' }).click();
     const published = await publishResponse;
     expect(published.status()).toBe(200);
     expect(((await published.json()) as SiteDocumentDto).hasUnpublishedChanges).toBe(false);

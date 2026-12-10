@@ -21,21 +21,39 @@ import { TextField } from '../../../../shared/ui/field';
             </div>
           }
         </div>
-        <div class="flex flex-col gap-2">
-          <label
-            class="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-md border border-border bg-secondary px-3 text-sm font-medium text-secondary-foreground transition-colors hover:bg-secondary/80 focus-within:ring-2 focus-within:ring-ring"
-          >
-            <svg lucideUpload class="size-4" aria-hidden="true"></svg>
-            <span>Subir imagen</span>
-            <input
-              [id]="fieldId() + '-file'"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              class="sr-only"
-              (change)="onFile($event)"
-            />
-          </label>
-          <p class="text-xs text-muted-foreground">JPG, PNG o WebP. Máximo 5 MB.</p>
+        <div class="flex min-w-0 flex-col gap-2">
+          <p class="truncate text-sm font-medium text-foreground">
+            @if (fileName()) {
+              {{ fileName() }}
+            } @else {
+              Sin imagen
+            }
+          </p>
+          <p class="text-xs text-muted-foreground">JPG, PNG o WebP · máx. 5 MB</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <label
+              class="inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-md border border-border bg-secondary px-3 text-sm font-medium text-secondary-foreground transition-colors hover:bg-secondary/80 focus-within:ring-2 focus-within:ring-ring"
+            >
+              <svg lucideUpload class="size-4" aria-hidden="true"></svg>
+              <span>Cambiar</span>
+              <input
+                [id]="fieldId() + '-file'"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                class="sr-only"
+                (change)="onFile($event)"
+              />
+            </label>
+            @if (previewUrl()) {
+              <button
+                type="button"
+                class="inline-flex min-h-10 items-center justify-center rounded-md px-3 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
+                (click)="clearImage()"
+              >
+                Quitar
+              </button>
+            }
+          </div>
           @if (uploading()) {
             <p role="status" aria-live="polite" class="text-xs font-medium text-muted-foreground">Subiendo la imagen…</p>
           }
@@ -73,6 +91,15 @@ export class SiteImageField {
     return url === '' ? '' : resolveImageUrl(url);
   });
 
+  protected readonly fileName = computed(() => {
+    const url = this.image().url;
+    if (url === '') {
+      return '';
+    }
+    const segment = url.split('/').pop() ?? '';
+    return segment.split('?')[0];
+  });
+
   protected onFile(event: Event): void {
     const inputElement = event.target as HTMLInputElement;
     const selected = inputElement.files?.[0];
@@ -80,6 +107,10 @@ export class SiteImageField {
       this.file.emit(selected);
     }
     inputElement.value = '';
+  }
+
+  protected clearImage(): void {
+    this.imageChange.emit({ ...this.image(), url: '' });
   }
 
   protected onAltChange(alt: string): void {

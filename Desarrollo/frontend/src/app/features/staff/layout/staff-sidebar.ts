@@ -20,7 +20,6 @@ import {
 import { ClinicConfigService } from '../../../core/clinic/clinic-config.service';
 import { AppStore } from '../../../core/services/app-store.service';
 import { cn } from '../../../shared/ui/class-names';
-import { Logo } from '../../../shared/ui/logo';
 import { sidebarGroupsFor } from '../staff-sections';
 import { StaffUserMenu } from './staff-user-menu';
 
@@ -42,7 +41,6 @@ const ICON_LINK = 'justify-center px-0';
   imports: [
     RouterLink,
     RouterLinkActive,
-    Logo,
     StaffUserMenu,
     LucideCalendarDays,
     LucideClipboardList,
@@ -80,12 +78,28 @@ const ICON_LINK = 'justify-center px-0';
             </span>
           </a>
         } @else {
-          <div class="flex min-w-0 flex-col gap-1">
-            <app-logo [href]="home()" />
-            @if (clinicName(); as name) {
-              <p class="min-w-0 break-words text-xs font-medium text-muted-foreground">{{ name }}</p>
-            }
-          </div>
+          <a
+            [routerLink]="home()"
+            class="flex min-w-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+            [attr.aria-label]="clinicBrandLabel()"
+          >
+            <span
+              data-testid="sidebar-clinic-mark"
+              class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-sm font-semibold text-primary-foreground"
+            >
+              @if (clinicLogo(); as logoUrl) {
+                <img [src]="logoUrl" alt="" class="size-full object-contain" />
+              } @else {
+                <span aria-hidden="true">{{ clinicInitials() }}</span>
+              }
+            </span>
+            <span class="flex min-w-0 flex-col">
+              @if (clinicName(); as name) {
+                <span class="min-w-0 truncate text-sm font-semibold text-foreground">{{ name }}</span>
+              }
+              <span class="text-xs text-muted-foreground">Panel del personal</span>
+            </span>
+          </a>
         }
       </div>
 

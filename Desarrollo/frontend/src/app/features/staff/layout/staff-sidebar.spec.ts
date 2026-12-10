@@ -79,10 +79,13 @@ describe('StaffSidebar', () => {
   it('follows the shared brand in the expanded header without a reload', () => {
     const fixture = mount();
     const el = fixture.nativeElement as HTMLElement;
-    const logo = () => el.querySelector('app-logo img') as HTMLImageElement;
+    const mark = () => el.querySelector('[data-testid="sidebar-clinic-mark"]') as HTMLElement;
 
-    expect(logo().src).toBe(PUBLIC_CLINIC.branding.logoUrl);
+    expect((mark().querySelector('img') as HTMLImageElement).src).toBe(
+      PUBLIC_CLINIC.branding.logoUrl,
+    );
     expect(text(el)).toContain('Villadent');
+    expect(text(el)).toContain('Panel del personal');
 
     config.set({
       ...PUBLIC_CLINIC,
@@ -92,6 +95,8 @@ describe('StaffSidebar', () => {
     fixture.detectChanges();
 
     expect(text(el)).toContain('Clínica Nueva');
-    expect(logo().src.endsWith('brand/agendapro-logo.svg')).toBe(true);
+    expect(text(el)).toContain('Panel del personal');
+    expect(mark().querySelector('img')).toBeNull();
+    expect(text(mark()).length).toBeGreaterThan(0);
   });
 });

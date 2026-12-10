@@ -19,6 +19,14 @@ export interface SiteImageDto {
   url: string;
 }
 
+/** Published version of the site (S8): one saved copy per publish. */
+export interface SiteVersionDto {
+  id: number;
+  note: string | null;
+  publishedAt: string;
+  publishedBy: string;
+}
+
 /**
  * Client of the site endpoints (S5). It reuses the bearer token of the staff session
  * through {@link ClinicApi.staffHeaders} so both clients share one credential.
@@ -38,8 +46,20 @@ export class SiteApi {
     );
   }
 
-  publish(): Promise<SiteDocumentDto> {
-    return this.request(this.http.post<SiteDocumentDto>('/api/v1/clinic/site/publish', {}, { headers: this.auth() }));
+  publish(note?: string): Promise<SiteDocumentDto> {
+    const trimmed = note?.trim();
+    const body = trimmed ? { note: trimmed } : {};
+    return this.request(this.http.post<SiteDocumentDto>('/api/v1/clinic/site/publish', body, { headers: this.auth() }));
+  }
+
+  versions(): Promise<SiteVersionDto[]> {
+    return this.request(this.http.get<SiteVersionDto[]>('/api/v1/clinic/site/versions', { headers: this.auth() }));
+  }
+
+  restoreVersion(id: number): Promise<SiteDocumentDto> {
+    return this.request(
+      this.http.post<SiteDocumentDto>(`/api/v1/clinic/site/versions/${id}/restore`, {}, { headers: this.auth() }),
+    );
   }
 
   discard(): Promise<SiteDocumentDto> {

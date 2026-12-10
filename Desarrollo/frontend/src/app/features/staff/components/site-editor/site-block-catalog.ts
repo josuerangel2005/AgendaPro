@@ -2,27 +2,39 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { SiteBlock, SiteBlockType } from '../../../../core/clinic/site-content';
 import { BLOCK_CATALOG, BLOCK_TYPE_LABELS } from './site-editor-model';
 
+const BLOCK_DESCRIPTIONS: Record<SiteBlockType, string> = {
+  hero: 'Título principal, imagen y botones de acción.',
+  quickInfo: 'Horario, teléfono y dirección de un vistazo.',
+  booking: 'Formulario de reserva de citas.',
+  services: 'Lista de servicios con sus precios.',
+  team: 'Presenta a los profesionales de la clínica.',
+  hoursLocation: 'Horarios, mapa y cómo llegar.',
+  contact: 'Datos de contacto y formulario de mensaje.',
+  text: 'Un bloque de texto libre.',
+  imageText: 'Una imagen junto a un texto.',
+  gallery: 'Una colección de imágenes.',
+  faq: 'Preguntas y respuestas frecuentes.',
+  cta: 'Invita a reservar o llamar.',
+  testimonials: 'Opiniones cortas de pacientes.',
+};
+
 @Component({
   selector: 'app-site-block-catalog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-2' },
+  host: { class: 'flex flex-col gap-3' },
   template: `
-    <span id="site-catalog-label" class="text-sm font-medium text-foreground">Agregar bloque</span>
+    <span id="site-catalog-label" class="sr-only">Agregar bloque</span>
     <input
       type="search"
       aria-label="Buscar bloque"
       placeholder="Buscar un bloque…"
-      class="h-9 w-full rounded-md border border-input bg-muted px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      class="h-10 w-full rounded-md border border-input bg-muted px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
       (input)="onSearch($event)"
       (keydown.arrowDown)="focusFirst($event)"
     />
-    <div
-      role="listbox"
-      aria-labelledby="site-catalog-label"
-      class="max-h-56 overflow-y-auto rounded-md border border-input bg-card"
-    >
+    <div role="listbox" aria-labelledby="site-catalog-label" class="grid gap-2 sm:grid-cols-2">
       @if (filtered().length === 0) {
-        <p class="px-3 py-2 text-sm text-muted-foreground">Sin resultados.</p>
+        <p class="col-span-full px-3 py-4 text-sm text-muted-foreground">No hay bloques que coincidan.</p>
       }
       @for (type of filtered(); track type; let i = $index) {
         <button
@@ -30,12 +42,20 @@ import { BLOCK_CATALOG, BLOCK_TYPE_LABELS } from './site-editor-model';
           role="option"
           [id]="'site-catalog-option-' + type"
           [attr.aria-selected]="false"
+          [attr.aria-disabled]="isAdded(type)"
+          [disabled]="isAdded(type)"
           [tabIndex]="i === activeIndex() ? 0 : -1"
-          class="flex w-full items-center px-3 py-2 text-left text-sm text-foreground outline-none hover:bg-secondary focus-visible:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          class="flex min-h-24 flex-col items-start gap-1 rounded-2xl border border-border bg-card p-3 text-left outline-none hover:border-primary/40 hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
           (click)="choose(type)"
           (keydown)="onKeydown($event, i)"
         >
-          {{ labelOf(type) }}
+          <span class="flex w-full items-center justify-between gap-2">
+            <span class="text-sm font-medium text-foreground">{{ labelOf(type) }}</span>
+            @if (isAdded(type)) {
+              <span class="rounded-full bg-secondary px-1.5 text-[11px] font-medium text-muted-foreground">En la página</span>
+            }
+          </span>
+          <span class="text-xs text-muted-foreground">{{ descriptionOf(type) }}</span>
         </button>
       }
     </div>
@@ -49,10 +69,7 @@ export class SiteBlockCatalog {
   protected readonly query = signal('');
   protected readonly activeIndex = signal(0);
 
-  protected readonly available = computed<readonly SiteBlockType[]>(() => {
-    const hasBooking = this.blocks().some((block) => block.type === 'booking');
-    return BLOCK_CATALOG.filter((type) => type !== 'booking' || !hasBooking);
-  });
+  protected readonly available = computed<readonly SiteBlockType[]>(() => BLOCK_CATALOG);
 
   protected readonly filtered = computed<readonly SiteBlockType[]>(() => {
     const query = this.query().trim().toLowerCase();
@@ -66,12 +83,23 @@ export class SiteBlockCatalog {
     return BLOCK_TYPE_LABELS[type];
   }
 
+  protected descriptionOf(type: SiteBlockType): string {
+    return BLOCK_DESCRIPTIONS[type];
+  }
+
+  protected isAdded(type: SiteBlockType): boolean {
+    return type === 'booking' && this.blocks().some((block) => block.type === 'booking');
+  }
+
   protected onSearch(event: Event): void {
     this.query.set((event.target as HTMLInputElement).value);
     this.activeIndex.set(0);
   }
 
   protected choose(type: SiteBlockType): void {
+    if (this.isAdded(type)) {
+      return;
+    }
     this.add.emit(type);
     this.query.set('');
     this.activeIndex.set(0);
@@ -93,10 +121,12 @@ export class SiteBlockCatalog {
     }
     switch (event.key) {
       case 'ArrowDown':
+      case 'ArrowRight':
         event.preventDefault();
         this.focusOption(Math.min(index + 1, options.length - 1));
         break;
       case 'ArrowUp':
+      case 'ArrowLeft':
         event.preventDefault();
         this.focusOption(Math.max(index - 1, 0));
         break;
