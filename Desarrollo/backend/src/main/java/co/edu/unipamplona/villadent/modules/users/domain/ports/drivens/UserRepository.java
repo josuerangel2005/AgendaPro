@@ -2,6 +2,7 @@ package co.edu.unipamplona.villadent.modules.users.domain.ports.drivens;
 
 import co.edu.unipamplona.villadent.modules.users.domain.model.Role;
 import co.edu.unipamplona.villadent.modules.users.domain.model.User;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -54,4 +55,10 @@ public interface UserRepository {
     User changeRoles(Long userId, Set<Role> roles);
 
     User save(User user);
+
+    /**
+     * RNF08: remembers the last successful sign-in. Only the moment is written, so the
+     * rest of the account is never touched by this bookkeeping update.
+     */
+    void recordSuccessfulLogin(Long clinicId, Long userId, Instant at);
 }

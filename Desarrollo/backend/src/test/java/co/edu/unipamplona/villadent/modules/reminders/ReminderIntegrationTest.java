@@ -153,7 +153,7 @@ class ReminderIntegrationTest {
 
     private void saveConfirmationCredentials(long clinicId) {
         clinics.saveWhatsAppCredentials(clinicId, new WhatsAppCredentials(
-                "demo-phone-number-id", "573000000000", cipher.encrypt("token"),
+                "demo-phone-number-id", "573000000000", cipher.encrypt(clinicId, "token"),
                 "recordatorio_demo", "verificacion_demo", "confirmacion_demo", "es", true));
     }
 
@@ -397,7 +397,7 @@ class ReminderIntegrationTest {
             long clinicB = TenantTestSupport.createClinic(
                     jdbcTemplate, "delivery-" + UUID.randomUUID(), "Clinic B", true);
             TenantContext.runWith(clinicB, () -> clinics.saveWhatsAppCredentials(clinicB, new WhatsAppCredentials(
-                    "delivery-clinic-b", "573000000001", cipher.encrypt("token"),
+                    "delivery-clinic-b", "573000000001", cipher.encrypt(clinicB, "token"),
                     "recordatorio_demo", "verificacion_demo", "confirmacion_demo", "es", true)));
             receipt("delivery-clinic-b", messageId, "failed", 1792508400);
             assertThat(reminders.findById(id).orElseThrow().status()).isEqualTo(ReminderStatus.ENVIADO);

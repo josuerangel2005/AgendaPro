@@ -7,6 +7,7 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.model.EmailCredential
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ReminderTimes;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.WhatsAppCredentials;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ClinicDataExport;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ClinicMetrics;
 import co.edu.unipamplona.villadent.modules.users.domain.model.Role;
 import co.edu.unipamplona.villadent.modules.users.domain.model.User;
 import java.time.Instant;
@@ -119,6 +120,14 @@ public interface PlatformClinicRepository {
      * {@link #purgeClinic(long, Instant)} removes their rows.
      */
     ClinicImageAssets findImageAssets(long clinicId);
+
+    /**
+     * RNF08, S5: usage counters of one clinic. The month range is already resolved in the
+     * clinic's time zone by the use case, and {@code windowStart} is the inclusive lower
+     * bound of the 30-day reminder window.
+     */
+    ClinicMetrics findMetrics(
+            long clinicId, LocalDate monthStart, LocalDate monthEnd, Instant windowStart);
 
     /**
      * Deletes every clinic-scoped row of a suspended clinic and leaves a tombstone,

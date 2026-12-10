@@ -73,6 +73,9 @@ public class UserJpaEntity {
     @Column(name = "totp_ultimo_paso", insertable = false, updatable = false)
     private Long mfaLastStep;
 
+    @Column(name = "ultimo_acceso_en", insertable = false, updatable = false)
+    private Instant lastLoginAt;
+
     @CreationTimestamp
     @Column(name = "creado_en", nullable = false, updatable = false)
     private Instant createdAt;
@@ -155,6 +158,14 @@ public class UserJpaEntity {
 
     public Long getMfaLastStep() {
         return mfaLastStep;
+    }
+
+    public Instant getLastLoginAt() {
+        return lastLoginAt;
+    }
+
+    public void setLastLoginAt(Instant lastLoginAt) {
+        this.lastLoginAt = lastLoginAt;
     }
 
     public Long getClinicId() {

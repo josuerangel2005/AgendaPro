@@ -25,6 +25,16 @@ public class RateLimitConfiguration {
      */
     private static final int RATE_LIMIT_FILTER_ORDER = -95;
 
+    /**
+     * The per-clinic brake needs the clinic, so it runs after tenancy resolution at
+     * -90. Running before it would count every public request as "no clinic" and let
+     * the per-clinic quota be bypassed.
+     */
+    private static final int CLINIC_RATE_LIMIT_FILTER_ORDER = -89;
+
+    /** Both per-clinic quotas are per minute. */
+    private static final Duration CLINIC_WINDOW = Duration.ofMinutes(1);
+
     /** Both public quotas are per hour, the window of the counter. */
     private static final Duration PUBLIC_WINDOW = Duration.ofHours(1);
 
@@ -102,6 +112,46 @@ public class RateLimitConfiguration {
         FilterRegistrationBean<ClinicSignupRateLimitFilter> registration =
                 new FilterRegistrationBean<>(filter);
         registration.setOrder(RATE_LIMIT_FILTER_ORDER);
+        return registration;
+    }
+
+    /** Own counter for the authenticated staff quota of each clinic. */
+    @Bean
+    public SlidingWindowRateLimiter clinicStaffRateLimiter(Clock clock) {
+        return new SlidingWindowRateLimiter(clock, CLINIC_WINDOW);
+    }
+
+    /** Own counter for the public quota of each clinic and client address. */
+    @Bean
+    public SlidingWindowRateLimiter clinicPublicRateLimiter(Clock clock) {
+        return new SlidingWindowRateLimiter(clock, CLINIC_WINDOW);
+    }
+
+    @Bean
+    public ClinicRateLimitFilter clinicRateLimitFilter(
+            SlidingWindowRateLimiter clinicStaffRateLimiter,
+            SlidingWindowRateLimiter clinicPublicRateLimiter,
+            ClientIpResolver clientIpResolver,
+            ObjectMapper objectMapper,
+            @Value("${app.rate-limit.enabled:true}") boolean enabled,
+            @Value("${app.rate-limit.clinic-staff-per-minute:600}") int staffPerMinute,
+            @Value("${app.rate-limit.clinic-public-per-minute:600}") int publicPerMinute) {
+        return new ClinicRateLimitFilter(
+                clinicStaffRateLimiter,
+                clinicPublicRateLimiter,
+                clientIpResolver,
+                objectMapper,
+                enabled,
+                staffPerMinute,
+                publicPerMinute);
+    }
+
+    @Bean
+    public FilterRegistrationBean<ClinicRateLimitFilter> clinicRateLimitFilterRegistration(
+            ClinicRateLimitFilter filter) {
+        FilterRegistrationBean<ClinicRateLimitFilter> registration =
+                new FilterRegistrationBean<>(filter);
+        registration.setOrder(CLINIC_RATE_LIMIT_FILTER_ORDER);
         return registration;
     }
 }

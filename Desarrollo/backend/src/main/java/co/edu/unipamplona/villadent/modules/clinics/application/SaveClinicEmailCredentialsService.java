@@ -44,7 +44,7 @@ public class SaveClinicEmailCredentialsService implements SaveClinicEmailCredent
         String senderName = optionalText(command.senderName(), 120,
                 "El nombre del remitente no puede superar 120 caracteres.");
         EmailCredentials credentials = new EmailCredentials(
-                host, port, user, cipher.encrypt(secret), sender, senderName, true);
+                host, port, user, cipher.encrypt(clinicId, secret), sender, senderName, true);
         clinics.saveEmailCredentials(clinicId, credentials, command.createdBy());
         cache.invalidate(clinicId);
         return new ClinicEmailCredentialsResult(

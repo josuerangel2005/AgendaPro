@@ -4,6 +4,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -65,8 +66,8 @@ class CompleteWhatsAppEmbeddedSignupServiceTest {
         when(repository.findIntent(intent.id())).thenReturn(Optional.of(intent));
         when(repository.findConnection(7L)).thenReturn(Optional.empty());
         when(client.exchangeCode(eq("code-123"), any())).thenReturn(ACCESS_TOKEN);
-        when(cipher.encrypt(anyString())).thenAnswer(call ->
-                ("enc:" + new StringBuilder(call.getArgument(0)).reverse()).getBytes(UTF_8));
+        when(cipher.encrypt(anyLong(), anyString())).thenAnswer(call ->
+                ("enc:" + new StringBuilder(call.getArgument(1)).reverse()).getBytes(UTF_8));
     }
 
     @Test

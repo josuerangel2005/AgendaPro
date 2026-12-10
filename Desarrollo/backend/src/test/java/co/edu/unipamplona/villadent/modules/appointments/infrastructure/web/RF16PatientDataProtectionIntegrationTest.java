@@ -117,7 +117,7 @@ class RF16PatientDataProtectionIntegrationTest {
     @BeforeEach
     void setUp() {
         clinics.saveWhatsAppCredentials(TenantContext.DEFAULT_CLINIC_ID, new WhatsAppCredentials(
-                "demo-phone-number-id", "573000000000", cipher.encrypt("token"),
+                "demo-phone-number-id", "573000000000", cipher.encrypt(TenantContext.DEFAULT_CLINIC_ID, "token"),
                 "recordatorio_cita", "verificacion_demo", "confirmacion_cita", "es", true));
         dentist = dentists.save(Dentist.create(
                 "Dra. Camila Ortiz " + UUID.randomUUID(), "Ortodoncia", null));

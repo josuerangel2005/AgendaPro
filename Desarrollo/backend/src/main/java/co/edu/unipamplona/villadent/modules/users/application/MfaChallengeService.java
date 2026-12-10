@@ -76,12 +76,15 @@ public class MfaChallengeService implements VerifyMfaLoginUseCase {
             throw new InvalidMfaCodeException();
         }
         IssuedToken token = tokenGenerator.issue(user);
+        users.recordSuccessfulLogin(user.clinicId(), user.id(), now);
         return new LoginResult(token.token(), token.expiresInSeconds(), user, null);
     }
 
     private boolean acceptsTotp(User user, String code, Instant now) {
         long lastStep = user.mfaLastStep() == null ? Long.MIN_VALUE : user.mfaLastStep();
-        OptionalLong step = totp.match(cipher.decrypt(user.mfaSecretCiphertext()), code, now, lastStep);
+        OptionalLong step = totp.match(
+                cipher.decrypt(CredentialCipher.bindingId(user.clinicId()), user.mfaSecretCiphertext()),
+                code, now, lastStep);
         return step.isPresent() && store.claimStep(user.clinicId(), user.id(), step.getAsLong());
     }
 

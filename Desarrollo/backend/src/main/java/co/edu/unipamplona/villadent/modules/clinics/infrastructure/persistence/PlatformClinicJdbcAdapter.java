@@ -10,6 +10,7 @@ import co.edu.unipamplona.villadent.modules.audit.domain.model.AuditTargetType;
 import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryCommand;
 import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ClinicDataExport;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ClinicMetrics;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.PlatformClinicRepository;
 import co.edu.unipamplona.villadent.modules.clinics.domain.error.ClinicNotFoundException;
 import co.edu.unipamplona.villadent.shared.error.ConflictException;
@@ -477,6 +478,39 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
                  where id_clinica = ? and foto_public_id is not null
                 """, String.class, clinicId);
         return new ClinicImageAssets(gallery, assistants, dentists);
+    }
+
+    @Override
+    public ClinicMetrics findMetrics(
+            long clinicId, LocalDate monthStart, LocalDate monthEnd, Instant windowStart) {
+        return jdbc.queryForObject("""
+                select
+                  (select count(*) from citas c
+                    where c.id_clinica = ? and c.fecha between ? and ?
+                      and c.estado <> 'CANCELADA') as citas_mes,
+                  (select count(*) from pacientes p where p.id_clinica = ?) as pacientes,
+                  (select count(*) from odontologos d
+                    where d.id_clinica = ? and d.activo = true) as odontologos,
+                  (select count(*) from recordatorios r
+                    where r.id_clinica = ? and r.estado_envio = 'ENVIADO'
+                      and r.fecha_envio >= ?) as enviados,
+                  (select count(*) from recordatorios r
+                    where r.id_clinica = ? and r.estado_envio = 'FALLIDO'
+                      and coalesce(r.fecha_envio, r.actualizado_en) >= ?) as fallidos,
+                  (select max(u.ultimo_acceso_en) from usuarios u
+                    where u.id_clinica = ?) as ultimo_acceso
+                """, (rs, rowNum) -> new ClinicMetrics(
+                        rs.getLong("citas_mes"),
+                        rs.getLong("pacientes"),
+                        rs.getLong("odontologos"),
+                        rs.getLong("enviados"),
+                        rs.getLong("fallidos"),
+                        instant(rs.getTimestamp("ultimo_acceso"))),
+                clinicId, java.sql.Date.valueOf(monthStart), java.sql.Date.valueOf(monthEnd),
+                clinicId, clinicId,
+                clinicId, Timestamp.from(windowStart),
+                clinicId, Timestamp.from(windowStart),
+                clinicId);
     }
 
     @Override

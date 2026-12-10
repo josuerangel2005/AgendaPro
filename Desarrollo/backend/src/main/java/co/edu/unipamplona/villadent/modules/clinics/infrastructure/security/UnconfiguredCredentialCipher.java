@@ -16,12 +16,17 @@ public class UnconfiguredCredentialCipher implements CredentialCipher {
                     + "las credenciales de WhatsApp no se pueden leer ni guardar.";
 
     @Override
-    public byte[] encrypt(String plaintext) {
+    public byte[] encrypt(long clinicId, String plaintext) {
         throw new IllegalStateException(MISSING_KEY_MESSAGE);
     }
 
     @Override
-    public String decrypt(byte[] ciphertext) {
+    public String decrypt(long clinicId, byte[] ciphertext) {
+        throw new IllegalStateException(MISSING_KEY_MESSAGE);
+    }
+
+    @Override
+    public boolean isCurrent(long clinicId, byte[] ciphertext) {
         throw new IllegalStateException(MISSING_KEY_MESSAGE);
     }
 }

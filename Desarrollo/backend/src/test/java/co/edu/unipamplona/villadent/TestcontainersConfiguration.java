@@ -151,7 +151,7 @@ public class TestcontainersConfiguration {
                         activo = TRUE
                 """,
                 TenantContext.DEFAULT_CLINIC_ID, "demo-phone-number-id", "573160992256",
-                cipher.encrypt("test-token"), "recordatorio_cita");
+                cipher.encrypt(TenantContext.DEFAULT_CLINIC_ID, "test-token"), "recordatorio_cita");
     }
 
     private static DataSource pool(
