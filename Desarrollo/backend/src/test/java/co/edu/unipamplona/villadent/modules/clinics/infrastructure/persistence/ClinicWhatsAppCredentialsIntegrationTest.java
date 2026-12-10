@@ -61,7 +61,7 @@ class ClinicWhatsAppCredentialsIntegrationTest {
     @Test
     @DisplayName("The credentials row is encrypted at rest and decrypted by the port")
     void storesEncryptedAndReadsDecrypted() {
-        byte[] encrypted = cipher.encrypt("token-real");
+        byte[] encrypted = cipher.encrypt(CLINIC_ID, "token-real");
         clinics.saveWhatsAppCredentials(CLINIC_ID, new WhatsAppCredentials(
                 "1099" + UUID.randomUUID().toString().substring(0, 8),
                 "573001234567", encrypted, "recordatorio", "verificacion", null, "es", true));

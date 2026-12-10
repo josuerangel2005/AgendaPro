@@ -48,7 +48,7 @@ public class SaveClinicWhatsAppCredentialsService implements SaveClinicWhatsAppC
         WhatsAppCredentials credentials = new WhatsAppCredentials(
                 phoneNumberId,
                 businessNumber,
-                cipher.encrypt(requireToken(command.token())),
+                cipher.encrypt(clinicId, requireToken(command.token())),
                 reminderTemplate,
                 optionalText(command.verificationTemplate()),
                 optionalText(command.confirmationTemplate()),

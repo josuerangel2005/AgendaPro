@@ -92,6 +92,6 @@ class ClinicEmailCredentialsIntegrationTest {
     private EmailCredentials stored(String secret, boolean active) {
         return new EmailCredentials(
                 "smtp.villadent.test", 587, "clinica@villadent.test",
-                cipher.encrypt(secret), "citas@villadent.test", "Villadent", active);
+                cipher.encrypt(CLINIC_ID, secret), "citas@villadent.test", "Villadent", active);
     }
 }

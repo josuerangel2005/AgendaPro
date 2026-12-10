@@ -25,10 +25,10 @@ class UnconfiguredCredentialsKeyStartupTest {
     @Test
     void startsWithoutAKeyAndRefusesCredentialOperations() {
         assertThat(cipher).isInstanceOf(UnconfiguredCredentialCipher.class);
-        assertThatThrownBy(() -> cipher.encrypt("token-privado"))
+        assertThatThrownBy(() -> cipher.encrypt(1L, "token-privado"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("APP_CREDENTIALS_KEY");
-        assertThatThrownBy(() -> cipher.decrypt(new byte[] {1, 2, 3}))
+        assertThatThrownBy(() -> cipher.decrypt(1L, new byte[] {1, 2, 3}))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("APP_CREDENTIALS_KEY");
     }

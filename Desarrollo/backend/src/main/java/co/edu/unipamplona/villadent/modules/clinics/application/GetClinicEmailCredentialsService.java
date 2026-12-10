@@ -1,5 +1,6 @@
 package co.edu.unipamplona.villadent.modules.clinics.application;
 
+import co.edu.unipamplona.villadent.modules.clinics.domain.error.CredentialDecryptionException;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicEmailCredentials;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.EmailCredentials;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetClinicEmailCredentialsUseCase;
@@ -54,7 +55,7 @@ public class GetClinicEmailCredentialsService implements GetClinicEmailCredentia
         cache.remove(clinicId);
         return clinics.findEmailCredentials(clinicId)
                 .filter(EmailCredentials::active)
-                .map(credentials -> decrypt(clinicId, credentials))
+                .flatMap(credentials -> decryptSafely(clinicId, credentials))
                 .map(credentials -> {
                     cache.put(clinicId, new CachedCredentials(credentials, clock.instant().plus(CACHE_TTL)));
                     return credentials;
@@ -75,13 +76,27 @@ public class GetClinicEmailCredentialsService implements GetClinicEmailCredentia
         }
     }
 
+    /**
+     * A ciphertext that cannot be authenticated (it belongs to another clinic, was
+     * tampered with, or no configured key can read it) is reported as "not
+     * configured" instead of failing the request: the clinic has to register its
+     * mailbox again, and the failure never leaks the secret of another clinic.
+     */
+    private Optional<ClinicEmailCredentials> decryptSafely(long clinicId, EmailCredentials stored) {
+        try {
+            return Optional.of(decrypt(clinicId, stored));
+        } catch (CredentialDecryptionException failure) {
+            return Optional.empty();
+        }
+    }
+
     private ClinicEmailCredentials decrypt(Long clinicId, EmailCredentials stored) {
         return new ClinicEmailCredentials(
                 clinicId,
                 stored.host(),
                 stored.port(),
                 stored.user(),
-                cipher.decrypt(stored.encryptedSecret()),
+                cipher.decrypt(clinicId, stored.encryptedSecret()),
                 stored.sender(),
                 stored.senderName(),
                 stored.active());

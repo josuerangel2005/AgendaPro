@@ -10,14 +10,14 @@ class UnconfiguredCredentialCipherTest {
 
     @Test
     void refusesToEncryptWithoutAKey() {
-        assertThatThrownBy(() -> cipher.encrypt("token-privado"))
+        assertThatThrownBy(() -> cipher.encrypt(1L, "token-privado"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("APP_CREDENTIALS_KEY");
     }
 
     @Test
     void refusesToDecryptWithoutAKey() {
-        assertThatThrownBy(() -> cipher.decrypt(new byte[] {1, 2, 3}))
+        assertThatThrownBy(() -> cipher.decrypt(1L, new byte[] {1, 2, 3}))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("APP_CREDENTIALS_KEY");
     }

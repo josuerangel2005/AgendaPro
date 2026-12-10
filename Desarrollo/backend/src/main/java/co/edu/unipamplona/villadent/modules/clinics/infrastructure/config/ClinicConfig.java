@@ -330,10 +330,11 @@ public class ClinicConfig {
 
     @Bean
     public CredentialCipher credentialCipher(
-            @Value("${app.credentials-key:}") String credentialsKey) {
+            @Value("${app.credentials-key:}") String credentialsKey,
+            @Value("${app.credentials-key-previous:}") String previousKey) {
         if (credentialsKey == null || credentialsKey.isBlank()) {
             return new UnconfiguredCredentialCipher();
         }
-        return new AesGcmCredentialCipher(credentialsKey);
+        return new AesGcmCredentialCipher(credentialsKey, previousKey);
     }
 }
