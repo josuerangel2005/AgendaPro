@@ -1,5 +1,5 @@
 import { expect, test } from './support/fixtures';
-import type { APIRequestContext } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
 import { DEMO_AUXILIAR, loginApi } from './support/api';
 import { CLINIC_A_ORIGIN, CLINIC_B_SLUG } from './support/hosts';
 import { loginAsAdmin } from './support/ui';
@@ -21,6 +21,7 @@ interface SiteBlock {
 
 interface SiteContent {
   blocks: SiteBlock[];
+  [key: string]: unknown;
 }
 
 interface SiteDocumentDto {
@@ -34,6 +35,13 @@ interface SiteDocumentDto {
 interface HeroData {
   title: string;
   image: { url: string; alt: string };
+}
+
+interface SiteVersion {
+  id: number;
+  note: string | null;
+  publishedAt: string;
+  publishedBy: string;
 }
 
 /** A real 1x1 PNG: the editor and backend only accept JPG/PNG/WebP by magic bytes. */
@@ -65,6 +73,103 @@ async function publicSite(api: APIRequestContext, slug?: string): Promise<SiteCo
   });
   expect(response.status()).toBe(200);
   return ((await response.json()) as { site: SiteContent }).site;
+}
+
+async function siteVersions(api: APIRequestContext, token: string): Promise<SiteVersion[]> {
+  const response = await api.get('/api/v1/clinic/site/versions', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  expect(response.status()).toBe(200);
+  return (await response.json()) as SiteVersion[];
+}
+
+/** A copy of the draft document with another hero title, ready to PUT as the draft. */
+function draftWithHeroTitle(document: SiteDocumentDto, title: string): SiteContent {
+  return {
+    ...document.draft,
+    blocks: document.draft.blocks.map((block) =>
+      block.type === 'hero' ? { ...block, data: { ...block.data, title } } : block,
+    ),
+  };
+}
+
+async function saveDraftViaApi(
+  api: APIRequestContext,
+  auth: Record<string, string>,
+  content: SiteContent,
+  draftVersion: number,
+): Promise<void> {
+  const response = await api.put('/api/v1/clinic/site/draft', {
+    headers: auth,
+    data: { content, draftVersion },
+  });
+  expect(response.status()).toBe(200);
+}
+
+async function publishViaApi(
+  api: APIRequestContext,
+  auth: Record<string, string>,
+  note?: string,
+): Promise<void> {
+  const response = await api.post('/api/v1/clinic/site/publish', {
+    headers: auth,
+    data: note ? { note } : {},
+  });
+  expect(response.status()).toBe(200);
+}
+
+/** Returns clinic A to the document captured before the test and republishes it. */
+async function restoreOriginalSite(
+  api: APIRequestContext,
+  token: string,
+  originalDocument: SiteDocumentDto,
+): Promise<void> {
+  const auth = { Authorization: `Bearer ${token}` };
+  const current = await siteDocument(api, token);
+  await saveDraftViaApi(api, auth, originalDocument.draft, current.draftVersion);
+  await publishViaApi(api, auth);
+}
+
+async function selectHeroBlock(page: Page): Promise<void> {
+  await page
+    .locator('app-site-block-list')
+    .getByRole('button', { name: /^Portada/ })
+    .click();
+}
+
+async function saveDraftFromEditor(page: Page): Promise<void> {
+  const saved = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'PUT' &&
+      response.url().endsWith('/api/v1/clinic/site/draft'),
+  );
+  await page.getByRole('button', { name: 'Guardar borrador' }).click();
+  expect((await saved).status()).toBe(200);
+}
+
+/** Opens the publish dialog, optionally types a note, publishes and waits for the toast. */
+async function publishFromDialog(page: Page, note?: string): Promise<void> {
+  await page.getByRole('button', { name: 'Publicar' }).click();
+  const dialog = page.getByRole('dialog');
+  const noteField = dialog.getByLabel(/^Nota de la versión/);
+  await expect(noteField).toBeVisible();
+  if (note !== undefined) {
+    await noteField.fill(note);
+  }
+
+  const published = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' &&
+      response.url().endsWith('/api/v1/clinic/site/publish'),
+  );
+  await dialog.getByRole('button', { name: 'Publicar ahora' }).click();
+  expect((await published).status()).toBe(200);
+  await expect(page.getByText('Cambios publicados.', { exact: true })).toBeVisible();
+}
+
+/** Version rows inside «Versiones»: the breadcrumb list items have no restore button. */
+function versionRows(page: Page) {
+  return page.getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Restaurar' }) });
 }
 
 test('CP-RF20-02: edita el hero, guarda el borrador y publica; el sitio público y la otra clínica quedan como deben', async ({
@@ -168,5 +273,152 @@ test('CP-RF20-02: edita el hero, guarda el borrador y publica; el sitio público
     expect(restored.status()).toBe(200);
     const republished = await api.post('/api/v1/clinic/site/publish', { headers: auth });
     expect(republished.status()).toBe(200);
+  }
+});
+
+/**
+ * CP-RF20-13 (S8/S10): every publish records an immutable version. Publishing with a note
+ * stores that note, publishing without one stores `null` and the list falls back to
+ * «Actualización del sitio». «Versiones» lists the newest first, shows the author and marks
+ * the live one with «En línea».
+ */
+test('CP-RF20-13: publicar con una nota agrega una versión a «Versiones»', async ({ api, page }) => {
+  const session = await loginApi(api, DEMO_AUXILIAR.email, DEMO_AUXILIAR.password);
+  const originalDocument = await siteDocument(api, session.token);
+
+  const withNoteTitle = `Portada con nota RF20 ${Date.now()}`;
+  const withNote = `Nota de versión RF20 ${Date.now()}`;
+  const withoutNoteTitle = `Portada sin nota RF20 ${Date.now()}`;
+
+  try {
+    await loginAsAdmin(page);
+    await page.goto('/panel/configuracion/sitio');
+    await expect(page.getByRole('heading', { name: 'Página de inicio' })).toBeVisible();
+
+    // 1. Publish with a note typed into the «Nota de la versión» dialog.
+    await selectHeroBlock(page);
+    await page.locator('#site-block-title').fill(withNoteTitle);
+    await saveDraftFromEditor(page);
+    await publishFromDialog(page, withNote);
+
+    // 2. Publish once more without a note: the note is optional and a version is still recorded.
+    await page.locator('#site-block-title').fill(withoutNoteTitle);
+    await saveDraftFromEditor(page);
+    await publishFromDialog(page);
+
+    // 3. «Versiones» shows the newest first, with note, author and the «En línea» badge.
+    await page.getByRole('tab', { name: 'Versiones' }).click();
+    await expect(page.getByRole('heading', { name: 'Versiones' })).toBeVisible();
+    const rows = versionRows(page);
+    const newest = rows.first();
+    await expect(newest).toContainText('Actualización del sitio');
+    await expect(newest).toContainText('En línea');
+    await expect(newest).toContainText(session.user.name);
+
+    const notedRow = rows.filter({ hasText: withNote });
+    await expect(notedRow).toHaveCount(1);
+    await expect(notedRow).toContainText(session.user.name);
+    await expect(notedRow.getByText('En línea')).toHaveCount(0);
+
+    // 4. The API agrees: the newest version has no note, the previous one carries it.
+    const list = await siteVersions(api, session.token);
+    expect(list[0].note).toBeNull();
+    expect(list[0].publishedBy).toBe(session.user.name);
+    expect(list[1].note).toBe(withNote);
+
+    // 5. The public page serves the last publish (the one without a note).
+    expect(heroOf(await publicSite(api)).title).toBe(withoutNoteTitle);
+  } finally {
+    await restoreOriginalSite(api, session.token, originalDocument);
+  }
+});
+
+/**
+ * CP-RF20-14 (S8/S10): restoring an old version loads its content as the draft, increments
+ * the draft version and leaves everything published untouched. An unknown version answers
+ * 404 with «No encontramos esa versión.».
+ */
+test('CP-RF20-14: restaurar una versión la carga como borrador y el sitio público no cambia', async ({
+  api,
+  page,
+}) => {
+  const session = await loginApi(api, DEMO_AUXILIAR.email, DEMO_AUXILIAR.password);
+  const auth = { Authorization: `Bearer ${session.token}` };
+  const originalDocument = await siteDocument(api, session.token);
+
+  const olderTitle = `Portada anterior RF20 ${Date.now()}`;
+  const olderNote = `Versión anterior RF20 ${Date.now()}`;
+  const newerTitle = `Portada vigente RF20 ${Date.now()}`;
+  const newerNote = `Versión vigente RF20 ${Date.now()}`;
+
+  try {
+    // 1. Publish two versions so there is an older one to restore.
+    const first = await siteDocument(api, session.token);
+    await saveDraftViaApi(api, auth, draftWithHeroTitle(first, olderTitle), first.draftVersion);
+    await publishViaApi(api, auth, olderNote);
+    const second = await siteDocument(api, session.token);
+    await saveDraftViaApi(api, auth, draftWithHeroTitle(second, newerTitle), second.draftVersion);
+    await publishViaApi(api, auth, newerNote);
+
+    const published = await siteDocument(api, session.token);
+    expect(heroOf(published.published).title).toBe(newerTitle);
+
+    // 2. Restore the older version from «Versiones» and confirm the dialog.
+    await loginAsAdmin(page);
+    await page.goto('/panel/configuracion/sitio');
+    await expect(page.getByRole('heading', { name: 'Página de inicio' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Versiones' }).click();
+    await expect(page.getByRole('heading', { name: 'Versiones' })).toBeVisible();
+
+    const olderRow = versionRows(page).filter({ hasText: olderNote });
+    await expect(olderRow).toHaveCount(1);
+    await olderRow.getByRole('button', { name: 'Restaurar' }).click();
+
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading', { name: '¿Restaurar esta versión?' })).toBeVisible();
+    await expect(dialog).toContainText(
+      'Se cargará como borrador. Lo que está en línea no cambia hasta que publiques.',
+    );
+
+    const restoreResponse = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        /\/api\/v1\/clinic\/site\/versions\/\d+\/restore$/.test(response.url()),
+    );
+    await dialog.getByRole('button', { name: 'Restaurar' }).click();
+    expect((await restoreResponse).status()).toBe(200);
+    await expect(
+      page.getByText('Se cargó la versión como borrador.', { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText('Cambios sin publicar')).toBeVisible();
+
+    // 3. Draft := the old content, published untouched, draftVersion incremented.
+    const restored = await siteDocument(api, session.token);
+    expect(heroOf(restored.draft).title).toBe(olderTitle);
+    expect(heroOf(restored.published).title).toBe(newerTitle);
+    expect(restored.draftVersion).toBe(published.draftVersion + 1);
+
+    // 4. The public site still serves the published version, by API and in the browser.
+    expect(heroOf(await publicSite(api)).title).toBe(newerTitle);
+    await page.goto(`${CLINIC_A_ORIGIN}/`);
+    await expect(page.locator('#inicio-title')).toContainText(newerTitle);
+
+    // 5. The editor loads the restored content as its draft.
+    await page.goto('/panel/configuracion/sitio');
+    await expect(page.getByRole('heading', { name: 'Página de inicio' })).toBeVisible();
+    await selectHeroBlock(page);
+    await expect(page.locator('#site-block-title')).toHaveValue(olderTitle);
+
+    // 6. Unknown versions answer 404 with the plan's message.
+    const missing = await api.post('/api/v1/clinic/site/versions/999999999/restore', {
+      headers: auth,
+      data: {},
+    });
+    expect(missing.status()).toBe(404);
+    expect(((await missing.json()) as { detail: string }).detail).toBe(
+      'No encontramos esa versión.',
+    );
+  } finally {
+    await restoreOriginalSite(api, session.token, originalDocument);
   }
 });
