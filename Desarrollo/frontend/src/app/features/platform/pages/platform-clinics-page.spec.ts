@@ -5,6 +5,7 @@ import { ClinicApi } from '../../../core/api/clinic-api';
 import {
   ClinicEmailDto,
   ClinicEmailPayload,
+  ClinicMetricsDto,
   ClinicWhatsAppDto,
   ClinicWhatsAppPayload,
   CreateClinicPayload,
@@ -32,8 +33,7 @@ const VILLADENT: PlatformClinicDto = {
   planExpiresOn: '2027-01-31',
 };
 
-const DEMO: PlatformClinicDto = {
-  id: 7,
+const DEMO: PlatformClinicDto = {  id: 7,
   slug: 'demo-dos',
   name: 'Clínica Demo Dos',
   shortName: 'Demo Dos',
@@ -68,6 +68,17 @@ class FakeClinicApi {
     { id: 7, name: 'Test Assistant', email: 'staff@example.test', active: true, role: 'AUXILIAR' },
   ]);
   readonly platformClinics = vi.fn(async (): Promise<PlatformClinicDto[]> => this.clinics);
+  /** RNF08: Villadent has usage; the demo clinic never had a staff sign-in. */
+  readonly platformClinicMetrics = vi.fn(
+    async (id: number): Promise<ClinicMetricsDto> => ({
+      appointmentsThisMonth: id === VILLADENT.id ? 4 : 0,
+      patients: id === VILLADENT.id ? 12 : 0,
+      activeDentists: id === VILLADENT.id ? 2 : 0,
+      remindersSent30d: id === VILLADENT.id ? 30 : 0,
+      remindersFailed30d: id === VILLADENT.id ? 1 : 0,
+      lastStaffLoginAt: id === VILLADENT.id ? '2026-12-08T15:04:00Z' : null,
+    }),
+  );
   readonly createClinic = vi.fn(
     async (payload: CreateClinicPayload): Promise<PlatformClinicDto> => {
       const created: PlatformClinicDto = {
@@ -1027,5 +1038,33 @@ describe('PlatformClinicsPage', () => {
     expect(text(row(fixture, DEMO.slug))).toContain(
       'Indica la fecha de vencimiento del plan Pro.',
     );
+  });
+
+  it('CP-RNF08-02: shows each clinic metrics and its last staff access', async () => {
+    const fixture = await open();
+
+    expect(api.platformClinicMetrics).toHaveBeenCalledWith(VILLADENT.id);
+    expect(api.platformClinicMetrics).toHaveBeenCalledWith(DEMO.id);
+
+    const villadent = row(fixture, VILLADENT.slug).querySelector('dl');
+    if (!villadent) throw new Error('No metrics for villadent');
+    expect(villadent.getAttribute('aria-label')).toBe(
+      'Métricas de Centro Odontológico Villadent',
+    );
+    const villadentText = text(villadent);
+    expect(villadentText).toContain('Citas este mes');
+    expect(villadentText).toMatch(/Citas este mes\s*4/);
+    expect(villadentText).toMatch(/Pacientes\s*12/);
+    expect(villadentText).toMatch(/Odontólogos activos\s*2/);
+    expect(villadentText).toContain('Recordatorios enviados (30 días)');
+    expect(villadentText).toMatch(/Recordatorios enviados \(30 días\)\s*30/);
+    expect(villadentText).toMatch(/Recordatorios fallidos \(30 días\)\s*1/);
+    expect(villadentText).toContain('Último acceso del personal');
+    // 15:04 UTC is 10:04 in America/Bogota.
+    expect(villadentText).toContain('08/12/2026 10:04');
+
+    const demo = row(fixture, DEMO.slug).querySelector('dl');
+    if (!demo) throw new Error('No metrics for demo');
+    expect(text(demo)).toContain('Sin accesos');
   });
 });

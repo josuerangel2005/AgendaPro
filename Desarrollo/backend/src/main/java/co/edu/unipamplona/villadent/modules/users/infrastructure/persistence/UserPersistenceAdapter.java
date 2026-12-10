@@ -4,6 +4,7 @@ import co.edu.unipamplona.villadent.modules.users.domain.model.Role;
 import co.edu.unipamplona.villadent.modules.users.domain.model.User;
 import co.edu.unipamplona.villadent.modules.users.domain.ports.drivens.UserRepository;
 import co.edu.unipamplona.villadent.shared.tenancy.TenantContext;
+import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -140,6 +141,15 @@ public class UserPersistenceAdapter implements UserRepository {
         users.bumpSessionVersion(userId);
         return findById(userId)
                 .orElseThrow(() -> new IllegalStateException("User not found: " + userId));
+    }
+
+    @Override
+    public void recordSuccessfulLogin(Long clinicId, Long userId, Instant at) {
+        if (clinicId == null) {
+            platformUsers.recordSuccessfulLogin(userId, at);
+        } else {
+            users.recordLastLogin(userId, at);
+        }
     }
 
     @Override

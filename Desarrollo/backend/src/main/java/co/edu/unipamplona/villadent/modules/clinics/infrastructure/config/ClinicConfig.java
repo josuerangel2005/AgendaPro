@@ -3,6 +3,7 @@ package co.edu.unipamplona.villadent.modules.clinics.infrastructure.config;
 import co.edu.unipamplona.villadent.modules.appointments.domain.ports.drivers.ClinicAppointmentUsageUseCase;
 import co.edu.unipamplona.villadent.modules.audit.domain.ports.drivers.RecordAuditEntryUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.application.ChangeClinicPlanService;
+import co.edu.unipamplona.villadent.modules.clinics.application.GetClinicMetricsService;
 import co.edu.unipamplona.villadent.modules.clinics.application.GetClinicPlanService;
 import co.edu.unipamplona.villadent.modules.clinics.application.FindClinicBySlugService;
 import co.edu.unipamplona.villadent.modules.clinics.application.ConfirmClinicSignupService;
@@ -30,6 +31,7 @@ import co.edu.unipamplona.villadent.modules.clinics.application.UpdateClinicSett
 import co.edu.unipamplona.villadent.modules.clinics.application.UpdatePlatformClinicService;
 import co.edu.unipamplona.villadent.modules.clinics.application.GetPublicClinicProfileService;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ChangeClinicPlanUseCase;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetClinicMetricsUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetClinicPlanUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.FindClinicBySlugUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.CheckSlugAvailabilityUseCase;
@@ -184,6 +186,12 @@ public class ClinicConfig {
     @Bean
     public ListPlatformClinicsUseCase listPlatformClinicsUseCase(PlatformClinicRepository clinics) {
         return new ListPlatformClinicsService(clinics);
+    }
+
+    @Bean
+    public GetClinicMetricsUseCase getClinicMetricsUseCase(
+            PlatformClinicRepository clinics, Clock clock) {
+        return new GetClinicMetricsService(clinics, clock);
     }
 
     @Bean

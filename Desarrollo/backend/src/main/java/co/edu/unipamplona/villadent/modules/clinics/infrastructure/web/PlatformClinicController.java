@@ -2,6 +2,8 @@ package co.edu.unipamplona.villadent.modules.clinics.infrastructure.web;
 
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ChangeClinicPlanUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ClinicDataExport;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ClinicMetrics;
+import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetClinicMetricsUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ExportClinicDataUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ListPlatformClinicsUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ProvisionClinicUseCase;
@@ -47,6 +49,7 @@ public class PlatformClinicController {
     private final SendFirstAssistantVerificationUseCase assistantVerification;
     private final ExportClinicDataUseCase exportClinicData;
     private final PurgeClinicUseCase purgeClinic;
+    private final GetClinicMetricsUseCase clinicMetrics;
 
     public PlatformClinicController(
             ListPlatformClinicsUseCase listClinics,
@@ -60,7 +63,8 @@ public class PlatformClinicController {
             CurrentUser currentUser,
             SendFirstAssistantVerificationUseCase assistantVerification,
             ExportClinicDataUseCase exportClinicData,
-            PurgeClinicUseCase purgeClinic) {
+            PurgeClinicUseCase purgeClinic,
+            GetClinicMetricsUseCase clinicMetrics) {
         this.listClinics = listClinics;
         this.provisionClinic = provisionClinic;
         this.updateClinic = updateClinic;
@@ -73,11 +77,18 @@ public class PlatformClinicController {
         this.assistantVerification = assistantVerification;
         this.exportClinicData = exportClinicData;
         this.purgeClinic = purgeClinic;
+        this.clinicMetrics = clinicMetrics;
     }
 
     @GetMapping
     public List<PlatformClinicResponse> list() {
         return listClinics.list().stream().map(mapper::toPlatformResponse).toList();
+    }
+
+    /** RNF08, S5: the platform panel reads one clinic's usage counters. */
+    @GetMapping("/{id}/metrics")
+    public ClinicMetrics metrics(@PathVariable long id) {
+        return clinicMetrics.clinicMetrics(id);
     }
 
     @PostMapping

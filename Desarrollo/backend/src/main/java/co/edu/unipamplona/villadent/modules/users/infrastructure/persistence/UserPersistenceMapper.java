@@ -27,6 +27,7 @@ public interface UserPersistenceMapper {
     @Mapping(target = "mfaSecretCiphertext", ignore = true)
     @Mapping(target = "mfaActivatedAt", ignore = true)
     @Mapping(target = "mfaLastStep", ignore = true)
+    @Mapping(target = "lastLoginAt", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     void updateEntity(User user, Set<RoleJpaEntity> roles, @MappingTarget UserJpaEntity entity);
