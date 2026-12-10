@@ -155,28 +155,34 @@ describe('PublicFooter', () => {
   }
 
   // E6/#8: the footer presented the clinic as text only, while the header already
-  // painted its mark. The images are the ones the clinic uploaded, never a hardcoded
+  // painted its mark. The clinic mark is the one it uploaded, never a hardcoded
   // brand: the packaged mark only fills the gap a clinic with no logo leaves.
   it('#8: paints the clinic logo in the public footer', () => {
-    const images = Array.from(render().querySelectorAll('img'));
-    expect(images.map((img) => img.getAttribute('src'))).toEqual([
-      'https://res.cloudinary.com/agendapro/villadent.png',
-    ]);
+    const logo = render().querySelector('img') as HTMLImageElement;
+    expect(logo.getAttribute('src')).toBe('https://res.cloudinary.com/agendapro/villadent.png');
     // Decorative: the clinic name is printed right below, so it is not read twice.
-    expect(images.map((img) => img.getAttribute('alt'))).toEqual(['']);
+    expect(logo.getAttribute('alt')).toBe('');
   });
 
   it('#8: paints the neutral mark when the clinic uploaded no logo', () => {
     const footer = render({ ...VILLADENT, branding: { ...VILLADENT.branding, logoUrl: null } });
-    expect(Array.from(footer.querySelectorAll('img')).map((img) => img.getAttribute('src'))).toEqual([
-      'brand/agendapro-logo.svg',
-    ]);
+    expect(footer.querySelector('img')?.getAttribute('src')).toBe('brand/agendapro-logo.svg');
   });
 
-  // The footer identifies the clinic, and it already prints its name; the product's
-  // wordmark belongs to the header.
-  it('#8: prints no product wordmark in the footer', () => {
-    expect(text(render())).not.toContain('AgendaPro');
+  // The clinic speaks for itself in the body; the product closes the page with its own
+  // credit strip, as the reference site does under the clinic footer.
+  it('credits AgendaPro in a strip under the clinic footer', () => {
+    const footer = render();
+    const lines = Array.from(footer.querySelectorAll('p')).map((line) => text(line));
+    expect(lines).toContain('Desarrollado por AgendaPro');
+    expect(lines).toContain('© 2026 AgendaPro. Todos los derechos reservados.');
+
+    const mark = footer.querySelector(
+      'img[src="brand/agendapro-mark.png"]',
+    ) as HTMLImageElement | null;
+    expect(mark).not.toBeNull();
+    // Decorative: the credit text next to it already names the product.
+    expect(mark?.getAttribute('alt')).toBe('');
   });
 
   it('shows the contact data of the loaded clinic', () => {
