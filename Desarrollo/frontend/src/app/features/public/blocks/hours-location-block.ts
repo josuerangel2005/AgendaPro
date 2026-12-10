@@ -20,9 +20,9 @@ import { HighlightedText } from './highlighted-text';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section [id]="block().anchor" class="py-24" aria-label="Horarios y ubicación">
-      <div class="public-container grid gap-6 lg:grid-cols-2">
+      <div class="public-container grid gap-6 @min-[64rem]:grid-cols-2">
         <div
-          class="scroll-mt-24 flex flex-col gap-6 rounded-xl border border-border p-6 sm:p-8"
+          class="scroll-mt-24 flex flex-col gap-6 rounded-xl border border-border p-6 @min-[40rem]:p-8"
         >
           <div class="flex flex-col gap-2">
             <p class="text-xs font-semibold uppercase tracking-widest text-primary">Horarios</p>
@@ -81,7 +81,7 @@ import { HighlightedText } from './highlighted-text';
             [alt]="data().image.alt"
             class="aspect-[16/9] w-full object-cover"
           />
-          <div class="flex flex-1 flex-col gap-5 p-6 sm:p-8">
+          <div class="flex flex-1 flex-col gap-5 p-6 @min-[40rem]:p-8">
             <div class="flex flex-col gap-2">
               <p class="text-xs font-semibold uppercase tracking-widest text-primary">Ubicación</p>
               <h2 class="text-3xl font-semibold tracking-tight text-foreground">Cómo llegar</h2>

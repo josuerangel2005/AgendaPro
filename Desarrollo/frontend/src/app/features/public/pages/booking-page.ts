@@ -6,7 +6,7 @@ import { BookingFlow } from '../components/booking-flow';
   selector: 'app-booking-page',
   imports: [PublicHeader, PublicFooter, BookingFlow],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-1 flex-col' },
+  host: { class: 'flex flex-1 flex-col @container' },
   template: `
     <header appPublicHeader></header>
     <!-- The body paints the canvas; the shell re-asserts it so the card groups sit on it. -->

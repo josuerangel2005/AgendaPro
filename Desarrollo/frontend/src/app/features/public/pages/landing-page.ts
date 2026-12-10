@@ -22,7 +22,7 @@ import { SiteBlocks } from '../blocks/site-blocks';
   selector: 'app-landing-page',
   imports: [PublicHeader, PublicFooter, SiteBlocks],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-1 flex-col' },
+  host: { class: 'flex flex-1 flex-col @container' },
   template: `
     <header appPublicHeader></header>
     <!-- The body already paints the canvas; each page shell re-asserts it so a card is a card here. -->

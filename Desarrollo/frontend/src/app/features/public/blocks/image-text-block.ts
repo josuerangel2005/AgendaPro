@@ -16,9 +16,9 @@ import { HighlightedText } from './highlighted-text';
   imports: [HighlightedText],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section [id]="block().anchor" class="public-container py-16 sm:py-20">
-      <div class="grid items-center gap-8 lg:grid-cols-2 lg:gap-12">
-        <div [class.lg:order-2]="data().imageSide === 'left'">
+    <section [id]="block().anchor" class="public-container py-16 @min-[40rem]:py-20">
+      <div class="grid items-center gap-8 @min-[64rem]:grid-cols-2 @min-[64rem]:gap-12">
+        <div [class]="data().imageSide === 'left' ? '@min-[64rem]:order-2' : ''">
           <img
             [src]="imageUrl()"
             [alt]="data().image.alt"
@@ -26,7 +26,7 @@ import { HighlightedText } from './highlighted-text';
           />
         </div>
         <div class="flex flex-col gap-4">
-          <h2 class="text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl">
+          <h2 class="text-3xl font-semibold tracking-tight text-balance text-foreground @min-[40rem]:text-4xl">
             <app-highlighted-text [text]="text(data().title)" />
           </h2>
           @for (line of body(); track $index) {

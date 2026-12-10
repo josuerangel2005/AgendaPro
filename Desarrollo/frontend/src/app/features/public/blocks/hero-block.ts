@@ -34,7 +34,7 @@ import { HighlightedText } from './highlighted-text';
   template: `
     <section
       [id]="block().anchor"
-      class="public-container grid items-center gap-10 py-12 lg:grid-cols-2 lg:py-24"
+      class="public-container grid items-center gap-10 py-12 @min-[64rem]:grid-cols-2 @min-[64rem]:py-24"
       [attr.aria-labelledby]="block().anchor + '-title'"
     >
       <div class="flex flex-col gap-6">
@@ -57,7 +57,7 @@ import { HighlightedText } from './highlighted-text';
         }
         <h1
           [id]="block().anchor + '-title'"
-          class="max-w-[18ch] text-4xl font-semibold leading-[1.05] tracking-tight text-balance text-foreground sm:text-5xl"
+          class="max-w-[18ch] text-4xl font-semibold leading-[1.05] tracking-tight text-balance text-foreground @min-[40rem]:text-5xl"
         >
           <app-highlighted-text [text]="text(data().title)" />
         </h1>
@@ -103,10 +103,10 @@ import { HighlightedText } from './highlighted-text';
         <img
           [src]="imageUrl()"
           [alt]="data().image.alt"
-          class="aspect-[4/5] w-full rounded-xl object-cover md:aspect-[5/6]"
+          class="aspect-[4/5] w-full rounded-xl object-cover @min-[48rem]:aspect-[5/6]"
         />
         <div
-          class="absolute inset-x-4 bottom-4 flex items-center gap-3 rounded-xl bg-background/95 p-4 shadow-lg sm:inset-x-auto sm:w-72"
+          class="absolute inset-x-4 bottom-4 flex items-center gap-3 rounded-xl bg-background/95 p-4 shadow-lg @min-[40rem]:inset-x-auto @min-[40rem]:w-72"
         >
           <span
             class="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-deep"

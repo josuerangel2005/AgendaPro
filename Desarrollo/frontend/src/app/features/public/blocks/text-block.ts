@@ -8,10 +8,10 @@ import { HighlightedText } from './highlighted-text';
   imports: [HighlightedText],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section [id]="block().anchor" class="public-container py-16 sm:py-20">
+    <section [id]="block().anchor" class="public-container py-16 @min-[40rem]:py-20">
       <div class="max-w-3xl">
         @if (data().title) {
-          <h2 class="mb-4 text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl">
+          <h2 class="mb-4 text-3xl font-semibold tracking-tight text-balance text-foreground @min-[40rem]:text-4xl">
             <app-highlighted-text [text]="text(data().title ?? '')" />
           </h2>
         }

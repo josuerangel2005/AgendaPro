@@ -1,8 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   OnInit,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
@@ -17,7 +19,9 @@ import {
   SiteImage,
   SiteSeo,
 } from '../../../core/clinic/site-content';
+import { ClinicConfigService } from '../../../core/clinic/clinic-config.service';
 import { SiteBlocks } from '../../public/blocks/site-blocks';
+import { PublicFooter, PublicHeader } from '../../../shared/ui/public-header';
 import {
   AlertMessage,
   BigButton,
@@ -35,6 +39,7 @@ import {
   BLOCK_TYPE_LABELS,
   createBlock,
   duplicateBlock as cloneBlock,
+  fitScale,
   moveItem,
 } from '../components/site-editor/site-editor-model';
 import { CanLeaveSiteEditor } from '../site-editor.guard';
@@ -57,6 +62,8 @@ type ZoomLevel = 'fit' | 50 | 75 | 100;
     Icon,
     Modal,
     TextField,
+    PublicHeader,
+    PublicFooter,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -76,6 +83,47 @@ type ZoomLevel = 'fit' | 50 | 75 | 100;
       :host ::ng-deep .preview-canvas section[id].is-active {
         outline: 2px solid var(--color-primary);
         outline-offset: 2px;
+      }
+      .preview-aside {
+        display: flex;
+        width: 100%;
+        min-width: 0;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+      @media (min-width: 1024px) {
+        .preview-aside {
+          width: 560px;
+          flex-shrink: 0;
+        }
+      }
+      .preview-aside.is-fullscreen {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        width: 100vw;
+        max-width: none;
+        background: var(--color-background);
+        padding: 1rem;
+        overflow: auto;
+      }
+      .preview-frame {
+        border-radius: 0.75rem;
+        border: 1px solid color-mix(in oklab, var(--color-ink) 12%, transparent);
+        box-shadow: 0 20px 50px -20px color-mix(in oklab, var(--color-deep) 35%, transparent);
+        background: var(--color-background);
+      }
+      .preview-frame.is-tablet {
+        border-radius: 20px;
+        box-shadow:
+          0 0 0 6px color-mix(in oklab, var(--color-deep) 90%, transparent),
+          0 24px 60px -24px color-mix(in oklab, var(--color-deep) 40%, transparent);
+      }
+      .preview-frame.is-mobile {
+        border-radius: 28px;
+        box-shadow:
+          0 0 0 8px var(--color-deep),
+          0 24px 60px -24px color-mix(in oklab, var(--color-deep) 40%, transparent);
       }
     `,
   ],
@@ -243,6 +291,7 @@ type ZoomLevel = 'fit' | 50 | 75 | 100;
                 <app-site-block-list
                   [blocks]="site.blocks"
                   [selectedId]="selectedId()"
+                  [clinicName]="clinicName()"
                   (select)="selectBlock($event)"
                   (moveUp)="moveBlock($event, -1)"
                   (moveDown)="moveBlock($event, 1)"
@@ -387,8 +436,9 @@ type ZoomLevel = 'fit' | 50 | 75 | 100;
 
         @if (previewVisible()) {
           <aside
-            class="flex w-full min-w-0 flex-col gap-3 lg:w-[560px] lg:shrink-0 lg:flex"
-            [class.hidden]="mobilePane() === 'edit'"
+            class="preview-aside"
+            [class.is-fullscreen]="previewFullscreen()"
+            [class.hidden]="mobilePane() === 'edit' && !previewFullscreen()"
             aria-label="Vista previa"
           >
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -436,6 +486,15 @@ type ZoomLevel = 'fit' | 50 | 75 | 100;
               >
                 Resaltar bloques
               </button>
+
+              <button
+                type="button"
+                class="ml-auto rounded-md border border-border px-2 py-1 text-sm"
+                [attr.aria-pressed]="previewFullscreen()"
+                (click)="previewFullscreen.set(!previewFullscreen())"
+              >
+                {{ previewFullscreen() ? 'Salir de pantalla completa' : 'Pantalla completa' }}
+              </button>
             </div>
 
             @if (hoveredId(); as hovered) {
@@ -444,24 +503,46 @@ type ZoomLevel = 'fit' | 50 | 75 | 100;
               </span>
             }
 
-            <div class="overflow-auto rounded-xl border border-border bg-muted p-4">
-              <div
-                data-testid="preview-frame"
-                class="preview-canvas mx-auto origin-top-left"
-                [class.hl]="highlightHover()"
-                [style.width.px]="deviceWidth()"
-                [style.transform]="'scale(' + scale() + ')'"
-                (click)="onPreviewClick($event)"
-                (mouseover)="onPreviewHover($event)"
-                (mouseleave)="hoveredId.set(null)"
-              >
-                <app-site-blocks [site]="site" />
+            <div
+              #previewCanvas
+              class="canvas-bg relative min-h-0 flex-1 overflow-auto rounded-xl border border-border p-4"
+            >
+              <div class="flex min-h-full flex-col items-center">
+                <p class="mb-3 text-xs font-medium text-muted-foreground">
+                  {{ deviceLabel() }} · {{ deviceWidth() }} px · {{ Math.round(scale() * 100) }}%
+                </p>
+                <div
+                  class="relative"
+                  [style.width.px]="deviceWidth() * scale()"
+                  [style.height.px]="scaledHeight()"
+                >
+                  <div
+                    #previewFrame
+                    data-testid="preview-frame"
+                    class="preview-canvas preview-frame absolute left-0 top-0 origin-top-left"
+                    [class.is-mobile]="previewDevice() === 'mobile'"
+                    [class.is-tablet]="previewDevice() === 'tablet'"
+                    [class.hl]="highlightHover()"
+                    [style.width.px]="deviceWidth()"
+                    [style.transform]="'scale(' + scale() + ')'"
+                    (click)="onPreviewClick($event)"
+                    (mouseover)="onPreviewHover($event)"
+                    (mouseleave)="hoveredId.set(null)"
+                  >
+                    <div class="@container flex min-h-full flex-col bg-background text-foreground">
+                      <header appPublicHeader [siteOverride]="site"></header>
+                      <main class="canvas flex-1">
+                        <app-site-blocks [site]="site" />
+                      </main>
+                      <footer appPublicFooter [siteOverride]="site"></footer>
+                    </div>
+                  </div>
+                </div>
+                <p class="mt-4 text-center text-xs text-muted-foreground">
+                  Haz clic en una sección para editarla.
+                </p>
               </div>
             </div>
-            <p class="text-center text-xs text-muted-foreground">
-              {{ deviceLabel() }} · {{ deviceWidth() }} px · {{ Math.round(scale() * 100) }}%
-            </p>
-            <p class="text-center text-xs text-muted-foreground">Haz clic en una sección para editarla.</p>
           </aside>
         }
       </div>
@@ -541,9 +622,19 @@ type ZoomLevel = 'fit' | 50 | 75 | 100;
 export class SiteEditorPage implements CanLeaveSiteEditor, OnInit {
   private readonly api = inject(SiteApi);
   private readonly toast = inject(ToastService);
+  private readonly clinicConfig = inject(ClinicConfigService);
   private readonly blockList = viewChild(SiteBlockList);
+  private readonly previewCanvas = viewChild<ElementRef<HTMLElement>>('previewCanvas');
+  private readonly previewFrame = viewChild<ElementRef<HTMLElement>>('previewFrame');
+  private paneObserver: ResizeObserver | null = null;
 
   protected readonly Math = Math;
+
+  /** Name the `{clinica}` token of a block summary resolves to (S4). */
+  protected readonly clinicName = computed(() => {
+    const clinic = this.clinicConfig.clinic();
+    return clinic?.shortName || clinic?.name || 'tu clínica';
+  });
 
   protected readonly tabs: readonly { id: EditorTab; label: string }[] = [
     { id: 'contenido', label: 'Contenido' },
@@ -575,6 +666,9 @@ export class SiteEditorPage implements CanLeaveSiteEditor, OnInit {
   protected readonly zoom = signal<ZoomLevel>('fit');
   protected readonly highlightHover = signal(true);
   protected readonly hoveredId = signal<string | null>(null);
+  protected readonly previewFullscreen = signal(false);
+  private readonly paneWidth = signal(0);
+  private readonly frameHeight = signal(0);
 
   protected readonly addDialogOpen = signal(false);
   private readonly insertAfterId = signal<string | null>(null);
@@ -638,11 +732,44 @@ export class SiteEditorPage implements CanLeaveSiteEditor, OnInit {
   );
   protected readonly scale = computed(() => {
     const zoom = this.zoom();
-    return zoom === 'fit' ? 0.5 : zoom / 100;
+    return zoom === 'fit' ? fitScale(this.paneWidth(), this.deviceWidth(), 48) : zoom / 100;
   });
+  protected readonly scaledHeight = computed(() =>
+    Math.round(this.frameHeight() * this.scale()),
+  );
+
+  constructor() {
+    effect(() => {
+      // Re-measure when the pane appears, the device changes, the zoom changes,
+      // or the draft re-renders (the frame height depends on its content).
+      this.previewVisible();
+      this.mobilePane();
+      this.previewDevice();
+      this.zoom();
+      this.form();
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => this.measurePreview());
+      }
+    });
+  }
 
   ngOnInit(): void {
     void this.load();
+  }
+
+  private measurePreview(): void {
+    const canvas = this.previewCanvas()?.nativeElement;
+    if (canvas) {
+      this.paneWidth.set(canvas.clientWidth);
+      if (!this.paneObserver && typeof ResizeObserver !== 'undefined') {
+        this.paneObserver = new ResizeObserver(() => this.paneWidth.set(canvas.clientWidth));
+        this.paneObserver.observe(canvas);
+      }
+    }
+    const frame = this.previewFrame()?.nativeElement;
+    if (frame) {
+      this.frameHeight.set(frame.offsetHeight);
+    }
   }
 
   hasUnsavedChanges(): boolean {
@@ -839,6 +966,9 @@ export class SiteEditorPage implements CanLeaveSiteEditor, OnInit {
   }
 
   protected onPreviewClick(event: Event): void {
+    // The preview never navigates: every link and button inside the frame is
+    // inert; a click only selects the block it lands on (S4).
+    event.preventDefault();
     const block = this.blockFromEvent(event);
     if (!block) {
       return;

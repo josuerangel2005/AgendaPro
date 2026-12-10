@@ -22,13 +22,13 @@ import { HighlightedText } from './highlighted-text';
       class="public-container scroll-mt-24 pb-24"
       [attr.aria-labelledby]="block().anchor + '-title'"
     >
-      <div class="grid gap-10 rounded-xl bg-brand-deep p-6 text-white sm:p-10 lg:grid-cols-2">
+      <div class="grid gap-10 rounded-xl bg-brand-deep p-6 text-white @min-[40rem]:p-10 @min-[64rem]:grid-cols-2">
         <div class="flex flex-col gap-6">
           <div class="flex flex-col gap-2">
             <p class="text-xs font-semibold uppercase tracking-widest text-white/60">Contacto</p>
             <h2
               [id]="block().anchor + '-title'"
-              class="text-3xl font-semibold tracking-tight text-balance text-white sm:text-4xl"
+              class="text-3xl font-semibold tracking-tight text-balance text-white @min-[40rem]:text-4xl"
             >
               <app-highlighted-text [text]="text(data().title)" />
             </h2>

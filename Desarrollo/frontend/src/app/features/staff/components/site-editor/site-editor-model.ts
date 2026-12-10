@@ -8,6 +8,19 @@ import {
 export type BlockData = SiteBlock['data'];
 
 /**
+ * Scale that fits a device frame inside the preview pane for the «Ajustar» zoom.
+ * Mirrors the v0 mockup: the available width is the pane width minus the canvas
+ * padding, clamped between 0.2 and 1 so the frame never grows past its real size.
+ */
+export function fitScale(paneWidth: number, frameWidth: number, padding = 48): number {
+  if (!Number.isFinite(frameWidth) || frameWidth <= 0) {
+    return 1;
+  }
+  const available = paneWidth - padding;
+  return Math.min(1, Math.max(0.2, available / frameWidth));
+}
+
+/**
  * Returns a reordered copy of `items`, or a copy in the same order when the
  * move is out of bounds. Drag and drop, the move buttons and the keyboard
  * shortcuts all go through this single code path.

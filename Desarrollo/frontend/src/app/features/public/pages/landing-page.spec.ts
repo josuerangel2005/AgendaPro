@@ -694,4 +694,10 @@ describe('LandingPage', () => {
     expect(document.querySelector('meta[property="og:description"]')).toBeNull();
     expect(document.querySelector('meta[property="og:image"]')).toBeNull();
   });
+
+  it('S4: the landing root is a size container so preview blocks respond to their frame', async () => {
+    await render();
+
+    expect(el.classList.contains('@container')).toBe(true);
+  });
 });

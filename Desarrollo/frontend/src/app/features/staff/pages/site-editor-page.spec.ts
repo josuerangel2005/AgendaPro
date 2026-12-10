@@ -479,6 +479,17 @@ describe('SiteEditorPage', () => {
     expect(row('b-services')?.classList.contains('border-primary')).toBe(true);
   });
 
+  it('CP-RF20-19: renders the public header and footer in the preview', () => {
+    expect(root.querySelector('aside header[appPublicHeader]')).not.toBeNull();
+    expect(root.querySelector('aside footer[appPublicFooter]')).not.toBeNull();
+  });
+
+  it('CP-RF20-19: fills the clinic token in block summaries', () => {
+    const list = root.querySelector('app-site-block-list') as HTMLElement;
+    expect(list.textContent).toContain('Villadent');
+    expect(list.textContent).not.toContain('{clinica}');
+  });
+
   it('CP-RF20-15: toggles the sticky header and WhatsApp shortcut', async () => {
     openTab('Encabezado');
     const sticky = root.querySelector<HTMLInputElement>(

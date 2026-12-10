@@ -8,7 +8,7 @@ import {
   LucideGripVertical,
   LucidePlus,
 } from '@lucide/angular';
-import { SiteBlock } from '../../../../core/clinic/site-content';
+import { SiteBlock, fillClinic } from '../../../../core/clinic/site-content';
 import { BLOCK_TYPE_LABELS } from './site-editor-model';
 
 @Component({
@@ -166,6 +166,8 @@ import { BLOCK_TYPE_LABELS } from './site-editor-model';
 export class SiteBlockList {
   readonly blocks = input.required<readonly SiteBlock[]>();
   readonly selectedId = input<string | null>(null);
+  /** Name the `{clinica}` token of a block summary resolves to (S4). */
+  readonly clinicName = input<string>('');
 
   readonly select = output<string>();
   readonly moveUp = output<string>();
@@ -199,7 +201,7 @@ export class SiteBlockList {
   protected summaryOf(block: SiteBlock): string {
     const data = block.data as { title?: unknown };
     const title = typeof data.title === 'string' ? data.title.trim() : '';
-    return title === '' ? 'Sin título' : title;
+    return title === '' ? 'Sin título' : fillClinic(title, this.clinicName());
   }
 
   protected isOpen(block: SiteBlock): boolean {

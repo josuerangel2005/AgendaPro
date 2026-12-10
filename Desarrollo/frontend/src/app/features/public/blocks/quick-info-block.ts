@@ -9,13 +9,13 @@ import { QuickInfoData, SiteBlock, SiteContent } from '../../../core/clinic/site
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section [id]="block().anchor" aria-label="Información rápida" class="border-y border-border bg-brand-soft">
-      <div class="public-container grid gap-px sm:grid-cols-3">
+      <div class="public-container grid gap-px @min-[40rem]:grid-cols-3">
         @if (infoAnchor(); as anchor) {
           @if (data().showHours) {
           <a
             [href]="'#' + anchor"
             (click)="jump($event, anchor)"
-            class="flex items-center gap-3 py-5 text-foreground outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring sm:pr-6"
+            class="flex items-center gap-3 py-5 text-foreground outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring @min-[40rem]:pr-6"
           >
             <svg lucideClock3 class="size-5 shrink-0 text-primary" aria-hidden="true"></svg>
             <span class="flex min-w-0 flex-col">
@@ -28,7 +28,7 @@ import { QuickInfoData, SiteBlock, SiteContent } from '../../../core/clinic/site
           <a
             [href]="'#' + anchor"
             (click)="jump($event, anchor)"
-            class="flex items-center gap-3 py-5 text-foreground outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring sm:border-l sm:border-border sm:px-6"
+            class="flex items-center gap-3 py-5 text-foreground outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring @min-[40rem]:border-l @min-[40rem]:border-border @min-[40rem]:px-6"
           >
             <svg lucideMapPin class="size-5 shrink-0 text-primary" aria-hidden="true"></svg>
             <span class="flex min-w-0 flex-col">
@@ -43,7 +43,7 @@ import { QuickInfoData, SiteBlock, SiteContent } from '../../../core/clinic/site
             [href]="whatsappUrl()"
             target="_blank"
             rel="noopener"
-            class="flex items-center gap-3 py-5 text-foreground outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring sm:border-l sm:border-border sm:pl-6"
+            class="flex items-center gap-3 py-5 text-foreground outline-none transition-colors hover:text-primary focus-visible:ring-2 focus-visible:ring-ring @min-[40rem]:border-l @min-[40rem]:border-border @min-[40rem]:pl-6"
           >
             <svg lucideMessageCircle class="size-5 shrink-0 text-primary" aria-hidden="true"></svg>
             <span class="flex min-w-0 flex-col">

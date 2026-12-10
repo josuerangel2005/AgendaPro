@@ -17,7 +17,7 @@ import { HighlightedText } from './highlighted-text';
   template: `
     <section
       [id]="block().anchor"
-      class="scroll-mt-24 bg-brand-soft/40 py-20 lg:py-24"
+      class="scroll-mt-24 bg-brand-soft/40 py-20 @min-[64rem]:py-24"
       [attr.aria-labelledby]="block().anchor + '-title'"
     >
       <div class="public-container flex flex-col gap-10">
@@ -25,15 +25,15 @@ import { HighlightedText } from './highlighted-text';
           <p class="text-xs font-semibold uppercase tracking-widest text-primary">Agendar</p>
           <h2
             [id]="block().anchor + '-title'"
-            class="text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl"
+            class="text-3xl font-semibold tracking-tight text-balance text-foreground @min-[40rem]:text-4xl"
           >
             <app-highlighted-text [text]="text(data().title)" />
           </h2>
           <p class="max-w-xl leading-relaxed text-muted-foreground">{{ text(data().subtitle) }}</p>
         </div>
 
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-          <div class="rounded-xl bg-background p-5 sm:p-8">
+        <div class="grid gap-6 @min-[64rem]:grid-cols-[minmax(0,1fr)_340px] @min-[64rem]:items-start">
+          <div class="rounded-xl bg-background p-5 @min-[40rem]:p-8">
             <app-booking-step-one
               [value]="selection()"
               [dentists]="dentists()"
@@ -48,7 +48,7 @@ import { HighlightedText } from './highlighted-text';
 
           <aside
             appBookingTicket
-            class="lg:sticky lg:top-24"
+            class="@min-[64rem]:sticky @min-[64rem]:top-24"
             [procedureName]="selectedProcedure()?.name ?? ''"
             [priceCop]="selectedProcedure()?.priceCop ?? null"
             [durationMinutes]="selectedProcedure()?.durationMinutes ?? null"

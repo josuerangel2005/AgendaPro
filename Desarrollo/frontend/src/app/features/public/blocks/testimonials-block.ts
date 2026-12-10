@@ -19,7 +19,7 @@ import { HighlightedText } from './highlighted-text';
         <p class="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Testimonios</p>
         <h2
           [id]="block().anchor + '-title'"
-          class="text-3xl font-semibold tracking-tight text-balance text-foreground sm:text-4xl"
+          class="text-3xl font-semibold tracking-tight text-balance text-foreground @min-[40rem]:text-4xl"
         >
           <app-highlighted-text [text]="text(data().title)" />
         </h2>
@@ -30,7 +30,7 @@ import { HighlightedText } from './highlighted-text';
         }
       </div>
 
-      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="grid gap-6 @min-[40rem]:grid-cols-2 @min-[64rem]:grid-cols-3">
         @for (item of data().items; track $index) {
           <figure class="flex flex-col rounded-xl border border-border bg-background p-6">
             <svg lucideQuote class="size-5 text-primary" aria-hidden="true"></svg>
