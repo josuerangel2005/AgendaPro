@@ -5,6 +5,7 @@ import {
   ElementRef,
   computed,
   inject,
+  input,
   signal,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -54,7 +55,7 @@ const MENU_ITEM_DANGER = `${MENU_ITEM_BASE} text-destructive hover:bg-destructiv
         [attr.aria-label]="triggerLabel()"
         (click)="toggle()"
         (keydown.arrowdown)="openWithFocus($event)"
-        class="flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-ink/10 p-1 lg:pr-3 text-sm outline-none transition-colors hover:bg-mist focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+        [class]="triggerClass()"
       >
         <span data-avatar class="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-deep font-semibold text-white">
         @if (photo(); as photoUrl) {
@@ -63,17 +64,19 @@ const MENU_ITEM_DANGER = `${MENU_ITEM_BASE} text-destructive hover:bg-destructiv
           <span aria-hidden="true">{{ initials() }}</span>
         }
         </span>
-        <span class="hidden min-w-0 text-left leading-tight lg:block">
-          <span class="block max-w-40 truncate font-medium">{{ user.name }}</span>
-          <span class="block text-xs text-ink/70">{{ user.role }}</span>
-        </span>
+        @if (!compact()) {
+          <span class="hidden min-w-0 text-left leading-tight lg:block">
+            <span class="block max-w-40 truncate font-medium">{{ user.name }}</span>
+            <span class="block text-xs text-ink/70">{{ user.role }}</span>
+          </span>
+        }
       </button>
 
       <!-- The tooltip repeats what the button already names, so it is a visual hint only. -->
       @if (!open()) {
         <span
           role="tooltip"
-          class="pointer-events-none absolute right-0 top-full z-30 hidden w-max max-w-60 flex-col rounded-md border border-border bg-popover px-3 py-2 text-left group-hover:flex group-focus-within:flex"
+          [class]="tooltipClass()"
         >
           <span class="text-sm font-semibold text-foreground">{{ user.name }}</span>
           <span class="mt-0.5 text-xs text-muted-foreground">{{ user.role }}</span>
@@ -85,7 +88,7 @@ const MENU_ITEM_DANGER = `${MENU_ITEM_BASE} text-destructive hover:bg-destructiv
           role="menu"
           [attr.aria-label]="'Cuenta de ' + user.name"
           (keydown)="onMenuKeydown($event)"
-          class="absolute right-0 top-full z-30 mt-2 w-64 rounded-xl border border-border bg-popover p-1"
+          [class]="menuClass()"
         >
           <div class="border-b border-border px-3 pb-2 pt-1.5">
             <p class="truncate text-sm font-semibold text-foreground">{{ user.name }}</p>
@@ -130,6 +133,32 @@ export class StaffUserMenu {
   protected readonly session = this.store.session;
   protected readonly photo = this.store.staffPhoto;
   protected readonly open = signal(false);
+  /**
+   * Where the trigger lives. The header (a phone, today) drops the panel downwards and to
+   * the right; the bottom of the sidebar lifts it upwards so it never leaves the screen.
+   */
+  readonly placement = input<'header' | 'sidebar'>('header');
+  /** The collapsed rail asks for an avatar-only trigger, with its name on the tooltip. */
+  readonly compact = input(false);
+  protected readonly triggerClass = computed(() => {
+    const sidebar = this.placement() === 'sidebar';
+    return [
+      'flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-ink/10 p-1 text-sm outline-none transition-colors hover:bg-mist focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card',
+      sidebar ? 'w-full justify-start' : 'lg:pr-3',
+      sidebar && !this.compact() ? 'lg:pr-2' : '',
+      this.compact() ? 'justify-center' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+  });
+  protected readonly tooltipClass = computed(
+    () =>
+      `${this.placement() === 'sidebar' ? 'bottom-full left-0 mb-2' : 'right-0 top-full'} pointer-events-none absolute z-30 hidden w-max max-w-60 flex-col rounded-md border border-border bg-popover px-3 py-2 text-left group-hover:flex group-focus-within:flex`,
+  );
+  protected readonly menuClass = computed(
+    () =>
+      `${this.placement() === 'sidebar' ? 'bottom-full left-0 mb-2' : 'right-0 top-full mt-2'} absolute z-30 w-64 rounded-xl border border-border bg-popover p-1`,
+  );
   /**
    * Below `lg` the menu also carries the sections whose home it is on a phone; from there
    * up their own bar holds them and the menu goes back to the account actions.

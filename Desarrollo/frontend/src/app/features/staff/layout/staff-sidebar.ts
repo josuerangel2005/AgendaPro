@@ -22,6 +22,7 @@ import { AppStore } from '../../../core/services/app-store.service';
 import { cn } from '../../../shared/ui/class-names';
 import { Logo } from '../../../shared/ui/logo';
 import { sidebarGroupsFor } from '../staff-sections';
+import { StaffUserMenu } from './staff-user-menu';
 
 const STORAGE_KEY = 'staff.sidebar.collapsed';
 
@@ -42,6 +43,7 @@ const ICON_LINK = 'justify-center px-0';
     RouterLink,
     RouterLinkActive,
     Logo,
+    StaffUserMenu,
     LucideCalendarDays,
     LucideClipboardList,
     LucideChartColumn,
@@ -55,13 +57,28 @@ const ICON_LINK = 'justify-center px-0';
   host: { class: 'flex shrink-0' },
   template: `
     <aside
-      class="sticky top-0 flex h-dvh flex-col gap-4 overflow-y-auto border-r border-border bg-card px-3 py-4"
+      class="sticky top-0 flex h-dvh flex-col gap-4 border-r border-border bg-card px-3 py-4 transition-[width] duration-200 ease-out motion-reduce:transition-none"
       [class.w-64]="!collapsed()"
       [class.w-20]="collapsed()"
     >
       <div class="flex min-w-0 items-center gap-2 px-2">
         @if (collapsed()) {
-          <app-logo [compact]="true" [href]="home()" />
+          <a
+            [routerLink]="home()"
+            class="flex min-w-0 items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+            [attr.aria-label]="clinicBrandLabel()"
+          >
+            <span
+              data-testid="sidebar-clinic-mark"
+              class="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-sm font-semibold text-primary-foreground"
+            >
+              @if (clinicLogo(); as logoUrl) {
+                <img [src]="logoUrl" alt="" class="size-full object-contain" />
+              } @else {
+                <span aria-hidden="true">{{ clinicInitials() }}</span>
+              }
+            </span>
+          </a>
         } @else {
           <div class="flex min-w-0 flex-col gap-1">
             <app-logo [href]="home()" />
@@ -72,11 +89,11 @@ const ICON_LINK = 'justify-center px-0';
         }
       </div>
 
-      <nav aria-label="Panel" class="flex flex-1 flex-col gap-6">
+      <nav aria-label="Panel" class="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto">
         @for (group of groups(); track group.id) {
           <div class="flex flex-col gap-1">
             @if (!collapsed()) {
-              <h2 class="px-3 text-[0.6875rem] font-semibold tracking-wide text-muted-foreground">
+              <h2 class="whitespace-nowrap px-3 text-[0.6875rem] font-semibold tracking-wide text-muted-foreground">
                 {{ group.label }}
               </h2>
             }
@@ -125,14 +142,29 @@ const ICON_LINK = 'justify-center px-0';
 
         <button
           type="button"
-          class="mt-auto flex min-h-10 items-center justify-center gap-2 rounded-md border border-border px-3 text-sm font-medium text-ink/70 outline-none transition-colors select-none hover:bg-secondary hover:text-ink focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+          class="mt-auto flex size-8 shrink-0 items-center justify-center self-center rounded-md text-ink/60 outline-none transition-colors select-none hover:bg-secondary hover:text-ink focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
           [attr.aria-expanded]="!collapsed()"
           [attr.aria-label]="collapsed() ? 'Expandir menú' : 'Contraer menú'"
           (click)="toggle()"
         >
-          <span aria-hidden="true">{{ collapsed() ? '»' : '«' }}</span>
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="size-4"
+            aria-hidden="true"
+          >
+            <path [attr.d]="collapsed() ? 'm9 18 6-6-6-6' : 'm15 18-6-6 6-6'" />
+          </svg>
         </button>
       </nav>
+
+      <div class="border-t border-border pt-3">
+        <app-staff-user-menu placement="sidebar" [compact]="collapsed()" />
+      </div>
     </aside>
   `,
 })
@@ -151,6 +183,23 @@ export class StaffSidebar {
   protected readonly clinic = computed(() => this.clinicConfig?.clinic() ?? null);
   protected readonly clinicName = computed(
     () => this.clinic()?.shortName || this.clinic()?.name || '',
+  );
+  /** The clinic logo, when the branding ships one; the rail falls back to the initials. */
+  protected readonly clinicLogo = computed(() => this.clinic()?.branding.logoUrl ?? null);
+  /** Two initials of the clinic (or of the product with no clinic), inside the mark's circle. */
+  protected readonly clinicInitials = computed(() => {
+    const name = this.clinicName();
+    if (!name) return 'A';
+    return name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((word) => word[0])
+      .join('')
+      .toUpperCase();
+  });
+  protected readonly clinicBrandLabel = computed(
+    () => `${this.clinicName() || 'AgendaPro'}, ir al inicio`,
   );
   protected readonly permissions = computed(() => this.store.session()?.permissions ?? []);
   protected readonly groups = computed(() => sidebarGroupsFor(this.permissions()));

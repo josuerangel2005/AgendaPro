@@ -121,9 +121,11 @@ describe('staff pages', () => {
     return harness.fixture.nativeElement as HTMLElement;
   }
 
-  /** Opens the account menu of the header, where «Mi perfil» and the clinic settings live. */
+  /** Opens the account menu at the bottom of the sidebar (desktop) or in the header (phone). */
   function openAccountMenu(el: HTMLElement): void {
-    (el.querySelector('header button[aria-haspopup="menu"]') as HTMLButtonElement).click();
+    const trigger = (el.querySelector('aside button[aria-haspopup="menu"]') ??
+      el.querySelector('header button[aria-haspopup="menu"]')) as HTMLButtonElement;
+    trigger.click();
     harness.detectChanges();
   }
 

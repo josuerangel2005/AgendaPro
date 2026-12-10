@@ -15,8 +15,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { LucideChartColumn, LucideCalendarDays, LucideClipboardList, LucideHistory, LucideStethoscope, LucideUsers } from '@lucide/angular';
 import { ClinicConfigService } from '../../../core/clinic/clinic-config.service';
-import { shiftsForDate } from '../../../core/config/clinic';
-import { formatTimeFromMinutes, toDateKey } from '../../../core/domain';
 import { AppStore } from '../../../core/services/app-store.service';
 import { OnboardingChecklistService } from '../../../core/services/onboarding-checklist.service';
 import { cn } from '../../../shared/ui/class-names';
@@ -98,25 +96,10 @@ const TOP_OFFSET = 16;
             >
           </div>
           <div class="flex shrink-0 items-center justify-end gap-2 sm:gap-3">
-            @if (clinicStatus(); as status) {
-              <span
-                class="hidden items-center gap-2 rounded-full bg-mist px-3 py-1.5 text-xs font-medium xl:inline-flex"
-                [class.text-success]="status.open"
-                [class.text-muted-foreground]="!status.open"
-                data-testid="clinic-status"
-              >
-                <span
-                  class="size-2 rounded-full"
-                  [class.bg-open]="status.open"
-                  [class.motion-safe:animate-pulse]="status.open"
-                  [class.bg-muted-foreground]="!status.open"
-                  aria-hidden="true"
-                ></span>
-                {{ status.label }}
-              </span>
-            }
             <app-onboarding-indicator />
-            <app-staff-user-menu />
+            @if (phone()) {
+              <app-staff-user-menu />
+            }
           </div>
         </div>
         <!-- Phone: one equal item per section, the icon over its label and the current
@@ -216,17 +199,6 @@ export class StaffShell {
 
   protected readonly clinic = computed(() => this.clinicConfig?.clinic() ?? null);
   protected readonly clinicName = computed(() => this.clinic()?.shortName || this.clinic()?.name || 'AgendaPro');
-
-  protected readonly clinicStatus = computed(() => {
-    const clinic = this.clinicConfig?.clinic() ?? null;
-    if (!clinic) return null;
-    const now = this.store.now();
-    const minutes = now.getHours() * 60 + now.getMinutes();
-    const shifts = shiftsForDate(clinic, toDateKey(now));
-    const openShift = shifts.find((shift) => minutes >= shift.start && minutes < shift.end);
-    if (!openShift) return { open: false, label: 'Clínica cerrada' };
-    return { open: true, label: `Clínica abierta · cierra ${formatTimeFromMinutes(openShift.end)}` };
-  });
 
   protected readonly cn = cn;
   protected readonly mobileLink = MOBILE_LINK;

@@ -63,9 +63,14 @@ describe('StaffShell', () => {
     return Array.from(sidebar(el).querySelectorAll('h2')).map((heading) => text(heading));
   }
 
-  /** Opens the account menu of the header, where the section-independent actions live. */
+  /**
+   * Opens the account menu where the profile lives: the bottom of the sidebar on a
+   * desktop, the header on a phone (which keeps the avatar chip it always had).
+   */
   function openAccountMenu(el: HTMLElement): void {
-    (el.querySelector('header app-staff-user-menu button[aria-haspopup="menu"]') as HTMLButtonElement).click();
+    const trigger = (el.querySelector('aside app-staff-user-menu button[aria-haspopup="menu"]') ??
+      el.querySelector('header app-staff-user-menu button[aria-haspopup="menu"]')) as HTMLButtonElement;
+    trigger.click();
     harness.detectChanges();
   }
 
@@ -163,17 +168,18 @@ describe('StaffShell', () => {
     expect(quiet.querySelector('span[aria-hidden="true"]')).toBeNull();
   });
 
-  it('shows the sidebar sections and her account beside the header', async () => {
+  it('shows the sidebar sections and her account at the bottom of the sidebar', async () => {
     const el = await open(ASSISTANT_SESSION, '/panel/agenda');
     const header = el.querySelector('header') as HTMLElement;
-    // The name and the role moved from a static block into the account menu, so they
-    // reach the screen through the avatar tooltip and the trigger's name.
-    expect(text(header)).toContain('Ana María Rueda');
-    expect(text(header)).toContain('Auxiliar administrativa');
-    expect(el.querySelectorAll('app-toast-host')).toHaveLength(1);
+    const profile = el.querySelector('aside app-staff-user-menu') as HTMLElement;
+    // The profile moved from the header to the bottom of the sidebar: the name and the
+    // role reach the screen through the avatar tooltip and the trigger's accessible name.
+    expect(profile).not.toBeNull();
+    expect(text(profile)).toContain('Ana María Rueda');
+    expect(text(profile)).toContain('Auxiliar administrativa');
     // The header keeps the page context; the sections live in the sidebar.
     expect(text(header.querySelector('[data-testid="page-context"]') as HTMLElement)).toBe('Agenda');
-    expect(header.querySelector('app-staff-user-menu')).not.toBeNull();
+    expect(el.querySelectorAll('app-toast-host')).toHaveLength(1);
     expect(sidebarLabels(el)).toEqual([
       'Agenda',
       'Procedimientos',
@@ -208,8 +214,9 @@ describe('StaffShell', () => {
   it('shows "Mi agenda" to the dentist, with her initials in the avatar', async () => {
     const el = await open(DENTIST_SESSION, '/panel/mi-agenda');
     expect(sidebarLabels(el)).toEqual(['Mi agenda']);
-    expect(text(el.querySelector('header') as HTMLElement)).toContain('Dra. Laura Villamizar');
-    expect(text(el.querySelector('header app-staff-user-menu button[aria-haspopup="menu"] [data-avatar]') as HTMLElement)).toBe('LV');
+    const profile = el.querySelector('aside app-staff-user-menu') as HTMLElement;
+    expect(text(profile)).toContain('Dra. Laura Villamizar');
+    expect(text(profile.querySelector('button[aria-haspopup="menu"] [data-avatar]') as HTMLElement)).toBe('LV');
     expect(el.querySelectorAll('nav')).toHaveLength(2);
   });
 
@@ -375,6 +382,39 @@ describe('StaffShell', () => {
     } finally {
       Object.defineProperty(window, 'innerWidth', { value: 1024, configurable: true });
     }
+  });
+
+  it('keeps only the notifications bell in the desktop header', async () => {
+    const el = await open(ASSISTANT_SESSION, '/panel/agenda');
+    const header = el.querySelector('header') as HTMLElement;
+    expect(header.querySelector('app-onboarding-indicator')).not.toBeNull();
+    // The clinic open/closed pill left the header, and so did the avatar chip.
+    expect(header.querySelector('[data-testid="clinic-status"]')).toBeNull();
+    expect(header.querySelector('app-staff-user-menu')).toBeNull();
+    // The profile lives at the bottom of the sidebar now.
+    expect(el.querySelector('aside app-staff-user-menu')).not.toBeNull();
+  });
+
+  it('shows the clinic mark at the top of the collapsed sidebar', async () => {
+    const el = await open(ASSISTANT_SESSION, '/panel/agenda');
+    (sidebar(el).querySelector('button') as HTMLButtonElement).click();
+    harness.detectChanges();
+
+    const mark = el.querySelector('aside [data-testid="sidebar-clinic-mark"]') as HTMLElement;
+    expect(mark).not.toBeNull();
+    // No clinic is configured here, so the mark falls back to the initials in the
+    // brand-coloured circle instead of a logo image.
+    expect(text(mark)).toBe('A');
+    expect(mark.className).toContain('bg-primary');
+    expect(mark.querySelector('img')).toBeNull();
+  });
+
+  it('animates the sidebar width while honouring the reduced-motion preference', async () => {
+    const el = await open(ASSISTANT_SESSION, '/panel/agenda');
+    const aside = el.querySelector('aside') as HTMLElement;
+    expect(aside.className).toContain('transition-[width]');
+    expect(aside.className).toContain('duration-200');
+    expect(aside.className).toContain('motion-reduce:transition-none');
   });
 
   it('no longer paints the desktop section links in the header', async () => {
