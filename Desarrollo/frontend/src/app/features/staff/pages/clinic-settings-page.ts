@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,6 +9,14 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import {
+  LucideArrowUpRight,
+  LucideChevronRight,
+  LucideCircleCheck,
+  LucideCopy,
+  LucideExternalLink,
+  LucideGlobe,
+} from '@lucide/angular';
 import { ApiError } from '../../../core/api/api-error';
 import { ClinicApi } from '../../../core/api/clinic-api';
 import { ClinicBrandingDto, ClinicPlanDto, ClinicSettingsDto } from '../../../core/api/api.types';
@@ -22,6 +31,8 @@ import {
   ClinicSettingsErrors,
   ClinicSettingsForm,
   ClinicSettingsFormValue,
+  ClinicSettingsTabId,
+  clinicSettingsDirtyTabs,
   clinicSettingsSnapshot,
   clinicSettingsToForm,
   emptyClinicSettingsForm,
@@ -64,28 +75,88 @@ const SAVED_NOTICE = 'Guardaste la configuración de la clínica.';
  */
 @Component({
   selector: 'app-clinic-settings-page',
-  imports: [RouterLink, ClinicSettingsForm, WhatsAppConnectPanel, BigButton, AlertMessage, OnboardingChecklist],
+  imports: [
+    RouterLink,
+    ClinicSettingsForm,
+    WhatsAppConnectPanel,
+    BigButton,
+    AlertMessage,
+    OnboardingChecklist,
+    LucideArrowUpRight,
+    LucideChevronRight,
+    LucideCircleCheck,
+    LucideCopy,
+    LucideExternalLink,
+    LucideGlobe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex flex-col gap-6' },
   template: `
-    <div class="page-header flex flex-col gap-2">
-      <h1 class="page-title">Configuración de la clínica</h1>
-      <p class="page-subtitle text-pretty">
-        Los datos con los que tus pacientes encuentran la clínica y agendan en el sitio público.
-      </p>
-      @if (identityLine(); as line) {
-        <p class="text-sm text-muted-foreground text-pretty">{{ line }}</p>
-      }
-      <a
-        routerLink="/panel/configuracion/sitio"
-        class="mt-1 inline-flex w-fit flex-col gap-0.5 rounded-md border border-border bg-card px-4 py-3 outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <span class="text-sm font-medium text-primary">Sitio web</span>
-        <span class="text-xs text-muted-foreground text-pretty">
-          Personaliza el encabezado, las secciones y las imágenes de la página pública.
-        </span>
-      </a>
-    </div>
+    <header class="page-header flex flex-col gap-3">
+      <nav aria-label="Ruta" class="flex items-center gap-1 text-xs text-muted-foreground">
+        <span>Clínica</span>
+        <svg lucideChevronRight class="size-3.5" aria-hidden="true"></svg>
+        <span class="font-medium text-foreground">Configuración</span>
+      </nav>
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div class="flex flex-col gap-2">
+          <h1 class="page-title">Configuración de la clínica</h1>
+          <p class="page-subtitle text-pretty">
+            Los datos con los que tus pacientes encuentran la clínica y agendan en el sitio público.
+          </p>
+          <p
+            class="inline-flex w-fit items-center gap-2 rounded-full px-3 py-1 text-xs font-medium"
+            aria-live="polite"
+            [class.bg-warning/15]="dirty()"
+            [class.text-warning-foreground]="dirty()"
+            [class.bg-success/10]="!dirty()"
+            [class.text-success]="!dirty()"
+          >
+            @if (dirty()) {
+              Cambios sin guardar
+            } @else {
+              <svg lucideCircleCheck class="size-3.5" aria-hidden="true"></svg>
+              Todo guardado
+            }
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <a
+            href="/"
+            target="_blank"
+            rel="noopener"
+            appBigButton
+            variant="outline"
+            size="md"
+            class="hidden sm:inline-flex"
+          >
+            <svg lucideExternalLink aria-hidden="true"></svg>
+            Ver sitio
+          </a>
+          <button
+            type="button"
+            appBigButton
+            variant="outline"
+            size="md"
+            [disabled]="!dirty() || saving()"
+            (click)="askDiscard()"
+          >
+            Descartar
+          </button>
+          <button
+            type="button"
+            id="config-guardar"
+            appBigButton
+            variant="primary"
+            size="md"
+            [disabled]="saving() || !dirty()"
+            (click)="save()"
+          >
+            {{ saving() ? 'Guardando…' : dirty() ? 'Guardar cambios' : 'Guardar' }}
+          </button>
+        </div>
+      </div>
+    </header>
 
     <app-onboarding-checklist id="primeros-pasos" tabindex="-1" />
 
@@ -103,46 +174,129 @@ const SAVED_NOTICE = 'Guardaste la configuración de la clínica.';
         </div>
       </div>
     } @else {
-      <app-clinic-settings-form
-        [value]="form()"
-        [errors]="errors()"
-        [saving]="saving()"
-        [dirty]="dirty()"
-        [notice]="notice()"
-        [submitError]="submitError()"
-        [logoUploading]="logoUploading()"
-        [logoError]="logoError()"
-        [faviconUploading]="faviconUploading()"
-        [faviconError]="faviconError()"
-        (valueChange)="onEdit($event)"
-        (submitForm)="save()"
-        (logoFile)="uploadLogo($event)"
-        (faviconFile)="uploadFavicon($event)"
-        (logoRemove)="removeLogo()"
-        (faviconRemove)="removeFavicon()"
-      />
+      <div class="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:items-start xl:gap-8">
+        <div class="flex min-w-0 flex-col gap-6">
+          <app-clinic-settings-form
+            [value]="form()"
+            [errors]="errors()"
+            [saving]="saving()"
+            [dirty]="dirty()"
+            [dirtyTabs]="dirtyTabs()"
+            [notice]="notice()"
+            [submitError]="submitError()"
+            [slug]="settings()?.slug ?? ''"
+            [timeZone]="settings()?.timeZone ?? ''"
+            [whatsappConnected]="whatsappConnected()"
+            [logoUploading]="logoUploading()"
+            [logoError]="logoError()"
+            [faviconUploading]="faviconUploading()"
+            [faviconError]="faviconError()"
+            (valueChange)="onEdit($event)"
+            (submitForm)="save()"
+            (logoFile)="uploadLogo($event)"
+            (faviconFile)="uploadFavicon($event)"
+            (logoRemove)="removeLogo()"
+            (faviconRemove)="removeFavicon()"
+          />
+        </div>
 
-      @if (plan(); as current) {
-        <section class="card flex flex-col gap-3" aria-labelledby="plan-titulo">
-          <h2 id="plan-titulo" class="card-title">Plan</h2>
-          <p class="text-sm text-foreground">
-            Plan actual: <strong>{{ planName(current) }}</strong>
-            @if (current.plan === 'PRO' && current.expiresOn) {
-              · Vence el {{ formatDate(current.expiresOn) }}
-            }
-          </p>
-          <ul class="flex flex-col gap-1 text-sm text-muted-foreground">
-            <li>Citas este mes: {{ appointmentsLine(current) }}</li>
-            <li>Odontólogos activos: {{ dentistsLine(current) }}</li>
-          </ul>
-          <p class="text-sm text-muted-foreground text-pretty">
-            Para cambiar de plan, contacta a la plataforma:
-            <a class="underline" [href]="'mailto:' + current.contactEmail">{{ current.contactEmail }}</a>.
-          </p>
-        </section>
-      }
+        <aside class="flex min-w-0 flex-col gap-4 xl:sticky xl:top-6 xl:self-start" aria-label="Estado de la clínica">
+          <app-whatsapp-connect-panel mode="clinic" (statusChange)="onWhatsAppStatus($event)" />
 
-      <app-whatsapp-connect-panel mode="clinic" />
+          @if (plan(); as current) {
+            <section class="card flex flex-col gap-3" aria-labelledby="plan-titulo">
+              <div class="flex items-center justify-between gap-2">
+                <h2 id="plan-titulo" class="card-title">Plan</h2>
+                <span class="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-secondary-foreground">
+                  {{ planName(current) }}
+                </span>
+              </div>
+              <p class="text-sm text-foreground">
+                Plan actual: <strong>{{ planName(current) }}</strong>
+                @if (current.plan === 'PRO' && current.expiresOn) {
+                  · Vence el {{ formatDate(current.expiresOn) }}
+                }
+              </p>
+              <ul class="flex flex-col gap-1 text-sm text-muted-foreground">
+                <li>Citas este mes: {{ appointmentsLine(current) }}</li>
+                <li>Odontólogos activos: {{ dentistsLine(current) }}</li>
+              </ul>
+              <p class="text-sm text-muted-foreground text-pretty">
+                Para cambiar de plan, contacta a la plataforma:
+                <a class="underline" [href]="'mailto:' + current.contactEmail">{{ current.contactEmail }}</a>.
+              </p>
+            </section>
+          }
+
+          <section class="card flex flex-col gap-3" aria-labelledby="detalles-titulo">
+            <h2 id="detalles-titulo" class="card-title">Detalles</h2>
+            <p class="text-sm text-foreground">
+              Identificador público: <span class="font-medium">{{ settings()?.slug }}</span>
+            </p>
+            <div class="flex items-center justify-between gap-2 rounded-md border border-input bg-muted px-3 py-2">
+              <span class="min-w-0 truncate text-sm text-muted-foreground">
+                {{ publicHost() }}/{{ settings()?.slug }}
+              </span>
+              <button
+                type="button"
+                class="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label="Copiar enlace público"
+                title="Copiar enlace público"
+                (click)="copyPublicLink()"
+              >
+                <svg lucideCopy class="size-4" aria-hidden="true"></svg>
+              </button>
+            </div>
+            <p class="text-sm text-muted-foreground">
+              Zona horaria: {{ settings()?.timeZone }} ({{ settings()?.countryCode }})
+            </p>
+            <a
+              routerLink="/panel/configuracion/sitio"
+              class="flex items-center gap-3 rounded-xl border border-border p-3 outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span class="flex size-9 shrink-0 items-center justify-center rounded-md bg-secondary text-secondary-foreground">
+                <svg lucideGlobe class="size-4" aria-hidden="true"></svg>
+              </span>
+              <span class="flex min-w-0 flex-col">
+                <span class="text-sm font-medium text-foreground">Sitio web</span>
+                <span class="text-xs text-muted-foreground text-pretty">
+                  Edita secciones e imágenes de la página.
+                </span>
+              </span>
+              <svg lucideArrowUpRight class="ml-auto size-4 shrink-0 text-muted-foreground" aria-hidden="true"></svg>
+            </a>
+          </section>
+        </aside>
+      </div>
+    }
+
+    @if (discardOpen()) {
+      <div
+        class="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
+        role="presentation"
+        (click)="cancelDiscard()"
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="descartar-titulo"
+          class="w-full max-w-md rounded-2xl border border-border bg-card p-5"
+          (click)="$event.stopPropagation()"
+        >
+          <h2 id="descartar-titulo" class="card-title">¿Descartar los cambios?</h2>
+          <p class="mt-2 text-sm text-muted-foreground text-pretty">
+            Se perderán los cambios en {{ dirtyTabsText() }}.
+          </p>
+          <div class="mt-5 flex flex-wrap justify-end gap-2">
+            <button type="button" appBigButton variant="outline" size="md" (click)="cancelDiscard()">
+              Seguir editando
+            </button>
+            <button type="button" appBigButton variant="danger" size="md" (click)="discard()">
+              Descartar
+            </button>
+          </div>
+        </div>
+      </div>
     }
   `,
 })
@@ -151,6 +305,7 @@ export class ClinicSettingsPage implements OnInit {
   private readonly checklist = inject(OnboardingChecklistService);
   private readonly sharedClinic = inject(ClinicConfigService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly document = inject(DOCUMENT);
 
   protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
@@ -165,23 +320,51 @@ export class ClinicSettingsPage implements OnInit {
   protected readonly plan = signal<ClinicPlanDto | null>(null);
   protected readonly errors = signal<ClinicSettingsErrors>({});
   protected readonly form = signal<ClinicSettingsFormValue>(emptyClinicSettingsForm());
-  private readonly settings = signal<ClinicSettingsDto | null>(null);
+  /** `true` connected, `false` not connected, `null` unknown; the reminder warning needs it. */
+  protected readonly whatsappConnected = signal<boolean | null>(null);
+  protected readonly discardOpen = signal(false);
+  protected readonly settings = signal<ClinicSettingsDto | null>(null);
   private readonly savedSnapshot = signal('');
 
   protected readonly dirty = computed(() => clinicSettingsSnapshot(this.form()) !== this.savedSnapshot());
 
-  /** The facts the auxiliary cannot change here, named so the screen never hides them. */
-  protected readonly identityLine = computed(() => {
+  /** The saved form, used to mark each tab whose value is not stored yet. */
+  private readonly savedForm = computed<ClinicSettingsFormValue>(() => {
     const settings = this.settings();
-    if (!settings) return null;
-    return `Identificador público: ${settings.slug} · Zona horaria: ${settings.timeZone} (${settings.countryCode})`;
+    return settings ? clinicSettingsToForm(settings) : emptyClinicSettingsForm();
   });
+
+  protected readonly dirtyTabs = computed<ClinicSettingsTabId[]>(() =>
+    clinicSettingsDirtyTabs(this.form(), this.savedForm()),
+  );
+
+  protected readonly dirtyTabsText = computed(() => {
+    const labels: Record<ClinicSettingsTabId, string> = {
+      identidad: 'Identidad',
+      contacto: 'Contacto',
+      horarios: 'Horario de atención',
+      recordatorios: 'Recordatorios',
+      marca: 'Marca',
+      privacidad: 'Texto de privacidad',
+    };
+    return this.dirtyTabs()
+      .map((id) => labels[id])
+      .join(', ');
+  });
+
+  /** Host of the public site of this clinic; the staff panel runs on the same host. */
+  protected readonly publicHost = computed(() => {
+    const location = this.document.location;
+    return `${location.protocol}//${location.host}`.replace(/\/$/, '');
+  });
+
+  protected readonly formatDate = formatDate;
 
   async ngOnInit(): Promise<void> {
     // The card lives here now: re-read it so a step finished on this visit disappears
     // without a full reload, and the header indicator updates with it.
     void this.checklist.refresh();
-    await Promise.all([this.load(), this.loadPlan()]);
+    await Promise.all([this.load(), this.loadPlan(), this.loadWhatsAppStatus()]);
   }
 
   private async loadPlan(): Promise<void> {
@@ -193,7 +376,23 @@ export class ClinicSettingsPage implements OnInit {
     }
   }
 
-  protected readonly formatDate = formatDate;
+  /** Reads the connection state once, so the reminder warning can be told the truth. */
+  private async loadWhatsAppStatus(): Promise<void> {
+    const api = this.api as ClinicApi & {
+      clinicWhatsAppStatus?: () => Promise<{ connected: boolean }>;
+    };
+    if (typeof api.clinicWhatsAppStatus !== 'function') return;
+    try {
+      const status = await api.clinicWhatsAppStatus();
+      this.whatsappConnected.set(status.connected);
+    } catch {
+      this.whatsappConnected.set(null);
+    }
+  }
+
+  protected onWhatsAppStatus(status: { connected: boolean }): void {
+    this.whatsappConnected.set(status.connected);
+  }
 
   protected planName(plan: ClinicPlanDto): string {
     return plan.plan === 'PRO' ? 'Pro' : 'Gratis';
@@ -227,6 +426,32 @@ export class ClinicSettingsPage implements OnInit {
     this.submitError.set(null);
     // Editing a field is the answer to its error; the next save validates everything again.
     if (Object.keys(this.errors()).length > 0) this.errors.set({});
+  }
+
+  protected askDiscard(): void {
+    if (!this.dirty()) return;
+    this.discardOpen.set(true);
+  }
+
+  protected cancelDiscard(): void {
+    this.discardOpen.set(false);
+  }
+
+  /** Restores the last saved values and drops every message of the unsaved draft. */
+  protected discard(): void {
+    const settings = this.settings();
+    if (settings) this.form.set(clinicSettingsToForm(settings));
+    this.errors.set({});
+    this.notice.set(null);
+    this.submitError.set(null);
+    this.discardOpen.set(false);
+  }
+
+  protected copyPublicLink(): void {
+    const slug = this.settings()?.slug ?? '';
+    const url = `${this.publicHost()}/${slug}`;
+    if (typeof navigator === 'undefined' || !navigator.clipboard) return;
+    void navigator.clipboard.writeText(url).catch(() => undefined);
   }
 
   protected async save(): Promise<void> {
@@ -342,7 +567,7 @@ export class ClinicSettingsPage implements OnInit {
     this.logoUploading.set(true);
     try {
       await this.api.removeClinicLogo();
-      this.reconcileBrandingUrl('logoUrl', null);
+      this.reconcileBrandingUrl('logoUrl', null, false);
     } catch (caught) {
       this.logoError.set(
         caught instanceof ApiError ? caught.message : 'No pudimos quitar la imagen. Intenta de nuevo.',
@@ -360,7 +585,7 @@ export class ClinicSettingsPage implements OnInit {
     this.faviconUploading.set(true);
     try {
       await this.api.removeClinicFavicon();
-      this.reconcileBrandingUrl('faviconUrl', null);
+      this.reconcileBrandingUrl('faviconUrl', null, false);
     } catch (caught) {
       this.faviconError.set(
         caught instanceof ApiError ? caught.message : 'No pudimos quitar la imagen. Intenta de nuevo.',
@@ -378,6 +603,7 @@ export class ClinicSettingsPage implements OnInit {
   private reconcileBrandingUrl(
     field: 'logoUrl' | 'faviconUrl',
     url: string | null,
+    markSaved = true,
   ): void {
     const settings = this.settings();
     if (!settings) return;
@@ -395,7 +621,11 @@ export class ClinicSettingsPage implements OnInit {
     };
     const stored: ClinicSettingsDto = { ...settings, branding: updated };
     this.settings.set(stored);
-    this.savedSnapshot.set(clinicSettingsSnapshot(clinicSettingsToForm(stored)));
+    // Removing an image is stored too, but keeping it pending until the next save keeps the
+    // removal in the payload instead of silently dropping a change the auxiliary just made.
+    if (markSaved) {
+      this.savedSnapshot.set(clinicSettingsSnapshot(clinicSettingsToForm(stored)));
+    }
     const form = this.form();
     this.form.set({
       ...form,
