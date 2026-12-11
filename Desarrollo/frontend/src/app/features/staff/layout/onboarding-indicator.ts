@@ -15,6 +15,11 @@ import { Icon } from '../../../shared/ui/icon';
 const MENU_ITEM =
   'flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-sm font-medium text-foreground outline-none transition-colors select-none hover:bg-secondary focus-visible:bg-secondary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 
+const STEP_ITEM =
+  'flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-foreground outline-none transition-colors select-none hover:bg-secondary focus-visible:bg-secondary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+
+const STEP_ROW = 'flex min-h-11 items-center gap-3 px-3 text-sm text-muted-foreground';
+
 /**
  * S6 / CP-RF18-05: the «Primeros pasos» notification of the header. It shows, next to
  * the account chip, how many steps are still pending and takes the administrator to the
@@ -55,12 +60,68 @@ const MENU_ITEM =
             role="menu"
             aria-label="Primeros pasos"
             (keydown)="onMenuKeydown($event)"
-            class="absolute right-0 top-full z-30 mt-2 w-72 rounded-xl border border-border bg-popover p-4"
+            class="absolute right-0 top-full z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-popover p-4"
           >
-            <p class="text-sm font-semibold">Primeros pasos</p>
-            <p class="mt-1 text-sm text-muted-foreground text-pretty">
-              {{ pending() }} pasos pendientes para terminar de configurar tu clínica
-            </p>
+            <div class="flex items-baseline justify-between gap-3">
+              <p class="text-sm font-semibold">Primeros pasos</p>
+              <span class="text-xs font-medium text-muted-foreground tabular-nums"
+                >{{ done() }} de {{ total() }}</span
+              >
+            </div>
+
+            <div
+              role="progressbar"
+              aria-label="Progreso de configuración"
+              aria-valuemin="0"
+              [attr.aria-valuemax]="total()"
+              [attr.aria-valuenow]="done()"
+              class="mt-3 h-1.5 overflow-hidden rounded-full bg-mist"
+            >
+              <div
+                class="h-full rounded-full bg-brand transition-[width] motion-reduce:transition-none"
+                [style.width.%]="progress()"
+              ></div>
+            </div>
+
+            <ul class="mt-3 flex flex-col">
+              @for (item of items(); track item.key) {
+                <li [attr.data-step]="item.key">
+                  @if (item.done) {
+                    <span [class]="stepRow">
+                      <span
+                        class="flex size-5 shrink-0 items-center justify-center rounded-full bg-open/15 text-open"
+                      >
+                        <app-icon name="check" class="size-3.5" />
+                      </span>
+                      <span class="flex-1">{{ item.label }}</span>
+                    </span>
+                  } @else {
+                    <a
+                      role="menuitem"
+                      [attr.href]="item.route"
+                      (click)="goToStep($event, item.route)"
+                      [class]="stepItem"
+                    >
+                      <span class="flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
+                        <svg
+                          viewBox="0 0 20 20"
+                          class="size-5 text-muted-foreground"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.5"
+                          stroke-dasharray="2.5 2.5"
+                        >
+                          <circle cx="10" cy="10" r="8" />
+                        </svg>
+                      </span>
+                      <span class="flex-1">{{ item.label }}</span>
+                      <app-icon name="chevron-right" class="size-4 text-muted-foreground" />
+                    </a>
+                  }
+                </li>
+              }
+            </ul>
+
             <a
               role="menuitem"
               [attr.href]="settingsHref"
@@ -82,10 +143,19 @@ export class OnboardingIndicator {
 
   protected readonly pending = this.checklist.pending;
   protected readonly visible = this.checklist.visible;
+  protected readonly items = this.checklist.items;
   protected readonly open = signal(false);
   protected readonly label = computed(() => `Primeros pasos: ${this.pending()} pendientes`);
+  protected readonly total = computed(() => this.items().length);
+  protected readonly done = computed(() => this.total() - this.pending());
+  protected readonly progress = computed(() => {
+    const total = this.total();
+    return total === 0 ? 0 : Math.round((this.done() / total) * 100);
+  });
   protected readonly settingsHref = '/panel/configuracion#primeros-pasos';
   protected readonly menuItem = MENU_ITEM;
+  protected readonly stepItem = STEP_ITEM;
+  protected readonly stepRow = STEP_ROW;
 
   constructor() {
     effect(() => {
@@ -109,6 +179,12 @@ export class OnboardingIndicator {
     this.focusFirst();
   }
 
+  protected goToStep(event: Event, route: string): void {
+    event.preventDefault();
+    this.close();
+    void this.router.navigateByUrl(route).catch(() => undefined);
+  }
+
   protected goToSettings(event: Event): void {
     event.preventDefault();
     this.open.set(false);
@@ -125,7 +201,7 @@ export class OnboardingIndicator {
       this.close();
       return;
     }
-    const items = this.items();
+    const items = this.menuItems();
     if (items.length === 0) return;
     const current = items.indexOf(this.document.activeElement as HTMLElement);
     if (event.key === 'ArrowDown') {
@@ -159,14 +235,14 @@ export class OnboardingIndicator {
     this.open.set(false);
   }
 
-  private items(): HTMLElement[] {
+  private menuItems(): HTMLElement[] {
     return Array.from(
       this.host.nativeElement.querySelectorAll<HTMLElement>('[role="menuitem"]'),
     );
   }
 
   private focusFirst(): void {
-    setTimeout(() => this.items()[0]?.focus(), 0);
+    setTimeout(() => this.menuItems()[0]?.focus(), 0);
   }
 
   private focusTrigger(): void {
