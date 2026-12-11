@@ -59,7 +59,9 @@ describe('ClinicSettingsForm', () => {
   }
 
   function submit(root: HTMLElement): void {
-    (root.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    (root.querySelector('form') as HTMLFormElement).dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
   }
 
   function render(
@@ -293,19 +295,17 @@ describe('ClinicSettingsForm', () => {
     expect(submitted).toHaveBeenCalledOnce();
   });
 
-  it('says it is saving and cannot be sent twice meanwhile', () => {    const fixture = TestBed.createComponent(ClinicSettingsForm);
+  it('does not send the form again while a save is in progress', () => {
+    const fixture = TestBed.createComponent(ClinicSettingsForm);
     fixture.componentRef.setInput('value', clinicSettingsToForm(SETTINGS));
     fixture.componentRef.setInput('saving', true);
     fixture.detectChanges();
     const submitted = vi.fn();
     fixture.componentInstance.submitForm.subscribe(submitted);
-    const button = (fixture.nativeElement as HTMLElement).querySelector(
-      'button[type="submit"]',
-    ) as HTMLButtonElement;
+    const form = (fixture.nativeElement as HTMLElement).querySelector('form') as HTMLFormElement;
 
-    expect(text(button)).toBe('Guardando…');
-    expect(button.disabled).toBe(true);
-    button.click();
+    expect(form.getAttribute('aria-busy')).toBe('true');
+    submit(fixture.nativeElement as HTMLElement);
     expect(submitted).not.toHaveBeenCalled();
   });
 
@@ -344,7 +344,7 @@ describe('ClinicSettingsForm', () => {
     expect(emitted[1].name).toBe('Clínica Nueva');
     expect(emitted[1].primaryColor).toBe('#123456');
     // And one save, reachable from every tab.
-    expect(el.querySelectorAll('button[type="submit"]')).toHaveLength(1);
+    expect(el.querySelectorAll('form')).toHaveLength(1);
   });
 
   it('#2: shows one tab per section and one panel at a time', () => {
@@ -569,5 +569,31 @@ describe('ClinicSettingsForm', () => {
     expect(text(el.querySelector('#config-logo-archivo-error') as HTMLElement)).toBe(
       'No pudimos subir la imagen. Intenta de nuevo.',
     );
+  });
+
+  // S8: the preview is markdown rendered through bindings, never HTML injected as markup.
+  it('renders the privacy preview as escaped markdown, never as raw HTML', () => {
+    const fixture = render({
+      ...clinicSettingsToForm(SETTINGS),
+      privacyPolicy:
+        '# Título\n\nTexto con <b>etiqueta</b> y **negrita**\n\n- Uno\n- Dos',
+    });
+    const el = fixture.nativeElement as HTMLElement;
+
+    clickTab(el, 'Privacidad');
+    fixture.detectChanges();
+    const previewButton = Array.from(el.querySelectorAll('button')).find(
+      (button) => text(button as HTMLElement) === 'Vista previa',
+    ) as HTMLButtonElement;
+    previewButton.click();
+    fixture.detectChanges();
+
+    const preview = el.querySelector('app-clinic-settings-privacy-preview') as HTMLElement;
+    // The stored HTML is text, not markup; only the markdown bold becomes an element.
+    expect(preview.querySelector('b')).toBeNull();
+    expect(preview.textContent).toContain('<b>etiqueta</b>');
+    expect(preview.querySelector('strong')?.textContent).toBe('negrita');
+    expect(preview.querySelector('h1')?.textContent).toContain('Título');
+    expect(preview.querySelectorAll('li')).toHaveLength(2);
   });
 });

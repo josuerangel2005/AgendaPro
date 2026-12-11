@@ -260,7 +260,7 @@ describe('ClinicSettingsPage', () => {
     expect(field(fixture, 'config-color-primario').value).toBe('#123abc');
     expect(el.querySelector('[role="status"]')).toBeNull();
     expect(text(el)).toContain('Tienes cambios sin guardar.');
-    expect((el.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBe(false);
+    expect((el.querySelector('#config-guardar') as HTMLButtonElement).disabled).toBe(false);
   });
 
   // E1/#2: the message of a field on a tab the auxiliary is not looking at would be lost;
@@ -533,6 +533,72 @@ describe('ClinicSettingsPage', () => {
     expect(text(el)).toContain('Plan actual: Pro');
     expect(text(el)).toContain('Vence el 31/01/2027');
     expect(text(el).match(/Sin límite/g)?.length).toBe(2);
+  });
+
+  // S3: a tab with unsaved changes carries the design's dirty marker.
+  it('S3: marks the tab with unsaved changes and clears the marker after saving', async () => {
+    const fixture = await open();
+    const el = fixture.nativeElement as HTMLElement;
+
+    typeInto(field(fixture, 'config-nombre'), 'Clínica Nueva');
+    fixture.detectChanges();
+    expect(
+      (el.querySelector('#config-tab-identidad') as HTMLElement).querySelector(
+        '[aria-label="con cambios"]',
+      ),
+    ).not.toBeNull();
+
+    clickButton(el, 'Guardar cambios');
+    fixture.detectChanges();
+    await settle();
+    fixture.detectChanges();
+
+    expect(
+      (el.querySelector('#config-tab-identidad') as HTMLElement).querySelector(
+        '[aria-label="con cambios"]',
+      ),
+    ).toBeNull();
+  });
+
+  // S3: a save with errors opens the first tab that holds one, wherever the auxiliary was.
+  it('S3: jumps to the first tab with an error when saving', async () => {
+    const fixture = await open();
+    const el = fixture.nativeElement as HTMLElement;
+
+    typeInto(field(fixture, 'config-nombre'), '');
+    fixture.detectChanges();
+    openTab(fixture, 'Marca');
+    clickButton(el, 'Guardar cambios');
+    fixture.detectChanges();
+    await settle();
+    fixture.detectChanges();
+
+    expect((el.querySelector('[role="tab"][aria-selected="true"]') as HTMLElement).id).toBe(
+      'config-tab-identidad',
+    );
+  });
+
+  // S2: «Descartar» asks first and, on confirmation, restores the last saved values.
+  it('S2: discards the draft and restores the last saved values', async () => {
+    const fixture = await open();
+    const el = fixture.nativeElement as HTMLElement;
+
+    typeInto(field(fixture, 'config-nombre'), 'Clínica Nueva');
+    fixture.detectChanges();
+    clickButton(el, 'Descartar');
+    fixture.detectChanges();
+
+    const dialog = el.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog).not.toBeNull();
+    const confirm = Array.from(dialog.querySelectorAll('button')).find(
+      (button) => text(button).trim() === 'Descartar',
+    ) as HTMLButtonElement;
+    confirm.click();
+    fixture.detectChanges();
+
+    expect(field(fixture, 'config-nombre').value).toBe('Centro Odontológico Villadent');
+    expect(text(el)).not.toContain('Tienes cambios sin guardar.');
+    expect(el.querySelector('[role="dialog"]')).toBeNull();
   });
 });
 
