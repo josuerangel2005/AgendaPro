@@ -193,7 +193,6 @@ class HtmlReportPdfRendererTest {
                         "America/Bogota", "57", true, null, co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicPlan.PRO, null),
                 ClinicSchedule.platformDefault(),
                 new ClinicBranding(logoUrl, null, null, null, null),
-                List.of(),
                 null,
                 null);
     }

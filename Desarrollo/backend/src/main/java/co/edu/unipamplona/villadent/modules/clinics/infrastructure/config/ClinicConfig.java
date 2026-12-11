@@ -11,10 +11,6 @@ import co.edu.unipamplona.villadent.modules.clinics.application.GetOnboardingChe
 import co.edu.unipamplona.villadent.modules.clinics.application.ResendClinicSignupService;
 import co.edu.unipamplona.villadent.modules.clinics.application.SignupClinicService;
 import co.edu.unipamplona.villadent.modules.clinics.application.SlugAvailabilityService;
-import co.edu.unipamplona.villadent.modules.clinics.application.AddClinicGalleryImageService;
-import co.edu.unipamplona.villadent.modules.clinics.application.GetClinicGalleryService;
-import co.edu.unipamplona.villadent.modules.clinics.application.RemoveClinicGalleryImageService;
-import co.edu.unipamplona.villadent.modules.clinics.application.UpdateClinicGalleryService;
 import co.edu.unipamplona.villadent.modules.clinics.application.GetClinicEmailCredentialsService;
 import co.edu.unipamplona.villadent.modules.clinics.application.GetClinicWhatsAppCredentialsService;
 import co.edu.unipamplona.villadent.modules.clinics.application.GetClinicScheduleService;
@@ -58,10 +54,6 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.Confirm
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetOnboardingChecklistUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.ResendClinicSignupUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.SignupClinicUseCase;
-import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.AddClinicGalleryImageUseCase;
-import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetClinicGalleryUseCase;
-import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.RemoveClinicGalleryImageUseCase;
-import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.UpdateClinicGalleryUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetClinicEmailCredentialsUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetClinicWhatsAppCredentialsUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.GetClinicScheduleUseCase;
@@ -79,8 +71,6 @@ import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.SaveCli
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.UpdateClinicSettingsUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivers.UpdatePlatformClinicUseCase;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.ClinicFaviconStorage;
-import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.ClinicGalleryRepository;
-import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.ClinicGalleryStorage;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.ClinicImagePurger;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.ClinicLogoStorage;
 import co.edu.unipamplona.villadent.modules.clinics.domain.ports.drivens.ClinicRepository;
@@ -99,7 +89,6 @@ import co.edu.unipamplona.villadent.modules.users.infrastructure.clinics.Effecti
 import co.edu.unipamplona.villadent.modules.users.infrastructure.email.SmtpClinicSignupSender;
 import co.edu.unipamplona.villadent.shared.email.SmtpEmailClient;
 import co.edu.unipamplona.villadent.modules.clinics.infrastructure.cloudinary.ClinicFaviconCloudinaryStorage;
-import co.edu.unipamplona.villadent.modules.clinics.infrastructure.cloudinary.ClinicGalleryCloudinaryStorage;
 import co.edu.unipamplona.villadent.modules.clinics.infrastructure.cloudinary.ClinicLogoCloudinaryStorage;
 import co.edu.unipamplona.villadent.modules.clinics.infrastructure.security.AesGcmCredentialCipher;
 import co.edu.unipamplona.villadent.modules.clinics.infrastructure.security.UnconfiguredCredentialCipher;
@@ -128,8 +117,8 @@ public class ClinicConfig {
 
     @Bean
     public GetPublicClinicProfileUseCase getPublicClinicProfileUseCase(
-            ClinicRepository clinics, ClinicGalleryRepository gallery, SiteRepository sites) {
-        return new GetPublicClinicProfileService(clinics, gallery, sites);
+            ClinicRepository clinics, SiteRepository sites) {
+        return new GetPublicClinicProfileService(clinics, sites);
     }
 
     @Bean
@@ -175,33 +164,6 @@ public class ClinicConfig {
     @Bean
     public UploadSiteImageUseCase uploadSiteImageUseCase(SiteImageStorage storage) {
         return new UploadSiteImageService(storage);
-    }
-
-    @Bean
-    public ClinicGalleryStorage clinicGalleryStorage(CloudinaryClient cloudinary) {
-        return new ClinicGalleryCloudinaryStorage(cloudinary);
-    }
-
-    @Bean
-    public GetClinicGalleryUseCase getClinicGalleryUseCase(ClinicGalleryRepository gallery) {
-        return new GetClinicGalleryService(gallery);
-    }
-
-    @Bean
-    public AddClinicGalleryImageUseCase addClinicGalleryImageUseCase(
-            ClinicGalleryRepository gallery, ClinicGalleryStorage storage) {
-        return new AddClinicGalleryImageService(gallery, storage);
-    }
-
-    @Bean
-    public RemoveClinicGalleryImageUseCase removeClinicGalleryImageUseCase(
-            ClinicGalleryRepository gallery) {
-        return new RemoveClinicGalleryImageService(gallery);
-    }
-
-    @Bean
-    public UpdateClinicGalleryUseCase updateClinicGalleryUseCase(ClinicGalleryRepository gallery) {
-        return new UpdateClinicGalleryService(gallery);
     }
 
     @Bean

@@ -9,5 +9,5 @@ import java.util.List;
  */
 public interface ClinicImagePurger {
 
-    void purge(List<String> galleryPublicIds, List<String> assistantPublicIds, List<String> dentistPublicIds);
+    void purge(List<String> assistantPublicIds, List<String> dentistPublicIds);
 }

@@ -41,15 +41,6 @@ export interface ClinicBranding {
   faviconUrl?: string | null;
 }
 
-/** One photo of the home carousel, already in the order the auxiliary chose. */
-export interface ClinicGalleryImage {
-  id: number;
-  url: string;
-  /** Description written by the auxiliary; absent when she left it empty. */
-  alt: string | null;
-  position: number;
-}
-
 /** `GET /api/v1/public/clinic`: the `Clinic` contact data plus schedule, branding and policy. */
 export interface ClinicConfig extends Clinic {
   slug: string;
@@ -57,7 +48,6 @@ export interface ClinicConfig extends Clinic {
   countryCode: string;
   schedule: ClinicScheduleDay[];
   branding: ClinicBranding;
-  gallery: ClinicGalleryImage[];
   privacyPolicy: string;
   /** Editable site document; absent only when an older backend sends no `site`. */
   site?: SiteContent;

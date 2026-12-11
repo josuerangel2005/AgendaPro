@@ -2,7 +2,6 @@ package co.edu.unipamplona.villadent.modules.clinics.infrastructure.web;
 
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicBranding;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicDaySchedule;
-import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicGalleryImage;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicShift;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ClinicSlug;
 import co.edu.unipamplona.villadent.modules.clinics.domain.model.ReminderTimes;
@@ -37,12 +36,9 @@ public interface ClinicWebMapper {
     @Mapping(target = "countryCode", source = "clinic.countryCode")
     @Mapping(target = "schedule", source = "schedule.days")
     @Mapping(target = "branding", source = "branding")
-    @Mapping(target = "gallery", source = "gallery")
     @Mapping(target = "privacyPolicy", source = "privacyPolicy")
     @Mapping(target = "site", source = "site")
     PublicClinicResponse toResponse(PublicClinicProfile profile);
-
-    GalleryImageResponse toGalleryResponse(ClinicGalleryImage image);
 
     ScheduleDayResponse toDayResponse(ClinicDaySchedule day);
 
@@ -55,7 +51,7 @@ public interface ClinicWebMapper {
         return new ClinicSettingsResponse(
                 profile.slug(), profile.name(), profile.shortName(), profile.address(),
                 profile.phone(), profile.whatsapp(), profile.timeZone(), profile.countryCode(),
-                profile.schedule(), profile.branding(), profile.gallery(), profile.privacyPolicy(),
+                profile.schedule(), profile.branding(), profile.privacyPolicy(),
                 toReminderTimes(view.reminderTimes()));
     }
 

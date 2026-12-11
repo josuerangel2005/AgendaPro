@@ -64,27 +64,6 @@ describe('LandingPage', () => {
     return el.querySelector(`#${id}`) as HTMLElement;
   }
 
-  /** The clinic with its own photos; the landing hero must ignore them now. */
-  const WITH_PHOTOS: ClinicConfig = {
-    ...VILLADENT,
-    gallery: [
-      { id: 1, url: 'https://res.example.test/fachada.png', alt: 'Fachada de la clínica', position: 0 },
-      { id: 2, url: 'https://res.example.test/sala.png', alt: 'Sala de espera', position: 1 },
-    ],
-  };
-
-  it('S1: opens with a static hero, not the carousel of clinic photos', async () => {
-    await render({ clinic: WITH_PHOTOS });
-    const hero = byId('inicio');
-    expect(hero.querySelector('app-clinic-gallery')).toBeNull();
-    expect(hero.querySelectorAll('img')).toHaveLength(1);
-    expect(hero.querySelector('img')?.getAttribute('src')).toBe('marketing/hero.webp');
-    expect(text(hero)).toContain('Tu cita en Villadent');
-    expect(text(hero)).toContain('en menos de un minuto.');
-    expect(text(hero)).toContain('Agendar cita');
-    expect(text(hero)).toContain('Ver precios');
-  });
-
   it('S1: shows a live open/closed badge and today\'s real hours, never a next free slot', async () => {
     await render();
     const hero = byId('inicio');

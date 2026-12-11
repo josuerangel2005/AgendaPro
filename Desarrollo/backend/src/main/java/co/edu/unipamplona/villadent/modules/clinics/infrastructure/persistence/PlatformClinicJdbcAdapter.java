@@ -465,10 +465,6 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
 
     @Override
     public ClinicImageAssets findImageAssets(long clinicId) {
-        List<String> gallery = jdbc.queryForList("""
-                select public_id from imagenes_clinica
-                 where id_clinica = ? and public_id is not null
-                """, String.class, clinicId);
         List<String> assistants = jdbc.queryForList("""
                 select foto_public_id from auxiliares
                  where id_clinica = ? and foto_public_id is not null
@@ -477,7 +473,7 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
                 select foto_public_id from odontologos
                  where id_clinica = ? and foto_public_id is not null
                 """, String.class, clinicId);
-        return new ClinicImageAssets(gallery, assistants, dentists);
+        return new ClinicImageAssets(assistants, dentists);
     }
 
     @Override
@@ -625,7 +621,6 @@ public class PlatformClinicJdbcAdapter implements PlatformClinicRepository {
         jdbc.update("delete from procedimientos where id_clinica = ?", clinicId);
         jdbc.update("delete from codigos_verificacion where id_clinica = ?", clinicId);
         jdbc.update("delete from tokens_verificacion where id_clinica = ?", clinicId);
-        jdbc.update("delete from imagenes_clinica where id_clinica = ?", clinicId);
         jdbc.update("delete from horarios_clinica where id_clinica = ?", clinicId);
         jdbc.update("delete from configuracion_clinica where id_clinica = ?", clinicId);
     }

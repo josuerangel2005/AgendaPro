@@ -49,7 +49,6 @@ export const VILLADENT: ClinicConfig = {
     accentColor: '#0f766e',
     siteDescription: 'Odontología familiar en Villa del Rosario.',
   },
-  gallery: [],
   privacyPolicy: 'Tus datos se usan solo para gestionar la cita.',
   site: DEFAULT_SITE,
 };

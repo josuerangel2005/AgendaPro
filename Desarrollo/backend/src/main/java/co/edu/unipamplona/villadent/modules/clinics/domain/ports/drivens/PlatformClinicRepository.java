@@ -82,7 +82,7 @@ public interface PlatformClinicRepository {
     void saveEmailCredentials(long clinicId, EmailCredentials credentials, Long createdBy);
 
 
-    /** The 29 tables that hold clinic-scoped rows, including the {@code clinicas} tombstone. */
+    /** The 28 tables that hold clinic-scoped rows, including the {@code clinicas} tombstone. */
     Set<String> CLINIC_SCOPED_TABLES = Set.of(
             "clinicas",
             "dominios_clinica",
@@ -107,7 +107,6 @@ public interface PlatformClinicRepository {
             "tokens_restablecimiento_password",
             "tokens_registro_clinica",
             "intenciones_embedded_signup",
-            "imagenes_clinica",
             "codigos_cambio_password",
             "autorizaciones_datos_personales",
             "auditoria_clinica",
@@ -155,7 +154,6 @@ public interface PlatformClinicRepository {
     boolean purgePendingSignup(long clinicId);
 
     record ClinicImageAssets(
-            List<String> galleryPublicIds,
             List<String> assistantPublicIds,
             List<String> dentistPublicIds) {
     }

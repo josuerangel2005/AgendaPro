@@ -14,7 +14,6 @@ import {
   AvailabilityDto,
   ClinicEmailDto,
   ClinicEmailPayload,
-  ClinicGalleryImageDto,
   ClinicMetricsDto,
   ClinicPlanDto,
   ClinicSettingsDto,
@@ -658,64 +657,6 @@ export class ClinicApi {
   async removeClinicFavicon(): Promise<void> {
     return this.request(
       this.http.delete<void>('/api/v1/clinic/settings/favicon', { headers: this.auth() }),
-    );
-  }
-
-  /**
-   * Photos of the home carousel, in the order the auxiliary chose. Needs an AUXILIAR
-   * token; the carousel has its own endpoints because the settings body never carries it.
-   */
-  async clinicGallery(): Promise<ClinicGalleryImageDto[]> {
-    return this.request(
-      this.http.get<ClinicGalleryImageDto[]>('/api/v1/clinic/settings/gallery', {
-        headers: this.auth(),
-      }),
-    );
-  }
-
-  /** Uploads one carousel photo (`multipart/form-data`, part `image`) and answers it. */
-  async uploadClinicGalleryImage(file: File, alt?: string): Promise<ClinicGalleryImageDto> {
-    const body = new FormData();
-    body.append('image', file);
-    if (alt) body.append('alt', alt);
-    return this.request(
-      this.http.post<ClinicGalleryImageDto>('/api/v1/clinic/settings/gallery', body, {
-        headers: this.auth(),
-      }),
-    );
-  }
-
-  /** Rewrites the description the carousel uses as `alt`; empty clears it. */
-  async updateClinicGalleryImageAlt(
-    imageId: number,
-    alt: string | null,
-  ): Promise<ClinicGalleryImageDto> {
-    return this.request(
-      this.http.patch<ClinicGalleryImageDto>(
-        `/api/v1/clinic/settings/gallery/${imageId}`,
-        { alt },
-        { headers: this.auth() },
-      ),
-    );
-  }
-
-  /** Sends the whole carousel in its new order and answers it already ordered. */
-  async reorderClinicGallery(ids: number[]): Promise<ClinicGalleryImageDto[]> {
-    return this.request(
-      this.http.put<ClinicGalleryImageDto[]>(
-        '/api/v1/clinic/settings/gallery/order',
-        { ids },
-        { headers: this.auth() },
-      ),
-    );
-  }
-
-  /** Removes one photo from the carousel; the backend deactivates it, never deletes it. */
-  async removeClinicGalleryImage(imageId: number): Promise<void> {
-    return this.request(
-      this.http.delete<void>(`/api/v1/clinic/settings/gallery/${imageId}`, {
-        headers: this.auth(),
-      }),
     );
   }
 

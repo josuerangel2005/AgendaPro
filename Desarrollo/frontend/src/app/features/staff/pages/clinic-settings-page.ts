@@ -10,7 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { ApiError } from '../../../core/api/api-error';
 import { ClinicApi } from '../../../core/api/clinic-api';
-import { ClinicBrandingDto, ClinicGalleryImageDto, ClinicPlanDto, ClinicSettingsDto } from '../../../core/api/api.types';
+import { ClinicBrandingDto, ClinicPlanDto, ClinicSettingsDto } from '../../../core/api/api.types';
 import { ClinicConfigService, ClinicPatch } from '../../../core/clinic/clinic-config.service';
 import { OnboardingChecklistService } from '../../../core/services/onboarding-checklist.service';
 import { formatDate } from '../../../core/domain/dates';
@@ -114,19 +114,12 @@ const SAVED_NOTICE = 'Guardaste la configuración de la clínica.';
         [logoError]="logoError()"
         [faviconUploading]="faviconUploading()"
         [faviconError]="faviconError()"
-        [gallery]="gallery()"
-        [galleryUploading]="galleryUploading()"
-        [galleryError]="galleryError()"
         (valueChange)="onEdit($event)"
         (submitForm)="save()"
         (logoFile)="uploadLogo($event)"
         (faviconFile)="uploadFavicon($event)"
         (logoRemove)="removeLogo()"
         (faviconRemove)="removeFavicon()"
-        (galleryFile)="uploadGalleryImage($event)"
-        (galleryRemove)="removeGalleryImage($event)"
-        (galleryMove)="moveGalleryImage($event)"
-        (galleryAltSave)="saveGalleryAlt($event)"
       />
 
       @if (plan(); as current) {
@@ -168,10 +161,6 @@ export class ClinicSettingsPage implements OnInit {
   protected readonly logoError = signal<string | null>(null);
   protected readonly faviconUploading = signal(false);
   protected readonly faviconError = signal<string | null>(null);
-  /** S5: carousel photos; their endpoints live outside the settings payload. */
-  protected readonly gallery = signal<ClinicGalleryImageDto[]>([]);
-  protected readonly galleryUploading = signal(false);
-  protected readonly galleryError = signal<string | null>(null);
   /** RF19: plan, expiry and monthly usage; ADMIN only, and informative if it fails. */
   protected readonly plan = signal<ClinicPlanDto | null>(null);
   protected readonly errors = signal<ClinicSettingsErrors>({});
@@ -282,8 +271,6 @@ export class ClinicSettingsPage implements OnInit {
     this.errors.set({});
     this.logoError.set(null);
     this.faviconError.set(null);
-    this.galleryError.set(null);
-    this.gallery.set(settings.gallery ?? []);
     this.syncSharedClinic(settings);
   }
 
@@ -380,90 +367,6 @@ export class ClinicSettingsPage implements OnInit {
       );
     } finally {
       this.faviconUploading.set(false);
-    }
-  }
-
-  /**
-   * S5: uploads one carousel photo. The carousel has its own endpoints, so the photo is
-   * stored right away and the rest of the form keeps its pending edits.
-   */
-  protected async uploadGalleryImage(file: File): Promise<void> {
-    if (this.galleryUploading()) return;
-    this.galleryError.set(null);
-    this.notice.set(null);
-    this.galleryUploading.set(true);
-    try {
-      const image = await this.api.uploadClinicGalleryImage(file);
-      this.gallery.update((images) => [...images, image]);
-    } catch (caught) {
-      this.galleryError.set(
-        caught instanceof ApiError ? caught.message : 'No pudimos subir la imagen. Intenta de nuevo.',
-      );
-    } finally {
-      this.galleryUploading.set(false);
-    }
-  }
-
-  /** Removes one photo from the carousel; the backend deactivates it and keeps its row. */
-  protected async removeGalleryImage(imageId: number): Promise<void> {
-    this.galleryError.set(null);
-    this.notice.set(null);
-    try {
-      await this.api.removeClinicGalleryImage(imageId);
-      this.gallery.update((images) => images.filter((image) => image.id !== imageId));
-    } catch (caught) {
-      this.galleryError.set(
-        caught instanceof ApiError ? caught.message : 'No pudimos quitar la foto. Intenta de nuevo.',
-      );
-    }
-  }
-
-  /** Moves one photo one place up or down and stores the whole order the backend answers. */
-  protected async moveGalleryImage(event: {
-    id: number;
-    direction: 'up' | 'down';
-  }): Promise<void> {
-    const images = this.gallery();
-    const index = images.findIndex((image) => image.id === event.id);
-    const target = event.direction === 'up' ? index - 1 : index + 1;
-    if (index < 0 || target < 0 || target >= images.length) return;
-    const reordered = [...images];
-    [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
-    this.galleryError.set(null);
-    this.notice.set(null);
-    try {
-      this.gallery.set(await this.api.reorderClinicGallery(reordered.map((image) => image.id)));
-    } catch (caught) {
-      this.galleryError.set(
-        caught instanceof ApiError ? caught.message : 'No pudimos reordenar las fotos. Intenta de nuevo.',
-      );
-      await this.refreshGallery();
-    }
-  }
-
-  /** Stores the description the carousel uses as `alt` of one photo. */
-  protected async saveGalleryAlt(event: { id: number; alt: string }): Promise<void> {
-    this.galleryError.set(null);
-    try {
-      const updated = await this.api.updateClinicGalleryImageAlt(event.id, event.alt);
-      this.gallery.update((images) =>
-        images.map((image) => (image.id === updated.id ? updated : image)),
-      );
-    } catch (caught) {
-      this.galleryError.set(
-        caught instanceof ApiError
-          ? caught.message
-          : 'No pudimos guardar la descripción. Intenta de nuevo.',
-      );
-    }
-  }
-
-  /** Reloads the stored carousel after a request that left the screen out of date. */
-  private async refreshGallery(): Promise<void> {
-    try {
-      this.gallery.set(await this.api.clinicGallery());
-    } catch {
-      // The message of the failed action is already on screen; nothing else to add.
     }
   }
 
